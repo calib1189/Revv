@@ -3,7 +3,7 @@ import { isCronAuthorized } from "@/lib/cron/authorize";
 import { ensureDailyChallenge } from "@/lib/db/daily";
 import { dailyDateKey } from "@/lib/daily/day";
 import { settleDueDailyChallenges } from "@/lib/daily/settle";
-import { sendDueDailyPushes } from "@/lib/daily/notify";
+import { sendDueAnnouncements, sendDueDailyPushes } from "@/lib/daily/notify";
 import { sendDueRankPushes } from "@/features/leaderboard/notify-rank-drops";
 import { sendDueOnboardingNudges } from "@/features/garage/notify-onboarding-nudges";
 import { sendDueDropPushes } from "@/features/merch/notify-drop";
@@ -24,6 +24,12 @@ export async function GET(request: Request) {
 
   const today = await ensureDailyChallenge(dailyDateKey());
   const settled = await settleDueDailyChallenges();
+  // A custom challenge's big announcement goes first: it takes the place
+  // of that day's usual morning push, which then isn't sent.
+  const announced = await sendDueAnnouncements(today).catch((err) => {
+    console.error("sendDueAnnouncements failed:", err);
+    return 0;
+  });
   const pushed = await sendDueDailyPushes(today);
   // Build Battle: settle what ended, then set today's. Never costs the
   // Daily; until 0131 runs both just fail here and log.
@@ -64,6 +70,7 @@ export async function GET(request: Request) {
     challenge: today.challenge_date,
     settled: settled.map((s) => ({ date: s.challenge.challenge_date, placed: s.placements.length })),
     pushed,
+    announced,
     battle: battle?.id ?? null,
     battlesSettled,
     spotsRefunded,

@@ -8,6 +8,7 @@ import { DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_QUIET_HOURS } from "@/lib/db/
 import { getDailyChallengeByDate, type DailyChallenge } from "@/lib/db/daily";
 import { addDays, dailyDateKey } from "@/lib/daily/day";
 import { boostedPushCopy, isBoostedDay } from "@/lib/daily/prize";
+import { announceCopy, isAnnounceHour, isCustomChallenge } from "@/lib/daily/announce";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { SITE_URL } from "@/lib/site-url";
 import { loadStreakStates, type StreakState } from "@/lib/daily/streak-days";
@@ -69,7 +70,7 @@ export async function claimLogSlot(
   service: SupabaseClient<Database>,
   userId: string,
   day: string,
-  kind: "morning" | "evening" | "vote" | "rank" | "add_car" | "rate_car" | "drop" | "battle",
+  kind: "morning" | "evening" | "vote" | "rank" | "add_car" | "rate_car" | "drop" | "battle" | "announce",
   slot = 0,
 ): Promise<boolean> {
   const { data, error } = await service
@@ -268,6 +269,54 @@ export async function sendDueDailyPushes(today: DailyChallenge, now: Date = new 
     sent += 1;
   });
 
+  for (let i = 0; i < work.length; i += BATCH_SIZE) {
+    await Promise.all(work.slice(i, i + BATCH_SIZE).map((run) => run().catch(() => undefined)));
+  }
+  return sent;
+}
+
+/** A custom Sorza Daily's announcement (lib/daily/announce.ts): the
+ * first hour each person is awake for it, everyone with Daily challenge
+ * pushes on gets one loud push leading with the prize or the points,
+ * with the challenge's photo. Claims "announce" and that day's "morning"
+ * slot together, so it replaces the usual morning push rather than
+ * doubling it. Runs before sendDueDailyPushes in the hourly job; safe to
+ * repeat. Before 0139 the "announce" claim fails and nothing is sent. */
+export async function sendDueAnnouncements(today: DailyChallenge, now: Date = new Date()): Promise<number> {
+  if (!isCustomChallenge(today)) return 0;
+  if (Date.parse(today.ends_at) <= now.getTime()) return 0;
+  const service = createServiceRoleClient();
+  const [deviceUsers, browserUsers] = await Promise.all([
+    listUserIdsWithDevicePushTokens(service),
+    listUserIdsWithPushSubscriptions(service),
+  ]);
+  const userIds = [...new Set([...deviceUsers, ...browserUsers])];
+  if (userIds.length === 0) return 0;
+
+  const todayKey = today.challenge_date;
+  const [prefsByUser, log] = await Promise.all([
+    loadPrefs(service, userIds),
+    service.from("daily_push_log").select("user_id").eq("day", todayKey).eq("kind", "announce").in("user_id", userIds),
+  ]);
+  const announced = new Set((log.data ?? []).map((r) => r.user_id));
+  const image = await challengeImageUrl(service, today).catch(() => null);
+  const copy = announceCopy(today);
+
+  let sent = 0;
+  const work = userIds.map((userId) => async () => {
+    if (announced.has(userId)) return;
+    const { prefs, timeZone } = toPushPrefs(prefsByUser.get(userId));
+    if (!prefs.dailyChallenge) return;
+    if (!isAnnounceHour(localHourIn(timeZone, now), prefs)) return;
+    if (!(await claimLogSlot(service, userId, todayKey, "announce"))) return;
+    await claimLogSlot(service, userId, todayKey, "morning").catch(() => false);
+    await sendPushToUser(
+      userId,
+      { ...copy, url: "/daily", important: true, ...(image ? { image } : {}) },
+      "daily_challenge",
+    );
+    sent += 1;
+  });
   for (let i = 0; i < work.length; i += BATCH_SIZE) {
     await Promise.all(work.slice(i, i + BATCH_SIZE).map((run) => run().catch(() => undefined)));
   }
