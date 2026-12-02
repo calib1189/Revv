@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import type { Build } from "@/lib/db/builds";
+import type { ScoredBuild } from "@/lib/db/builds";
 import { listVehiclesByIds } from "@/lib/db/vehicles";
 import { getProfilesByIds } from "@/lib/db/profiles";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
@@ -25,7 +25,7 @@ export interface LeaderboardEntry {
  * placeholders. */
 export async function composeLeaderboard(
   supabase: SupabaseClient<Database>,
-  builds: Build[],
+  builds: ScoredBuild[],
 ): Promise<LeaderboardEntry[]> {
   if (builds.length === 0) return [];
 
@@ -53,7 +53,7 @@ export async function composeLeaderboard(
   return builds
     .map((build) => {
       const vehicle = vehicleById.get(build.vehicle_id);
-      if (!vehicle || build.ai_rating_score == null) return null;
+      if (!vehicle || build.score == null) return null;
       const owner = ownerById.get(vehicle.owner_id);
 
       return {
@@ -64,7 +64,7 @@ export async function composeLeaderboard(
         heroUrl: vehicle.hero_media_id
           ? (urlByMediaId.get(vehicle.hero_media_id) ?? null)
           : null,
-        score: build.ai_rating_score,
+        score: build.score,
         ownerUsername: owner?.username ?? "unknown",
         ownerAvatarUrl: owner?.avatar_media_id
           ? (urlByMediaId.get(owner.avatar_media_id) ?? null)

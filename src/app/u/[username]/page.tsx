@@ -115,7 +115,7 @@ export default async function ProfilePage({
   const avatarUrl = avatarMedia[0] ? publicMediaUrl(supabase, avatarMedia[0].storage_path) : null;
 
   const bestRatingScore = vehicles.reduce<number | null>((best, v) => {
-    const score = activeBuildByVehicle.get(v.id)?.ai_rating_score ?? null;
+    const score = activeBuildByVehicle.get(v.id)?.score ?? null;
     if (score == null) return best;
     return best == null || score > best ? score : best;
   }, null);
@@ -483,7 +483,7 @@ export default async function ProfilePage({
           heroUrl: vehicle.hero_media_id
             ? (heroUrlById.get(vehicle.hero_media_id) ?? null)
             : null,
-          ratingScore: activeBuildByVehicle.get(vehicle.id)?.ai_rating_score ?? null,
+          ratingScore: activeBuildByVehicle.get(vehicle.id)?.score ?? null,
         }))}
       />
     </div>

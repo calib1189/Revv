@@ -136,7 +136,7 @@ export async function checkAndUnlockAchievements(
   // modal already uses, in case a rating predates the history table.
   const allScoresEver = [
     ...ratingHistory.map((h) => h.score),
-    ...activeBuilds.map((b) => b.ai_rating_score).filter((s): s is number => s != null),
+    ...activeBuilds.map((b) => b.score).filter((s): s is number => s != null),
   ];
   const maxScoreEver = allScoresEver.length > 0 ? Math.max(...allScoresEver) : null;
 
@@ -188,12 +188,12 @@ export async function checkAndUnlockAchievements(
   const bestVerifiedScore = activeBuilds
     .filter((b) => leaderboardVehicles.some((v) => v.id === b.vehicle_id && isOnMainBoard(v.category)))
     .reduce<number | null>((best, b) => {
-      if (b.ai_rating_score == null) return best;
-      return best == null || b.ai_rating_score > best ? b.ai_rating_score : best;
+      if (b.score == null) return best;
+      return best == null || b.score > best ? b.score : best;
     }, null);
 
   const hasRatedVerified = activeBuilds.some(
-    (b) => b.ai_rating_score != null && leaderboardVehicles.some((v) => v.id === b.vehicle_id),
+    (b) => b.score != null && leaderboardVehicles.some((v) => v.id === b.vehicle_id),
   );
   let leaderboardRank: number | null = null;
   let bestCategoryRank: number | null = null;
@@ -214,11 +214,11 @@ export async function checkAndUnlockAchievements(
       ownCategories.map(async (category) => {
         const vehicleInCategory = leaderboardVehicles.find((v) => v.category === category);
         const build = vehicleInCategory ? activeBuildByVehicle.get(vehicleInCategory.id) : undefined;
-        if (!build?.ai_rating_score) return null;
+        if (!build?.score) return null;
         const categoryVehicleIds = await listVehicleIdsByCategory(supabase, category);
         const categoryVerifiedIds = categoryVehicleIds.filter((id) => allVerifiedIds.includes(id));
         const categoryScores = await listAllRatingScores(supabase, categoryVerifiedIds);
-        return computeRankPosition(build.ai_rating_score, categoryScores).rank;
+        return computeRankPosition(build.score, categoryScores).rank;
       }),
     );
     const realCategoryRanks = categoryRanks.filter((r): r is number => r != null);
@@ -241,7 +241,7 @@ export async function checkAndUnlockAchievements(
     categoryCount,
     hasVerifiedVehicle: verifiedVehicles.length > 0,
 
-    hasBeenRated: activeBuilds.some((b) => b.ai_rating_score != null),
+    hasBeenRated: activeBuilds.some((b) => b.score != null),
     maxScoreEver,
     // Counts both rating your own build (AI, confirmed) and rating
     // someone else's (the peer star system) — both are real "you engaged

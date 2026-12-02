@@ -107,7 +107,7 @@ export default async function CrewPage({ params }: { params: Promise<{ crewId: s
   const bestScoreByOwner = new Map<string, number | null>();
   for (const userId of memberUserIds) {
     const scores = (vehiclesByOwner.get(userId) ?? []).map(
-      (vehicle) => scoreByVehicleId.get(vehicle.id)?.ai_rating_score ?? null,
+      (vehicle) => scoreByVehicleId.get(vehicle.id)?.score ?? null,
     );
     bestScoreByOwner.set(userId, maxScore(scores));
   }
@@ -146,7 +146,7 @@ export default async function CrewPage({ params }: { params: Promise<{ crewId: s
     return {
       vehicle,
       heroUrl: vehicle.hero_media_id ? (heroUrlById.get(vehicle.hero_media_id) ?? null) : null,
-      vehicleScore: scoreByVehicleId.get(vehicle.id)?.ai_rating_score ?? null,
+      vehicleScore: scoreByVehicleId.get(vehicle.id)?.score ?? null,
       ownerUsername: username,
       ownerAvatarUrl: profile?.avatar_media_id ? (avatarUrlById.get(profile.avatar_media_id) ?? null) : null,
       ownerBestScore: bestScoreByOwner.get(vehicle.owner_id) ?? null,

@@ -110,7 +110,7 @@ export async function composePostCards(
   ]);
   const bestScoreByAuthor = new Map<string, number | null>();
   for (const vehicle of authorVehicles) {
-    const score = authorActiveBuildByVehicle.get(vehicle.id)?.ai_rating_score ?? null;
+    const score = authorActiveBuildByVehicle.get(vehicle.id)?.score ?? null;
     if (score == null) continue;
     const current = bestScoreByAuthor.get(vehicle.owner_id);
     if (current == null || score > current) {

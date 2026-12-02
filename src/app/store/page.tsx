@@ -64,7 +64,7 @@ export default async function StorePage() {
   if ((showDecals || showPosters) && vehicles.length > 0) {
     try {
       const builds = await listActiveBuildsByVehicleIds(supabase, vehicles.map((v) => v.id));
-      const scoreOf = (vehicleId: string) => builds.get(vehicleId)?.ai_rating_score ?? null;
+      const scoreOf = (vehicleId: string) => builds.get(vehicleId)?.score ?? null;
       const eligible = vehicles.filter(
         (v) =>
           earnedDecalTier({

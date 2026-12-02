@@ -74,11 +74,11 @@ export async function loadGaragePulse(
   if (vehicles.length === 0 || !profile) return null;
 
   const builds = await listActiveBuildsByVehicleIds(supabase, vehicles.map((v) => v.id));
-  const scoreOf = (vehicleId: string) => builds.get(vehicleId)?.ai_rating_score ?? null;
+  const scoreOf = (vehicleId: string) => builds.get(vehicleId)?.score ?? null;
   const hero =
     [...vehicles].sort((a, b) => (scoreOf(b.id) ?? -1) - (scoreOf(a.id) ?? -1))[0];
   const heroBuild = builds.get(hero.id) ?? null;
-  const heroScore = heroBuild?.ai_rating_score ?? null;
+  const heroScore = heroBuild?.score ?? null;
   const vehicleNames = new Map(vehicles.map((v) => [v.id, v.nickname || `${v.make} ${v.model}`]));
 
   const category = hero.category as VehicleCategory;

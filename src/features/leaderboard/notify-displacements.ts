@@ -9,7 +9,9 @@ import {
 import { vehicleDisplayName } from "@/lib/vehicles/display-name";
 import { MY_ROW_HASH } from "@/lib/leaderboard/my-row";
 
-/** After `vehicleId`'s build moves from `oldScore` to `newScore`, tells
+/** After `vehicleId`'s build moves from `oldScore` to `newScore` (full
+ * SORZA scores: a re-rate, a star rating or a battle win can each do
+ * it), tells
  * the owners who just lost #1 or dropped out of the top 10 of the
  * overall leaderboard. Nobody else hears about it (see
  * findLeaderboardDisplacements for why that keeps it quiet).
@@ -38,8 +40,7 @@ export async function notifyLeaderboardDisplacements(
     );
     const displaced = findLeaderboardDisplacements(
       others
-        .filter((b): b is typeof b & { ai_rating_score: number } => b.ai_rating_score !== null)
-        .map((b) => ({ buildId: b.id, score: b.ai_rating_score })),
+        .map((b) => ({ buildId: b.id, score: b.score })),
       oldScore,
       newScore,
     );

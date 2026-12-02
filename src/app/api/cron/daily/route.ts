@@ -5,6 +5,7 @@ import { dailyDateKey } from "@/lib/daily/day";
 import { settleDueDailyChallenges } from "@/lib/daily/settle";
 import { sendDueAnnouncements, sendDueDailyPushes } from "@/lib/daily/notify";
 import { sendDueRankPushes } from "@/features/leaderboard/notify-rank-drops";
+import { sendDueSlipPushes } from "@/features/leaderboard/notify-score-slips";
 import { sendDueOnboardingNudges } from "@/features/garage/notify-onboarding-nudges";
 import { sendDueDropPushes } from "@/features/merch/notify-drop";
 import { sendDuePostBonusPushes } from "@/features/promo/notify-post-bonus";
@@ -47,9 +48,13 @@ export async function GET(request: Request) {
   });
   // The afternoon pushes ride the same hourly run; none failing ever
   // costs the Daily, or the others.
-  const [rankPushed, nudged, dropPushed, postBonusPushed] = await Promise.all([
+  const [rankPushed, slipPushed, nudged, dropPushed, postBonusPushed] = await Promise.all([
     sendDueRankPushes().catch((err) => {
       console.error("sendDueRankPushes failed:", err);
+      return 0;
+    }),
+    sendDueSlipPushes().catch((err) => {
+      console.error("sendDueSlipPushes failed:", err);
       return 0;
     }),
     sendDueOnboardingNudges().catch((err) => {
@@ -75,6 +80,7 @@ export async function GET(request: Request) {
     battlesSettled,
     spotsRefunded,
     rankPushed,
+    slipPushed,
     nudged,
     dropPushed,
     postBonusPushed,

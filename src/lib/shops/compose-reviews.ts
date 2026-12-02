@@ -68,7 +68,7 @@ export async function composeReviews(
       vehicleId: vehicle?.id ?? null,
       vehicleTitle: vehicle ? vehicle.nickname || `${vehicle.year} ${vehicle.make} ${vehicle.model}` : null,
       carPhotoUrl: vehicle?.hero_media_id ? (urlByMediaId.get(vehicle.hero_media_id) ?? null) : null,
-      carScore: vehicle ? (builds.get(vehicle.id)?.ai_rating_score ?? null) : null,
+      carScore: vehicle ? (builds.get(vehicle.id)?.score ?? null) : null,
     };
   });
 }

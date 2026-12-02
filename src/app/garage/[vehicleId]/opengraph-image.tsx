@@ -29,7 +29,7 @@ export default async function OgImage({ params }: { params: Promise<{ vehicleId:
       ])
     : [null, null, null];
 
-  const score = build?.ai_rating_score ?? null;
+  const score = build?.score ?? null;
   const [photo, topPercent] = await Promise.all([
     hero?.kind === "image" ? coverPhoto(publicMediaUrl(supabase, hero.storage_path)) : Promise.resolve(null),
     score != null

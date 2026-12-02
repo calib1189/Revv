@@ -27,7 +27,7 @@ export async function startDecalOrderAction(vehicleId: string): Promise<Result> 
   const vehicle = await getVehicleById(supabase, vehicleId).catch(() => null);
   if (!vehicle) return { ok: false, error: "That car wasn't found." };
   const build = await getActiveBuild(supabase, vehicle.id).catch(() => null);
-  const score = build?.ai_rating_score ?? null;
+  const score = build?.score ?? null;
   const tier = earnedDecalTier({
     ownerId: vehicle.owner_id,
     viewerId: user.id,

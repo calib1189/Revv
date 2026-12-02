@@ -1533,14 +1533,14 @@ export interface Database {
         Row: {
           user_id: string;
           day: string;
-          kind: "morning" | "evening" | "vote" | "rank" | "add_car" | "rate_car" | "drop" | "battle" | "announce";
+          kind: "morning" | "evening" | "vote" | "rank" | "add_car" | "rate_car" | "drop" | "battle" | "announce" | "slipping";
           slot: number;
           sent_at: string;
         };
         Insert: {
           user_id: string;
           day: string;
-          kind: "morning" | "evening" | "vote" | "rank" | "add_car" | "rate_car" | "drop" | "battle" | "announce";
+          kind: "morning" | "evening" | "vote" | "rank" | "add_car" | "rate_car" | "drop" | "battle" | "announce" | "slipping";
           slot?: number;
           sent_at?: string;
         };

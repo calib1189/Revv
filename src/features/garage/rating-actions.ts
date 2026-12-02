@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { notifyLeaderboardDisplacements } from "@/features/leaderboard/notify-displacements";
+import { totalScore } from "@/lib/rating/score-bonus";
+import { getScoresByVehicle } from "@/lib/db/build-scores";
 import { requireConfirmedUser } from "@/lib/auth/require-confirmed-user";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getVehicleById } from "@/lib/db/vehicles";
@@ -189,7 +191,10 @@ async function rateBuild(
     await insertBuildRatingHistory(serviceRole, build.id, rating).catch((err) =>
       console.error("insertBuildRatingHistory failed:", err),
     );
-    after(() => notifyLeaderboardDisplacements(vehicleId, userId, previousScore, rating.score));
+    after(async () => {
+      const bonus = await bonusFor(vehicleId);
+      await notifyLeaderboardDisplacements(vehicleId, userId, totalScore(previousScore, bonus), totalScore(rating.score, bonus) ?? rating.score);
+    });
     revalidatePath(`/garage/${vehicleId}`);
     revalidatePath("/garage");
     revalidatePath("/leaderboard");
@@ -254,7 +259,10 @@ export async function confirmBuildRatingAction(vehicleId: string): Promise<Confi
     return { error: "Couldn't save that rating. Try again." };
   }
 
-  after(() => notifyLeaderboardDisplacements(vehicleId, user.id, previousScore, pending.score));
+  after(async () => {
+    const bonus = await bonusFor(vehicleId);
+    await notifyLeaderboardDisplacements(vehicleId, user.id, totalScore(previousScore, bonus), totalScore(pending.score, bonus) ?? pending.score);
+  });
 
   revalidatePath(`/garage/${vehicleId}`);
   revalidatePath("/garage");
@@ -276,4 +284,12 @@ export async function discardPendingRatingAction(vehicleId: string): Promise<{ e
   }
   revalidatePath(`/garage/${vehicleId}`);
   return { error: null };
+}
+
+/** A car's community bonus (battle wins, star ratings), which a re-rate
+ * doesn't change: it adds to both the old and the new AI score when
+ * working out who the re-rate passed. 0 if it can't be read. */
+async function bonusFor(vehicleId: string): Promise<number> {
+  const scores = await getScoresByVehicle(createServiceRoleClient(), [vehicleId]).catch(() => null);
+  return scores?.get(vehicleId)?.bonus ?? 0;
 }

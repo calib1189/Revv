@@ -49,7 +49,7 @@ export async function getCrewStats(supabase: SupabaseClient<Database>, crews: Cr
   for (const userId of memberUserIds) {
     const scores = memberVehicles
       .filter((v) => v.owner_id === userId)
-      .map((v) => scoreByVehicleId.get(v.id)?.ai_rating_score ?? null);
+      .map((v) => scoreByVehicleId.get(v.id)?.score ?? null);
     bestByUser.set(userId, maxScore(scores));
   }
 

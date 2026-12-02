@@ -1,23 +1,46 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import type { BuildRatingSubscores } from "@/lib/providers/rating-provider";
+import { getScoresByVehicle, listBuildScores, type BuildScore } from "@/lib/db/build-scores";
 
 export type Build = Database["public"]["Tables"]["builds"]["Row"];
 export type BuildInsert = Database["public"]["Tables"]["builds"]["Insert"];
 
+/** A build with its SORZA score: `score` is what every screen shows and
+ * ranks by (AI rating plus the community bonus, lib/rating/score-bonus.ts);
+ * `ai_rating_score` stays the AI's own number, for re-rating and the
+ * breakdown. Null score means unrated. */
+export type ScoredBuild = Build & { score: number | null; score_bonus: number };
+
+function withScore(build: Build, scores: ReadonlyMap<string, BuildScore>): ScoredBuild {
+  const s = build.status === "active" ? scores.get(build.vehicle_id) : undefined;
+  return {
+    ...build,
+    score: s && s.buildId === build.id ? s.score : build.ai_rating_score,
+    score_bonus: s && s.buildId === build.id ? s.bonus : 0,
+  };
+}
+
+/** Scores for a handful of vehicles; an error here never costs the page
+ * its build, it just shows the plain AI score. */
+function scoresFor(supabase: SupabaseClient<Database>, vehicleIds: string[]): Promise<Map<string, BuildScore>> {
+  return getScoresByVehicle(supabase, vehicleIds).catch((err) => {
+    console.error("build scores failed:", err);
+    return new Map<string, BuildScore>();
+  });
+}
+
 export async function getActiveBuild(
   supabase: SupabaseClient<Database>,
   vehicleId: string,
-): Promise<Build | null> {
-  const { data, error } = await supabase
-    .from("builds")
-    .select("*")
-    .eq("vehicle_id", vehicleId)
-    .eq("status", "active")
-    .maybeSingle();
+): Promise<ScoredBuild | null> {
+  const [{ data, error }, scores] = await Promise.all([
+    supabase.from("builds").select("*").eq("vehicle_id", vehicleId).eq("status", "active").maybeSingle(),
+    scoresFor(supabase, [vehicleId]),
+  ]);
 
   if (error) throw error;
-  return data;
+  return data ? withScore(data, scores) : null;
 }
 
 /** One active build per vehicle_id, for card grids that need a rating
@@ -25,68 +48,75 @@ export async function getActiveBuild(
 export async function listActiveBuildsByVehicleIds(
   supabase: SupabaseClient<Database>,
   vehicleIds: string[],
-): Promise<Map<string, Build>> {
+): Promise<Map<string, ScoredBuild>> {
   if (vehicleIds.length === 0) return new Map();
 
-  const { data, error } = await supabase
-    .from("builds")
-    .select("*")
-    .eq("status", "active")
-    .in("vehicle_id", vehicleIds);
+  const [{ data, error }, scores] = await Promise.all([
+    supabase.from("builds").select("*").eq("status", "active").in("vehicle_id", vehicleIds),
+    scoresFor(supabase, vehicleIds),
+  ]);
 
   if (error) throw error;
-  return new Map(data.map((build) => [build.vehicle_id, build]));
+  return new Map(data.map((build) => [build.vehicle_id, withScore(build, scores)]));
 }
 
-/** Highest-rated active builds across all vehicles, for the leaderboard.
- * Unrated builds (ai_rating_score null) are excluded rather than sorting
- * them to the bottom, since "unrated" isn't a rank. Pass `vehicleIds` to
- * scope this to one category's leaderboard (see
- * listVehicleIdsByCategory) — omit it for the combined, all-categories
- * view. */
+/** Highest-scoring active builds, best first, for the leaderboard
+ * (ranked by the full SORZA score, bonus included). Unrated builds are
+ * excluded rather than sorted to the bottom, since "unrated" isn't a
+ * rank. Pass `vehicleIds` to scope this to one category's board (see
+ * listVehicleIdsByCategory); omit it for every category at once. */
 export async function listTopRatedBuilds(
   supabase: SupabaseClient<Database>,
   limit = 50,
   vehicleIds?: string[],
-): Promise<Build[]> {
-  let query = supabase
-    .from("builds")
-    .select("*")
-    .eq("status", "active")
-    .not("ai_rating_score", "is", null);
-
-  if (vehicleIds) {
-    if (vehicleIds.length === 0) return [];
-    query = query.in("vehicle_id", vehicleIds);
-  }
-
-  const { data, error } = await query
-    .order("ai_rating_score", { ascending: false })
-    .limit(limit);
-
+): Promise<(ScoredBuild & { score: number })[]> {
+  const top = await listBuildScores(supabase, { vehicleIds, limit });
+  if (top.length === 0) return [];
+  const { data, error } = await supabase.from("builds").select("*").in("id", top.map((t) => t.buildId));
   if (error) throw error;
-  return data;
+  const byId = new Map(data.map((b) => [b.id, b]));
+  return top.flatMap((t) => {
+    const build = byId.get(t.buildId);
+    return build ? [{ ...build, score: t.score, score_bonus: t.bonus }] : [];
+  });
 }
 
-/** Just the score and when it was given, for every rated active build
- * on the given vehicles: the whole board, kept small, for working out
- * how places moved (lib/leaderboard/movement.ts). */
+/** The whole board, kept small, for working out how places moved
+ * (lib/leaderboard/movement.ts): each build's AI score and when it was
+ * given, plus its community bonus now and as it stood at `then`. */
 export async function listBoardScores(
   supabase: SupabaseClient<Database>,
   vehicleIds: string[],
-): Promise<{ buildId: string; score: number; ratedAt: string | null }[]> {
+  then: Date,
+): Promise<{ buildId: string; score: number; ratedAt: string | null; bonus: number; bonusThen: number }[]> {
   if (vehicleIds.length === 0) return [];
-  const { data, error } = await supabase
-    .from("builds")
-    .select("id, ai_rating_score, ai_rating_rated_at")
-    .eq("status", "active")
-    .not("ai_rating_score", "is", null)
-    .in("vehicle_id", vehicleIds)
-    .order("ai_rating_score", { ascending: false })
-    .limit(2000);
+  const [{ data, error }, now, before] = await Promise.all([
+    supabase
+      .from("builds")
+      .select("id, ai_rating_score, ai_rating_rated_at")
+      .eq("status", "active")
+      .not("ai_rating_score", "is", null)
+      .in("vehicle_id", vehicleIds)
+      .order("ai_rating_score", { ascending: false })
+      .limit(2000),
+    listBuildScores(supabase, { vehicleIds }).catch(() => [] as BuildScore[]),
+    listBuildScores(supabase, { vehicleIds, at: then }).catch(() => [] as BuildScore[]),
+  ]);
   if (error) throw error;
+  const bonusNow = new Map(now.map((s) => [s.buildId, s.bonus]));
+  const bonusThen = new Map(before.map((s) => [s.buildId, s.bonus]));
   return data.flatMap((row) =>
-    row.ai_rating_score === null ? [] : [{ buildId: row.id, score: row.ai_rating_score, ratedAt: row.ai_rating_rated_at }],
+    row.ai_rating_score === null
+      ? []
+      : [
+          {
+            buildId: row.id,
+            score: row.ai_rating_score,
+            ratedAt: row.ai_rating_rated_at,
+            bonus: bonusNow.get(row.id) ?? 0,
+            bonusThen: bonusThen.get(row.id) ?? 0,
+          },
+        ],
   );
 }
 
@@ -296,20 +326,8 @@ export async function listAllRatingScores(
   supabase: SupabaseClient<Database>,
   vehicleIds?: string[],
 ): Promise<number[]> {
-  let query = supabase
-    .from("builds")
-    .select("ai_rating_score")
-    .eq("status", "active")
-    .not("ai_rating_score", "is", null);
-
-  if (vehicleIds) {
-    if (vehicleIds.length === 0) return [];
-    query = query.in("vehicle_id", vehicleIds);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data.map((b) => b.ai_rating_score).filter((s): s is number => s != null);
+  const scores = await listBuildScores(supabase, { vehicleIds });
+  return scores.map((s) => s.score);
 }
 
 export async function updateBuildBudget(
@@ -371,17 +389,12 @@ export async function countBuildsCopiedFrom(
   return count ?? 0;
 }
 
-/** Each vehicle's saved score on its active build (null when unrated). */
+/** Each vehicle's SORZA score on its active build (null when unrated). */
 export async function listActiveBuildScores(
   supabase: SupabaseClient<Database>,
   vehicleIds: string[],
 ): Promise<Map<string, number | null>> {
   if (vehicleIds.length === 0) return new Map();
-  const { data, error } = await supabase
-    .from("builds")
-    .select("vehicle_id, ai_rating_score")
-    .eq("status", "active")
-    .in("vehicle_id", vehicleIds);
-  if (error) throw error;
-  return new Map(data.map((b) => [b.vehicle_id, b.ai_rating_score]));
+  const scores = await getScoresByVehicle(supabase, vehicleIds);
+  return new Map(vehicleIds.map((id) => [id, scores.get(id)?.score ?? null]));
 }

@@ -222,7 +222,7 @@ export async function LeaderboardPageContent({
       {viewerEntry && <RevealMyPlaceOnArrival />}
       <header className="animate-section-rise mb-5">
         <p className="text-[0.8125rem] font-medium text-muted">
-          {initialCategory ? VEHICLE_CATEGORY_LABELS[initialCategory] : "Approved builds, ranked by AI"}
+          {initialCategory ? VEHICLE_CATEGORY_LABELS[initialCategory] : "Ranked by AI score, battle wins and ratings"}
         </p>
         <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em] sm:text-[2.75rem]">
           Leaderboard

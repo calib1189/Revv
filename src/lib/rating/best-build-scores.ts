@@ -24,7 +24,7 @@ export async function getBestRatingScoresByOwnerIds(
 
   const scores = new Map<string, number>();
   for (const vehicle of vehicles) {
-    const score = activeBuildByVehicle.get(vehicle.id)?.ai_rating_score ?? null;
+    const score = activeBuildByVehicle.get(vehicle.id)?.score ?? null;
     if (score == null) continue;
     const best = scores.get(vehicle.owner_id);
     if (best == null || score > best) scores.set(vehicle.owner_id, score);

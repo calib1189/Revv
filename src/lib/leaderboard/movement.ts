@@ -1,4 +1,5 @@
 import { scoreAsOf } from "@/lib/rating/rank-drops";
+import { totalScore } from "@/lib/rating/score-bonus";
 
 /** How a build's place moved since a moment ago: up or down by some
  * number of places, or new to the board (it had no score then). Zero
@@ -11,6 +12,10 @@ export interface BoardScore {
   /** When the current score was given; null for scores older than
    * timestamps. */
   ratedAt: string | null;
+  /** Community bonus now and at `since` (lib/rating/score-bonus.ts);
+   * 0 when left out. `score` above is the AI score alone. */
+  bonus?: number;
+  bonusThen?: number;
 }
 
 /** Each build's movement on a board between `since` and now, rebuilt
@@ -20,7 +25,9 @@ export interface BoardScore {
  * `board` is every build on this board (the same filter the page uses),
  * not just the ones shown, since a build below the cut yesterday still
  * held a place then. `history` only needs rows for builds rated since
- * `since`; every other build scored the same then as now.
+ * `since`; every other build had the same AI score then as now. Each
+ * build's community bonus is given for both moments, since ratings and
+ * battle wins (and their fading) move places too.
  *
  * A place is 1 + the number of builds that scored strictly higher, the
  * same tie rule as the board's own ordering would give a tied pair. */
@@ -36,11 +43,14 @@ export function rankMovement(
     historyByBuild.set(row.buildId, rows);
   }
 
-  const then = board.map((b) => ({
-    buildId: b.buildId,
-    now: b.score,
-    then: scoreAsOf({ score: b.score, ratedAt: b.ratedAt }, historyByBuild.get(b.buildId) ?? [], since),
-  }));
+  const then = board.map((b) => {
+    const aiThen = scoreAsOf({ score: b.score, ratedAt: b.ratedAt }, historyByBuild.get(b.buildId) ?? [], since);
+    return {
+      buildId: b.buildId,
+      now: totalScore(b.score, b.bonus ?? 0) ?? b.score,
+      then: aiThen === null ? null : totalScore(aiThen, b.bonusThen ?? 0),
+    };
+  });
   const nowScores = then.map((b) => b.now).sort((a, b) => b - a);
   const thenScores = then.flatMap((b) => (b.then === null ? [] : [b.then])).sort((a, b) => b - a);
 

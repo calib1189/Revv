@@ -29,6 +29,7 @@ import type { VehicleKind } from "@/lib/vehicles/category";
 export function RateBuildPanel({
   vehicleId,
   currentScore,
+  currentBonus = 0,
   currentStrengths,
   currentLimitingFactors,
   currentSubscores,
@@ -57,6 +58,8 @@ export function RateBuildPanel({
   /** The owner's username: their shares count as invites. */
   refUsername?: string;
   currentScore: number | null;
+  /** The community part of currentScore (battle wins, star ratings). */
+  currentBonus?: number;
   currentStrengths: string | null;
   currentLimitingFactors: string | null;
   currentSubscores: BuildRatingSubscores | null;
@@ -290,7 +293,7 @@ export function RateBuildPanel({
             history={ratingHistory}
             className="block w-full text-left"
           >
-            <ScoreHero score={currentScore} />
+            <ScoreHero score={currentScore} bonus={currentBonus} />
           </RatingBreakdownTrigger>
 
           <ScoreReasons strengths={currentStrengths} limitingFactors={currentLimitingFactors} />

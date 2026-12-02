@@ -59,7 +59,7 @@ export async function composeAttendees(
       vehicleId: vehicle?.id ?? null,
       vehicleTitle: vehicle ? vehicle.nickname || `${vehicle.make} ${vehicle.model}` : null,
       carPhotoUrl: vehicle?.hero_media_id ? (urlByMediaId.get(vehicle.hero_media_id) ?? null) : null,
-      score: vehicle ? (builds.get(vehicle.id)?.ai_rating_score ?? null) : null,
+      score: vehicle ? (builds.get(vehicle.id)?.score ?? null) : null,
       joinedAt: a.created_at,
     };
   });

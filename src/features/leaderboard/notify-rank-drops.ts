@@ -3,6 +3,8 @@ import { listTopRatedBuilds } from "@/lib/db/builds";
 import { listVehiclesByIds, listMainBoardVehicleIds } from "@/lib/db/vehicles";
 import { getProfilesByIds } from "@/lib/db/profiles";
 import { listBuildRatingHistoryForBuilds } from "@/lib/db/build-rating-history";
+import { listBuildScores } from "@/lib/db/build-scores";
+import { totalScore } from "@/lib/rating/score-bonus";
 import { sendPushToUser } from "@/lib/push/send";
 import { listAfternoonPushRecipients, runInBatches } from "@/lib/push/afternoon";
 import { claimLogSlot } from "@/lib/daily/notify";
@@ -24,6 +26,8 @@ const WINDOW_MS = 24 * 60 * 60 * 1000;
  * on, whose afternoon it is and who hasn't had one today: if another
  * owner's car moved ahead of theirs on the overall leaderboard in the
  * last 24 hours, one push naming who passed them and where they stand.
+ * Compares full SORZA scores, so a pass from a re-rate, from star
+ * ratings or from a battle win (or from their own bonus fading) counts. 
  * Returns how many were sent. */
 export async function sendDueRankPushes(now: Date = new Date()): Promise<number> {
   const service = createServiceRoleClient();
@@ -54,18 +58,22 @@ export async function sendDueRankPushes(now: Date = new Date()): Promise<number>
   const changedIds = builds
     .filter((b) => b.ai_rating_rated_at && new Date(b.ai_rating_rated_at) > since)
     .map((b) => b.id);
-  if (changedIds.length === 0) return 0;
-  const history = await listBuildRatingHistoryForBuilds(service, changedIds);
+  const [history, scoresThen] = await Promise.all([
+    changedIds.length > 0 ? listBuildRatingHistoryForBuilds(service, changedIds) : Promise.resolve([]),
+    listBuildScores(service, { vehicleIds: approvedIds, at: since }),
+  ]);
+  const bonusThen = new Map(scoresThen.map((s) => [s.buildId, s.bonus]));
 
   const board: RankBoardEntry[] = builds.flatMap((b) => {
     const vehicle = vehicleById.get(b.vehicle_id);
     if (!vehicle || b.ai_rating_score === null) return [];
-    const scoreThen = scoreAsOf(
+    const aiThen = scoreAsOf(
       { score: b.ai_rating_score, ratedAt: b.ai_rating_rated_at },
       history.filter((h) => h.buildId === b.id),
       since,
     );
-    return [{ buildId: b.id, ownerId: vehicle.owner_id, scoreThen, scoreNow: b.ai_rating_score }];
+    const scoreThen = aiThen === null ? null : totalScore(aiThen, bonusThen.get(b.id) ?? 0);
+    return [{ buildId: b.id, ownerId: vehicle.owner_id, scoreThen, scoreNow: b.score }];
   });
 
   const drops = bestDropPerOwner(findRankDrops(board)).filter((d) => due.has(d.ownerId));
@@ -89,7 +97,7 @@ export async function sendDueRankPushes(now: Date = new Date()): Promise<number>
     });
     if (passers.length === 0) return;
     if (!(await claimLogSlot(service, drop.ownerId, day, "rank"))) return;
-    const scoreNow = buildById.get(drop.buildId)?.ai_rating_score ?? null;
+    const scoreNow = buildById.get(drop.buildId)?.score ?? null;
     const gap = scoreNow === null ? null : gapToPlaceAbove(scoreNow, nowScores);
     await sendPushToUser(
       drop.ownerId,

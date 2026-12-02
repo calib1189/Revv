@@ -8,7 +8,17 @@ import { rankForScore, RANK_LABELS, tierColorVar } from "@/lib/rating/rank";
  * RatingBreakdownTrigger to make it open the breakdown sheet. Used by
  * both the owner's RateBuildPanel and the visitor view, so the two read
  * as the same object. */
-export function ScoreHero({ score, caption = "Tap for breakdown" }: { score: number; caption?: string }) {
+export function ScoreHero({
+  score,
+  bonus = 0,
+  caption = "Tap for breakdown",
+}: {
+  score: number;
+  /** What battle wins and star ratings add on top of the AI's score
+   * (lib/rating/score-bonus.ts); shown as a line when there is any. */
+  bonus?: number;
+  caption?: string;
+}) {
   const tier = rankForScore(score);
   const Icon = RANK_MATERIAL_ICONS[tier];
 
@@ -37,6 +47,11 @@ export function ScoreHero({ score, caption = "Tap for breakdown" }: { score: num
             {RANK_LABELS[tier]}
           </p>
         </div>
+        {bonus > 0 && (
+          <p className="numeral mt-1.5 text-[0.8125rem] text-muted">
+            AI {Math.max(0, score - bonus).toFixed(2)} · <span className="text-foreground">+{bonus.toFixed(2)}</span> from battles and ratings
+          </p>
+        )}
         {caption && <p className="mt-1.5 text-[0.8125rem] text-accent">{caption}</p>}
       </div>
     </div>

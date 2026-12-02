@@ -138,7 +138,7 @@ export async function GaragePageContent({
   );
 
   const bestScore = [...activeBuildByVehicle.values()].reduce<number | null>((best, b) => {
-    const score = b.ai_rating_score;
+    const score = b.score;
     if (score == null) return best;
     return best == null || score > best ? score : best;
   }, null);
@@ -147,7 +147,7 @@ export async function GaragePageContent({
   const bestVehicle =
     bestScore == null
       ? null
-      : (vehicles.find((v) => activeBuildByVehicle.get(v.id)?.ai_rating_score === bestScore) ?? null);
+      : (vehicles.find((v) => activeBuildByVehicle.get(v.id)?.score === bestScore) ?? null);
   const bestHeroUrl = bestVehicle?.hero_media_id ? (heroUrlById.get(bestVehicle.hero_media_id) ?? null) : null;
   const bestName = bestVehicle ? bestVehicle.nickname || `${bestVehicle.make} ${bestVehicle.model}` : null;
 
@@ -216,7 +216,7 @@ export async function GaragePageContent({
                       ? (heroUrlById.get(vehicle.hero_media_id) ?? null)
                       : null
                   }
-                  ratingScore={activeBuildByVehicle.get(vehicle.id)?.ai_rating_score ?? null}
+                  ratingScore={activeBuildByVehicle.get(vehicle.id)?.score ?? null}
                   priority={eagerImages && index === 0}
                   nameColorValue={nameColorItem?.value}
                   nameColorEffectClassName={nameColorItem?.effectClassName}

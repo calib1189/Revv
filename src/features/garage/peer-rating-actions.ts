@@ -8,6 +8,8 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 import { getMyPeerRating, upsertPeerRating, deletePeerRating } from "@/lib/db/peer-ratings";
 import { sendPushToUser } from "@/lib/push/send";
 import { vehicleDisplayName } from "@/lib/vehicles/display-name";
+import { scoreGainLine, scoreGainSince } from "@/lib/rating/score-gain";
+import { notifyLeaderboardDisplacements } from "@/features/leaderboard/notify-displacements";
 
 export interface PeerRatingState {
   error: string | null;
@@ -29,6 +31,7 @@ export async function submitPeerRatingAction(
   }
 
   let isFirstRating = false;
+  const ratedAt = new Date();
   try {
     isFirstRating = (await getMyPeerRating(supabase, vehicleId, user.id)) === null;
     await upsertPeerRating(supabase, vehicleId, user.id, stars);
@@ -39,19 +42,28 @@ export async function submitPeerRatingAction(
 
   // Only the first rating from this person. Changing it from 3 to 4
   // stars isn't news to the owner, and tapping through stars would
-  // otherwise send a notification per tap.
+  // otherwise send a notification per tap. A good rating raises the
+  // car's SORZA score (lib/rating/score-bonus.ts), and the same push
+  // says by how much.
   if (isFirstRating) {
     after(async () => {
-      const rater = await getProfileByUserId(supabase, user.id);
+      const [rater, gain] = await Promise.all([
+        getProfileByUserId(supabase, user.id),
+        scoreGainSince(supabase, vehicleId, ratedAt).catch(() => null),
+      ]);
+      const rated = `@${rater?.username ?? "Someone"} gave your ${vehicleDisplayName(vehicle)} ${stars} ${stars === 1 ? "star" : "stars"}`;
       await sendPushToUser(
         vehicle.owner_id,
         {
-          title: "SORZA",
-          body: `@${rater?.username ?? "Someone"} gave your ${vehicleDisplayName(vehicle)} ${stars} ${stars === 1 ? "star" : "stars"}`,
+          title: gain ? "Your SORZA score went up" : "SORZA",
+          body: gain ? `${rated}. ${scoreGainLine(gain)}.` : rated,
           url: `/garage/${vehicleId}`,
         },
         "ratings",
       );
+      if (gain) {
+        await notifyLeaderboardDisplacements(vehicleId, vehicle.owner_id, gain.score - gain.gain, gain.score);
+      }
     });
   }
 

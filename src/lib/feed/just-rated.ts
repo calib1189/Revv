@@ -52,9 +52,9 @@ export function isNewViewer(accountCreatedAt: string | null, now: Date = new Dat
  * same scores and places the leaderboard shows. */
 export async function loadTopBuilds(supabase: SupabaseClient<Database>): Promise<JustRatedSlideData[]> {
   const builds = await mainBoardBuilds(supabase);
-  const scores = builds.flatMap((b) => (b.ai_rating_score === null ? [] : [b.ai_rating_score]));
+  const scores = builds.flatMap((b) => (b.score === null ? [] : [b.score]));
   // A few spare, in case one has no cover photo.
-  const top = builds.filter((b) => b.ai_rating_score !== null).slice(0, TOP_BUILDS_LIMIT * 2);
+  const top = builds.filter((b) => b.score !== null).slice(0, TOP_BUILDS_LIMIT * 2);
   if (top.length === 0) return [];
 
   const entries = await composeLeaderboard(supabase, top);
@@ -90,7 +90,7 @@ export async function loadJustRated(
     mainBoardBuilds(supabase),
     viewerId ? listVehiclesByOwner(supabase, viewerId) : Promise.resolve([]),
   ]);
-  const scores = builds.flatMap((b) => (b.ai_rating_score === null ? [] : [b.ai_rating_score]));
+  const scores = builds.flatMap((b) => (b.score === null ? [] : [b.score]));
 
   // Your own car isn't news to you.
   const own = new Set(ownVehicles.map((v) => v.id));

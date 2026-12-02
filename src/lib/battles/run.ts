@@ -18,6 +18,8 @@ import { awardDailyPoints } from "@/lib/db/daily-activity";
 import { claimLogSlot } from "@/lib/daily/notify";
 import { dailyDateKey, dayBounds } from "@/lib/daily/day";
 import { sendPushToUser } from "@/lib/push/send";
+import { scoreGainLine, scoreGainSince } from "@/lib/rating/score-gain";
+import { notifyLeaderboardDisplacements } from "@/features/leaderboard/notify-displacements";
 import { vehicleDisplayName } from "@/lib/vehicles/display-name";
 import { hasTimeForBattle, pickMatchup } from "@/lib/battles/match";
 import { battleOutcome, battlePayouts, votePercents } from "@/lib/battles/result";
@@ -46,12 +48,12 @@ export async function ensureTodayBattle(now: Date = new Date()): Promise<Battle 
 
   const candidates = builds.flatMap((b) => {
     const v = vehicleById.get(b.vehicle_id);
-    if (!v || !v.hero_media_id || b.ai_rating_score == null) return [];
+    if (!v || !v.hero_media_id || b.score == null) return [];
     return [
       {
         vehicleId: v.id,
         ownerId: v.owner_id,
-        score: Number(b.ai_rating_score),
+        score: Number(b.score),
         category: v.category ?? "cars",
         lastBattledOn: lastBattled.get(v.id) ?? null,
       },
@@ -159,15 +161,22 @@ export async function settleDueBattles(now: Date = new Date()): Promise<number> 
             target_id: battle.id,
           });
           if (await claimLogSlot(service, winner.owner_id, dailyDateKey(now), "battle", 1)) {
+            // A win counts toward the SORZA score from the moment the
+            // battle ended (lib/rating/score-bonus.ts); say how much.
+            const gain = await scoreGainSince(service, winner.id, new Date(battle.ends_at)).catch(() => null);
             await sendPushToUser(
               winner.owner_id,
               {
                 title: outcome.upset ? "Upset! Your car won its Build Battle" : "Your car won its Build Battle",
-                body: `Your ${vehicleDisplayName(winner)} won ${score}${loser ? ` over a ${vehicleDisplayName(loser)}` : ""}.`,
+                body: `Your ${vehicleDisplayName(winner)} won ${score}${loser ? ` over a ${vehicleDisplayName(loser)}` : ""}.${gain ? ` ${scoreGainLine(gain)}.` : ""}`,
                 url: `/battle/${battle.id}`,
               },
               "daily_results",
             );
+            // The win's bump can carry it past others on the board.
+            if (gain) {
+              await notifyLeaderboardDisplacements(winner.id, winner.owner_id, gain.score - gain.gain, gain.score);
+            }
           }
         }
         if (loser) {

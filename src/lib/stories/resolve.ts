@@ -67,7 +67,7 @@ export async function myCars(supabase: SupabaseClient<Database>, ownerId: string
       {
         id: v.id,
         name: v.nickname || [v.year, v.make, v.model].filter(Boolean).join(" "),
-        score: builds.get(v.id)?.ai_rating_score ?? null,
+        score: builds.get(v.id)?.score ?? null,
         photoUrl: null,
       },
     ]),

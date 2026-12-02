@@ -76,3 +76,24 @@ describe("rankMovement", () => {
     expect(moves.has("a")).toBe(false);
   });
 });
+
+describe("rankMovement with the community bonus", () => {
+  const since = new Date("2026-12-01T00:00:00Z");
+  it("moves a car up when its bonus grew past a rival's AI lead", () => {
+    const moves = rankMovement(
+      [
+        { buildId: "a", score: 90, ratedAt: null, bonus: 0, bonusThen: 0 },
+        { buildId: "b", score: 89, ratedAt: null, bonus: 1.5, bonusThen: 0.5 },
+      ],
+      [],
+      since,
+    );
+    expect(moves.get("b")).toEqual({ kind: "up", places: 1 });
+    expect(moves.get("a")).toEqual({ kind: "down", places: 1 });
+  });
+  it("leaves the board alone when nothing changed", () => {
+    expect(
+      rankMovement([{ buildId: "a", score: 90, ratedAt: null, bonus: 1, bonusThen: 1 }], [], since).size,
+    ).toBe(0);
+  });
+});

@@ -46,7 +46,7 @@ export default async function JoinPage({ params }: Props) {
     vehicles.map((v) => v.id),
   ).catch(() => new Map());
   const rated = vehicles
-    .map((v) => ({ vehicle: v, score: builds.get(v.id)?.ai_rating_score ?? null }))
+    .map((v) => ({ vehicle: v, score: builds.get(v.id)?.score ?? null }))
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   const featured = rated.find((r) => r.vehicle.hero_media_id) ?? rated[0] ?? null;
 

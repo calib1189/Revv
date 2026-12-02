@@ -70,7 +70,7 @@ export async function generateMetadata({
   const [vehicle, score] = await Promise.all([
     getVehicleById(supabase, vehicleId),
     getActiveBuild(supabase, vehicleId)
-      .then((build) => build?.ai_rating_score ?? null)
+      .then((build) => build?.score ?? null)
       .catch(() => null),
   ]);
   if (!vehicle) return {};
@@ -166,8 +166,8 @@ export default async function VehiclePage({
   // unverified vehicle can still have a rating and this modal isn't
   // claiming leaderboard rank, just "of rated builds" generally.
   const topPercentPromise =
-    activeBuild?.ai_rating_score != null
-      ? listAllRatingScores(supabase).then((scores) => computeTopPercent(activeBuild.ai_rating_score!, scores))
+    activeBuild?.score != null
+      ? listAllRatingScores(supabase).then((scores) => computeTopPercent(activeBuild.score!, scores))
       : Promise.resolve(null);
 
   // Degrade gracefully if the rating-history migration hasn't been
@@ -197,7 +197,7 @@ export default async function VehiclePage({
       }
     : null;
   const rankPositionPromise: Promise<RankPosition | null> =
-    isOwner && activeBuild?.ai_rating_score != null && vehicle.ownership_verification_status === "approved"
+    isOwner && activeBuild?.score != null && vehicle.ownership_verification_status === "approved"
       ? (ownBoard
           ? Promise.all([listLeaderboardVehicleIds(supabase), listVehicleIdsByCategory(supabase, vehicle.category)]).then(
               ([approved, inCategory]) => {
@@ -208,7 +208,7 @@ export default async function VehiclePage({
           : listMainBoardVehicleIds(supabase)
         )
           .then((ids) => listAllRatingScores(supabase, ids))
-          .then((scores) => computeRankPosition(activeBuild.ai_rating_score!, scores))
+          .then((scores) => computeRankPosition(activeBuild.score!, scores))
       : Promise.resolve(null);
 
   // Degrade gracefully if the peer-ratings migration hasn't been
@@ -267,7 +267,7 @@ export default async function VehiclePage({
   )
     .filter(Boolean)
     .join(" · ");
-  const score = activeBuild?.ai_rating_score ?? null;
+  const score = activeBuild?.score ?? null;
   // What the owner's next re-rate costs (rerateCost), when the cheaper
   // one opens, and their points. Admins re-rate for free.
   const freeRateAt =
@@ -386,6 +386,7 @@ export default async function VehiclePage({
               crew={ownerCrew === undefined ? undefined : ownerCrew ? { id: ownerCrew.crew.id, name: ownerCrew.crew.name } : null}
               kind={vehicleKind(vehicle.category)}
               currentScore={score}
+              currentBonus={activeBuild?.score_bonus ?? 0}
               currentStrengths={activeBuild?.ai_rating_strengths ?? null}
               currentLimitingFactors={activeBuild?.ai_rating_limiting_factors ?? null}
               currentSubscores={currentSubscores}
@@ -428,7 +429,7 @@ export default async function VehiclePage({
                 kind={vehicleKind(vehicle.category)}
                 className="block w-full text-left"
               >
-                <ScoreHero score={score} />
+                <ScoreHero score={score} bonus={activeBuild?.score_bonus ?? 0} />
               </RatingBreakdownTrigger>
               <ScoreReasons
                 strengths={activeBuild?.ai_rating_strengths ?? null}

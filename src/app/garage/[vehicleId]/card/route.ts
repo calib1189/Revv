@@ -29,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ vehi
     vehicle.hero_media_id ? getMediaById(supabase, vehicle.hero_media_id).catch(() => null) : Promise.resolve(null),
     getProfileByUserId(supabase, vehicle.owner_id).catch(() => null),
   ]);
-  const score = build?.ai_rating_score ?? null;
+  const score = build?.score ?? null;
   if (score == null || !hero || hero.kind !== "image" || !owner) return new Response("Not found", { status: 404 });
 
   try {
