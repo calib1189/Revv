@@ -85,6 +85,9 @@ export function TabPagerShell({
       flushSync(() => setSettledIndex(index));
       el.scrollTo({ left: index * el.clientWidth, behavior: "auto" });
       registerPager(index, scrollToIndex);
+      // The URL follows at once rather than after the scroll settles.
+      const href = hrefs[index];
+      if (href && href !== window.location.pathname) window.history.replaceState(null, "", href);
     }
 
     function currentIndex() {

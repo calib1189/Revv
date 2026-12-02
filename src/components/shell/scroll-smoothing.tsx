@@ -21,7 +21,11 @@ export function ScrollSmoothing() {
       timer = null;
       root.classList.remove("is-scrolling");
     };
-    const onScroll = () => {
+    const onScroll = (e: Event) => {
+      // Not for a tab swipe: it lasts a fraction of a second, and
+      // restyling the whole app at its start was the hitch measured on
+      // an iPhone (features/perf: first frame of nearly every swipe).
+      if (e.target instanceof HTMLElement && e.target.hasAttribute("data-tab-pager")) return;
       if (!scrolling) {
         scrolling = true;
         root.classList.add("is-scrolling");
