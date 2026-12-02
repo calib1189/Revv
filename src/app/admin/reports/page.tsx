@@ -6,6 +6,7 @@ import { getCommentById } from "@/lib/db/comments";
 import { getVehicleById } from "@/lib/db/vehicles";
 import { getShopReviewById } from "@/lib/db/shop-reviews";
 import { getDailySubmissionById } from "@/lib/db/daily";
+import { getPeerRatingById } from "@/lib/db/peer-ratings";
 import { ReportRow } from "@/features/admin/report-row";
 
 /** Resolves whoever actually authored/owns the reported thing — the
@@ -29,6 +30,9 @@ async function resolveAuthorId(
   if (report.target_type === "daily_submission") {
     return (await getDailySubmissionById(supabase, report.target_id).catch(() => null))?.user_id ?? null;
   }
+  if (report.target_type === "rating_reason") {
+    return (await getPeerRatingById(supabase, report.target_id).catch(() => null))?.raterId ?? null;
+  }
   return (await getVehicleById(supabase, report.target_id))?.owner_id ?? null;
 }
 
@@ -40,6 +44,14 @@ async function resolveShopReviewContext(
   if (report.target_type === "daily_submission") {
     const entry = await getDailySubmissionById(supabase, report.target_id).catch(() => null);
     return { href: entry ? "/daily" : null, preview: entry?.caption ?? (entry ? "Sorza Daily entry (photo)" : null) };
+  }
+  if (report.target_type === "rating_reason") {
+    const rating = await getPeerRatingById(supabase, report.target_id).catch(() => null);
+    if (!rating) return { href: null, preview: null };
+    return {
+      href: `/garage/${rating.vehicleId}`,
+      preview: `${rating.stars}/5 rating note · ${rating.reason ?? "(note already removed)"}`,
+    };
   }
   if (report.target_type !== "shop_review") return { href: null, preview: null };
   const review = await getShopReviewById(supabase, report.target_id).catch(() => null);

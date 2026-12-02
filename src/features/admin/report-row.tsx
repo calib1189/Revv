@@ -75,7 +75,8 @@ export function ReportRow({
           report.target_type === "comment" ||
           report.target_type === "vehicle" ||
           report.target_type === "shop_review" ||
-          report.target_type === "daily_submission") && (
+          report.target_type === "daily_submission" ||
+          report.target_type === "rating_reason") && (
           <button
             type="button"
             disabled={isPending}
@@ -91,7 +92,11 @@ export function ReportRow({
             }
             className="text-sm text-danger hover:underline disabled:opacity-60"
           >
-            {report.target_type === "vehicle" ? "Remove vehicle" : "Remove content"}
+            {report.target_type === "vehicle"
+              ? "Remove vehicle"
+              : report.target_type === "rating_reason"
+                ? "Remove note"
+                : "Remove content"}
           </button>
         )}
         {authorId && <BanUserButton userId={authorId} />}

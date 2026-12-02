@@ -397,7 +397,7 @@ export interface ReportFormState {
 }
 
 export async function createReportAction(
-  targetType: "post" | "comment" | "vehicle" | "profile" | "shop_review" | "daily_submission",
+  targetType: "post" | "comment" | "vehicle" | "profile" | "shop_review" | "daily_submission" | "rating_reason",
   targetId: string,
   _prevState: ReportFormState,
   formData: FormData,

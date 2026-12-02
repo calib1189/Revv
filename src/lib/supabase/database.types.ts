@@ -1001,7 +1001,7 @@ export interface Database {
         Row: {
           id: string;
           reporter_id: string;
-          target_type: "post" | "comment" | "profile" | "vehicle" | "shop_review" | "daily_submission";
+          target_type: "post" | "comment" | "profile" | "vehicle" | "shop_review" | "daily_submission" | "rating_reason";
           target_id: string;
           reason: string;
           status: "open" | "reviewed" | "dismissed";
@@ -1010,7 +1010,7 @@ export interface Database {
         Insert: {
           id?: string;
           reporter_id: string;
-          target_type: "post" | "comment" | "profile" | "vehicle" | "shop_review" | "daily_submission";
+          target_type: "post" | "comment" | "profile" | "vehicle" | "shop_review" | "daily_submission" | "rating_reason";
           target_id: string;
           reason: string;
           status?: "open" | "reviewed" | "dismissed";

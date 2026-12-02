@@ -240,6 +240,7 @@ export default async function VehiclePage({
       const p = byId.get(r.raterId);
       if (!p) return [];
       return [{
+        id: r.id,
         raterId: r.raterId,
         username: p.username,
         avatarUrl: p.avatar_media_id ? (avatars.get(p.avatar_media_id) ?? null) : null,

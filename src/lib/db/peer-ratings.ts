@@ -107,6 +107,8 @@ export async function setPeerRatingReason(
 }
 
 export interface PeerRatingReason {
+  /** The peer_ratings row, which is what a report of the note points at. */
+  id: string;
   raterId: string;
   stars: number;
   reason: string;
@@ -121,7 +123,7 @@ export async function listPeerRatingReasons(
 ): Promise<PeerRatingReason[]> {
   const { data, error } = await supabase
     .from("peer_ratings")
-    .select("rater_id, stars, reason, updated_at")
+    .select("id, rater_id, stars, reason, updated_at")
     .eq("vehicle_id", vehicleId)
     .not("reason", "is", null)
     .order("updated_at", { ascending: false })
@@ -129,7 +131,28 @@ export async function listPeerRatingReasons(
   if (error) throw error;
   return data
     .filter((row): row is typeof row & { reason: string } => Boolean(row.reason))
-    .map((row) => ({ raterId: row.rater_id, stars: row.stars, reason: row.reason, updatedAt: row.updated_at }));
+    .map((row) => ({ id: row.id, raterId: row.rater_id, stars: row.stars, reason: row.reason, updatedAt: row.updated_at }));
+}
+
+/** One rating by its id, for the reports queue. */
+export async function getPeerRatingById(
+  supabase: SupabaseClient<Database>,
+  id: string,
+): Promise<{ vehicleId: string; raterId: string; stars: number; reason: string | null } | null> {
+  const { data, error } = await supabase
+    .from("peer_ratings")
+    .select("vehicle_id, rater_id, stars, reason")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { vehicleId: data.vehicle_id, raterId: data.rater_id, stars: data.stars, reason: data.reason } : null;
+}
+
+/** Clears a rating's note (an admin acting on a report, 0144). The stars
+ * stay, and so does updated_at. */
+export async function clearPeerRatingReason(supabase: SupabaseClient<Database>, id: string): Promise<void> {
+  const { error } = await supabase.from("peer_ratings").update({ reason: null }).eq("id", id);
+  if (error) throw error;
 }
 
 export async function upsertPeerRating(

@@ -10,6 +10,7 @@ import { getActiveBuild } from "@/lib/db/builds";
 import { normalizeRejectionReason, rejectionPushBody } from "@/lib/validation/rejection-reason";
 import { deleteShopReview } from "@/lib/db/shop-reviews";
 import { deleteDailySubmission } from "@/lib/db/daily";
+import { clearPeerRatingReason } from "@/lib/db/peer-ratings";
 import { setUserBanned, setUserVerified, setUserFounder } from "@/lib/db/profiles";
 import { updateBusinessProfile } from "@/lib/db/business-profiles";
 import { createAuditLog } from "@/lib/db/audit-logs";
@@ -44,6 +45,8 @@ export async function removeReportedContentAction(
     await deleteShopReview(supabase, targetId);
   } else if (targetType === "daily_submission") {
     await deleteDailySubmission(supabase, targetId);
+  } else if (targetType === "rating_reason") {
+    await clearPeerRatingReason(supabase, targetId);
   }
   // profile reports: no admin removal action built yet — the report can
   // still be dismissed/resolved below, content just isn't auto-deleted

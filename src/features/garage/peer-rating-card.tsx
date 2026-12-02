@@ -5,6 +5,7 @@ import Link from "next/link";
 import { StarIcon } from "@/components/ui/icons";
 import { savePeerRatingReasonAction, submitPeerRatingAction } from "@/features/garage/peer-rating-actions";
 import { Avatar } from "@/features/feed/avatar";
+import { ReportButton } from "@/features/feed/report-button";
 import { hapticTierUp } from "@/lib/haptics";
 import { RATING_REASON_MAX } from "@/lib/validation/rating-reason";
 import type { PeerRatingSummary } from "@/lib/db/peer-ratings";
@@ -51,6 +52,8 @@ function StarRow({
 
 /** A rating that came with a "why", ready to show. */
 export interface RatingReasonView {
+  /** The rating's id: what a report of the note points at. */
+  id: string;
   raterId: string;
   username: string;
   avatarUrl: string | null;
@@ -62,7 +65,7 @@ const REASONS_SHOWN = 3;
 
 /** What people said about their ratings, newest first: a few, then the
  * rest behind "Show all". */
-function ReasonList({ reasons }: { reasons: RatingReasonView[] }) {
+function ReasonList({ reasons, viewerId }: { reasons: RatingReasonView[]; viewerId: string | null }) {
   const [all, setAll] = useState(false);
   if (reasons.length === 0) return null;
   const shown = all ? reasons : reasons.slice(0, REASONS_SHOWN);
@@ -85,6 +88,11 @@ function ReasonList({ reasons }: { reasons: RatingReasonView[] }) {
                 </span>
               </div>
               <p className="mt-0.5 break-words text-[0.9375rem] leading-snug">{r.reason}</p>
+              {viewerId && viewerId !== r.raterId && (
+                <div className="mt-1 [&_button]:text-[0.75rem]">
+                  <ReportButton targetType="rating_reason" targetId={r.id} />
+                </div>
+              )}
             </div>
           </li>
         ))}
@@ -302,7 +310,7 @@ export function PeerRatingCard({
         </div>
       )}
 
-      <ReasonList reasons={othersReasons} />
+      <ReasonList reasons={othersReasons} viewerId={viewerId} />
     </div>
   );
 }
