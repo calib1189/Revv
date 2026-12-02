@@ -26,7 +26,10 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 import { getVehicleById } from "@/lib/db/vehicles";
 import { isMeetupOver } from "@/lib/meetups/attendance";
 import { createAuditLog } from "@/lib/db/audit-logs";
-import { validateMeetup } from "@/lib/validation/meetup";
+import { normalizeSourceUrl, validateMeetup } from "@/lib/validation/meetup";
+import { isMeetupRepeat, isValidTimeZone } from "@/lib/meetups/recurrence";
+import { rollRepeatingMeetup } from "@/lib/db/meetups";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sendPushToUser } from "@/lib/push/send";
 
 export async function deleteMeetupAction(meetupId: string): Promise<void> {
@@ -60,6 +63,9 @@ export async function createMeetupDraftAction({
   lng,
   tier,
   crewId,
+  repeat = null,
+  timezone = null,
+  sharedSourceUrl = null,
 }: {
   title: string;
   description: string;
@@ -69,9 +75,31 @@ export async function createMeetupDraftAction({
   lng: number | null;
   tier: string;
   crewId?: string | null;
+  /** How often it happens again, or null for a one-off. */
+  repeat?: string | null;
+  /** The poster's IANA time zone, which a repeating meet's dates follow. */
+  timezone?: string | null;
+  /** Set when sharing someone else's meet: the link to where it was
+   * posted. Shared meets are always free listings. */
+  sharedSourceUrl?: string | null;
 }): Promise<CreateMeetupDraftResult> {
   if (!isMeetupTier(tier)) {
     return { error: "Choose a valid tier." };
+  }
+  if (repeat != null && !isMeetupRepeat(repeat)) {
+    return { error: "Choose how often it repeats." };
+  }
+  const zone = timezone && isValidTimeZone(timezone) ? timezone : null;
+  if (repeat && !zone) {
+    return { error: "Couldn't tell your time zone, so it can't repeat. Post it as a one-off." };
+  }
+  const shared = sharedSourceUrl != null;
+  const sourceUrl = shared ? normalizeSourceUrl(sharedSourceUrl) : null;
+  if (shared && !sourceUrl) {
+    return { error: "Add the link to where you saw the meet." };
+  }
+  if (shared && tier !== "free") {
+    return { error: "Shared meets are free listings." };
   }
   // Only the paid tiers need Stripe wired up. A free listing never
   // touches it, so an unconfigured billing environment shouldn't stop
@@ -104,6 +132,10 @@ export async function createMeetupDraftAction({
       // fires. It is never self-published; RLS enforces this too.
       status: requiresPayment ? "pending_payment" : "pending_review",
       crew_id: crewId || null,
+      // Only sent when used, so a plain one-off meet doesn't depend on
+      // 0124's columns existing.
+      ...(repeat ? { repeat, timezone: zone } : {}),
+      ...(shared ? { shared_by_member: true, source_url: sourceUrl } : {}),
     });
     return { meetupId: meetup.id, requiresPayment };
   } catch {
@@ -256,9 +288,15 @@ export async function attendMeetupAction(
   vehicleId: string | null,
 ): Promise<AttendanceResult> {
   const { supabase, user } = await requireUser();
-  const meetup = await getMeetupById(supabase, meetupId);
+  let meetup = await getMeetupById(supabase, meetupId);
   if (!meetup || meetup.status !== "active") return { error: "This meet isn't open yet." };
+  // A repeating meet whose last date just passed: save its next date now
+  // rather than waiting on the daily job, so the RSVP is for that date.
+  if (meetup.repeat && isMeetupOver(meetup.starts_at)) {
+    meetup = (await rollRepeatingMeetup(createServiceRoleClient(), meetup).catch(() => null)) ?? meetup;
+  }
   if (isMeetupOver(meetup.starts_at)) return { error: "This meet has already happened." };
+  const host = { id: meetup.host_id, title: meetup.title, imported: meetup.external_source != null };
 
   if (vehicleId) {
     const vehicle = await getVehicleById(supabase, vehicleId);
@@ -276,15 +314,16 @@ export async function attendMeetupAction(
   }
 
   // Push the host, the first time only: switching cars isn't news. The
-  // Activity entry comes from the trigger in 0099, on the same rule.
-  if (isNew && meetup.host_id !== user.id) {
+  // Activity entry comes from the trigger in 0099, on the same rule. An
+  // imported car show's "host" is just the account it's listed under.
+  if (isNew && host.id !== user.id && !host.imported) {
     after(async () => {
       const attendee = await getProfileByUserId(supabase, user.id);
       await sendPushToUser(
-        meetup.host_id,
+        host.id,
         {
           title: "SORZA",
-          body: `@${attendee?.username ?? "Someone"} is going to ${meetup.title}`,
+          body: `@${attendee?.username ?? "Someone"} is going to ${host.title}`,
           url: `/discover/${meetupId}`,
         },
         "meets",

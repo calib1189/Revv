@@ -1,5 +1,6 @@
 "use client";
 
+import { OsmCredit } from "@/features/shops/osm-credit";
 import { useEffect, useMemo, useState } from "react";
 import { ShopCard } from "@/features/shops/shop-card";
 import { PromoteShopPanel } from "@/features/shops/promote-shop-panel";
@@ -77,6 +78,10 @@ export function ShopsBrowser() {
     search
       .then((response) => {
         if (cancelled) return;
+        if (response.failed) {
+          setError("Shops can't load right now. Try again in a little while.");
+          return;
+        }
         setIsMock(response.isMock);
         setIsRateLimited(response.rateLimited);
         setShops(response.shops);
@@ -222,8 +227,7 @@ export function ShopsBrowser() {
             <div className="glass-raised elev-1 flex flex-col items-center gap-2 rounded-[28px] px-6 py-14 text-center">
               <p className="text-[1.0625rem] font-semibold">Shops aren&apos;t set up yet</p>
               <p className="max-w-xs text-xs text-muted">
-                This needs a Google Places connection SORZA hasn&apos;t configured yet — check back
-                soon.
+                Shop search is switched off here. Check back soon.
               </p>
             </div>
           )}
@@ -259,6 +263,7 @@ export function ShopsBrowser() {
                   distanceMiles={distanceFor(shop)}
                 />
               ))}
+              <OsmCredit />
             </div>
           )}
         </>

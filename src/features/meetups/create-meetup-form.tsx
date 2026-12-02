@@ -7,7 +7,8 @@ import { createMedia } from "@/lib/db/media";
 import { uploadImage } from "@/lib/storage/upload";
 import { validateImageFile, MAX_IMAGE_BYTES } from "@/lib/validation/media";
 import { compressImageIfNeeded } from "@/lib/validation/compress-image";
-import { validateMeetup } from "@/lib/validation/meetup";
+import { normalizeSourceUrl, validateMeetup } from "@/lib/validation/meetup";
+import { repeatLabel, type MeetupRepeat } from "@/lib/meetups/recurrence";
 import {
   createMeetupDraftAction,
   createMeetupCheckoutAction,
@@ -19,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Callout } from "@/components/ui/callout";
-import { PlusIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { PlusIcon, ChevronRightIcon, LinkIcon } from "@/components/ui/icons";
 import { TierPicker, type TierMetal } from "@/components/ui/tier-picker";
 import type { Crew } from "@/lib/db/crews";
 
@@ -43,8 +44,30 @@ interface SelectedPhoto {
   previewUrl: string;
 }
 
+const REPEAT_OPTIONS: { value: MeetupRepeat | ""; label: string }[] = [
+  { value: "", label: "Just once" },
+  { value: "weekly", label: "Every week" },
+  { value: "biweekly", label: "Every other week" },
+  { value: "monthly", label: "Every month" },
+];
+
+/** The poster's own time zone, which a repeating meet's dates follow. */
+function deviceTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+type FormMode = "host" | "share";
+
 export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Crew[] }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [mode, setMode] = useState<FormMode | null>(null);
+  const isOpen = mode !== null;
+  const sharing = mode === "share";
+  const [repeat, setRepeat] = useState<MeetupRepeat | "">("");
+  const [startsAtInput, setStartsAtInput] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
@@ -62,7 +85,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
   // In-App Purchase for anything that buys placement inside the app — see
   // createWebHandoffAction). A free listing is not a purchase, so it runs
   // entirely in the app; only the paid tiers hand off.
-  const needsWebHandoff = isNative === true && isPaidMeetupTier(tier);
+  const needsWebHandoff = !sharing && isNative === true && isPaidMeetupTier(tier);
   const formRef = useRef<HTMLFormElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
@@ -72,10 +95,12 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
     setCoords(null);
     setTier("free");
     setCrewId("");
+    setRepeat("");
+    setStartsAtInput("");
     setError(null);
     setSubmitted(false);
     formRef.current?.reset();
-    setIsOpen(false);
+    setMode(null);
   }
 
   async function handleSelectPhotos(files: FileList) {
@@ -131,6 +156,10 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
 
     const validationError = validateMeetup({ title, locationName, startsAt });
     if (validationError) return setError(validationError);
+    const sourceUrl = sharing ? normalizeSourceUrl(String(formData.get("sourceUrl") ?? "")) : null;
+    if (sharing && !sourceUrl) return setError("Add the link to where you saw the meet.");
+    const timezone = deviceTimeZone();
+    if (repeat && !timezone) return setError("Couldn't tell your time zone, so it can't repeat. Post it as a one-off.");
 
     setIsPending(true);
     try {
@@ -141,8 +170,11 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
         startsAt,
         lat: coords?.lat ?? null,
         lng: coords?.lng ?? null,
-        tier,
-        crewId: crewId || null,
+        tier: sharing ? "free" : tier,
+        crewId: sharing ? null : crewId || null,
+        repeat: repeat || null,
+        timezone,
+        sharedSourceUrl: sourceUrl,
       });
       if (draft.error || !draft.meetupId) {
         setError(draft.error ?? "Couldn't create that meetup. Try again.");
@@ -191,8 +223,9 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
       <div className="glass-raised elev-1 flex flex-col items-center gap-2 rounded-[22px] p-6 text-center">
         <p className="text-[0.9375rem] font-semibold">Sent for review</p>
         <p className="max-w-xs text-[0.8125rem] text-muted">
-          An admin checks every meet before it goes live. Yours shows up in
-          Discover once it&apos;s approved — you can follow it under My meets.
+          {sharing
+            ? "Thanks for sharing it. An admin checks every meet before it goes live, and it shows up in Discover once it's approved."
+            : "An admin checks every meet before it goes live. Yours shows up in Discover once it's approved. You can follow it under My meets."}
         </p>
         <button
           type="button"
@@ -207,20 +240,37 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
 
   if (!isOpen) {
     return (
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className="pressable glass-raised elev-1 flex w-full items-center gap-3.5 rounded-[22px] p-4 text-left"
-      >
-        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <PlusIcon className="h-5 w-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[0.9375rem] font-semibold">Host a meet</span>
-          <span className="block text-[0.8125rem] text-muted">Post a cars &amp; coffee, cruise, or track day</span>
-        </span>
-        <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
-      </button>
+      <div className="glass-raised elev-1 overflow-hidden rounded-[22px]">
+        <button
+          type="button"
+          onClick={() => setMode("host")}
+          className="pressable flex w-full items-center gap-3.5 p-4 text-left"
+        >
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+            <PlusIcon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-semibold">Host a meet</span>
+            <span className="block text-[0.8125rem] text-muted">Post a cars &amp; coffee, cruise, or track day</span>
+          </span>
+          <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
+        </button>
+        <div className="ml-[4.375rem] h-px bg-border" />
+        <button
+          type="button"
+          onClick={() => setMode("share")}
+          className="pressable flex w-full items-center gap-3.5 p-4 text-left"
+        >
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-surface-raised text-foreground">
+            <LinkIcon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-semibold">Share a meet you saw</span>
+            <span className="block text-[0.8125rem] text-muted">Saw one on Instagram or Facebook? Add it here</span>
+          </span>
+          <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
+        </button>
+      </div>
     );
   }
 
@@ -231,6 +281,26 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
       className="glass-raised elev-1 flex flex-col gap-4 rounded-[22px] p-5"
     >
         {error && <Callout tone="danger">{error}</Callout>}
+
+        {sharing && (
+          <div>
+            <p className="mb-3 text-[0.8125rem] text-muted">
+              It&apos;ll show as shared by you, with a link to the original post, so people know who&apos;s running it.
+            </p>
+            <Label htmlFor="meetup-source">Link to the post</Label>
+            <Input
+              id="meetup-source"
+              name="sourceUrl"
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              placeholder="instagram.com/p/..."
+              required
+              maxLength={500}
+            />
+          </div>
+        )}
 
         <div>
           <Label htmlFor="meetup-title">Title</Label>
@@ -261,7 +331,32 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
             name="startsAt"
             type="datetime-local"
             required
+            value={startsAtInput}
+            onChange={(e) => setStartsAtInput(e.target.value)}
           />
+        </div>
+
+        <div>
+          <Label htmlFor="meetup-repeat">Repeats</Label>
+          <select
+            id="meetup-repeat"
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value as MeetupRepeat | "")}
+            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+          >
+            {REPEAT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          {repeat && (
+            <p className="mt-1.5 text-xs text-muted">
+              {startsAtInput && !Number.isNaN(Date.parse(startsAtInput))
+                ? `${repeatLabel(new Date(startsAtInput).toISOString(), repeat, deviceTimeZone())}. It moves to the next date by itself after each one.`
+                : "Pick the first date above. It moves to the next date by itself after each one."}
+            </p>
+          )}
         </div>
 
         <div>
@@ -328,6 +423,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
           )}
         </div>
 
+        {!sharing && (
         <div>
           <Button
             type="button"
@@ -350,8 +446,9 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
                 : "Optional — lets nearby people see how far away this is."}
           </p>
         </div>
+        )}
 
-        {crews.length > 0 && (
+        {!sharing && crews.length > 0 && (
           <div>
             <Label htmlFor="meetup-crew">Attach to a crew (optional)</Label>
             <select
@@ -370,6 +467,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
           </div>
         )}
 
+        {!sharing && (
         <div>
           <Label>Plan</Label>
           <TierPicker
@@ -390,6 +488,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
             distance.
           </p>
         </div>
+        )}
 
         {needsWebHandoff ? (
           <NativeCheckoutGate nextPath="/discover" what="Paying to promote a meet" />
@@ -400,13 +499,17 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
               disabled={isPending}
               className="px-4 py-2.5 text-sm"
             >
-              {isPending
-                ? isPaidMeetupTier(tier)
-                  ? "Starting checkout…"
-                  : "Posting…"
-                : isPaidMeetupTier(tier)
-                  ? `Continue to payment · $${(MEETUP_TIERS[tier].priceCents / 100).toFixed(0)}`
-                  : "Post meet"}
+              {sharing
+                ? isPending
+                  ? "Sharing…"
+                  : "Share meet"
+                : isPending
+                  ? isPaidMeetupTier(tier)
+                    ? "Starting checkout…"
+                    : "Posting…"
+                  : isPaidMeetupTier(tier)
+                    ? `Continue to payment · $${(MEETUP_TIERS[tier].priceCents / 100).toFixed(0)}`
+                    : "Post meet"}
             </Button>
             <button
               type="button"

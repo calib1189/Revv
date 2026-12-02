@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateMeetup } from "./meetup";
+import { normalizeSourceUrl, validateMeetup } from "./meetup";
 
 describe("validateMeetup", () => {
   const future = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -46,5 +46,29 @@ describe("validateMeetup", () => {
     expect(
       validateMeetup({ title: "Cars & Coffee", locationName: "Main St", startsAt: justPast }),
     ).toBeNull();
+  });
+});
+
+describe("normalizeSourceUrl", () => {
+  it("accepts an https link as is", () => {
+    expect(normalizeSourceUrl("https://www.instagram.com/p/abc123/")).toBe("https://www.instagram.com/p/abc123/");
+  });
+
+  it("adds https to a link pasted without it", () => {
+    expect(normalizeSourceUrl("  instagram.com/p/abc123  ")).toBe("https://instagram.com/p/abc123");
+  });
+
+  it("upgrades http to https", () => {
+    expect(normalizeSourceUrl("http://facebook.com/events/1")).toBe("https://facebook.com/events/1");
+  });
+
+  it("rejects text that isn't a link", () => {
+    expect(normalizeSourceUrl("saw it on IG")).toBeNull();
+    expect(normalizeSourceUrl("")).toBeNull();
+    expect(normalizeSourceUrl("javascript:alert(1)")).toBeNull();
+  });
+
+  it("rejects a link that's too long", () => {
+    expect(normalizeSourceUrl(`https://example.com/${"a".repeat(500)}`)).toBeNull();
   });
 });

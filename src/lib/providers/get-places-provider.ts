@@ -1,15 +1,20 @@
 import type { PlacesProvider } from "./places-provider";
 import { MockPlacesProvider } from "./mock-places-provider";
 import { GooglePlacesProvider } from "./google-places-provider";
+import { OsmPlacesProvider } from "./osm-places-provider";
 
 /**
- * Real provider when GOOGLE_PLACES_API_KEY is configured, mock otherwise
- * — the mock stays fully functional (returns an honest empty result) for
- * local dev / no-key environments, and the UI shows its own "not set up
- * yet" state rather than an empty-but-real-looking shop list.
+ * OpenStreetMap by default: free, no key, nothing to bill. PLACES_PROVIDER
+ * swaps it: "google" (needs GOOGLE_PLACES_API_KEY; adds ratings and live
+ * hours, billed per search) or "mock" (local dev, honest empty results
+ * with the UI's own "not set up" state).
  */
 export function getPlacesProvider(): PlacesProvider {
-  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  if (apiKey) return new GooglePlacesProvider(apiKey);
-  return new MockPlacesProvider();
+  const choice = process.env.PLACES_PROVIDER;
+  if (choice === "mock") return new MockPlacesProvider();
+  if (choice === "google") {
+    const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+    return apiKey ? new GooglePlacesProvider(apiKey) : new MockPlacesProvider();
+  }
+  return new OsmPlacesProvider();
 }

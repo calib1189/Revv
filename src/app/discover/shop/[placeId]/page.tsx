@@ -38,6 +38,7 @@ import { PromoteThisShop } from "@/features/shops/promote-this-shop";
 import { ShopAnalyticsSection } from "@/features/shops/shop-analytics-section";
 import { ShopClaimCard, type ShopClaimState } from "@/features/shops/shop-claim-card";
 import { ShopHours } from "@/features/shops/shop-hours";
+import { OsmCredit } from "@/features/shops/osm-credit";
 import { ShopReviews, type ReviewViewer } from "@/features/shops/shop-reviews";
 import { PhotoCarousel } from "@/features/feed/photo-carousel";
 import { Avatar } from "@/features/feed/avatar";
@@ -76,6 +77,13 @@ export default async function ShopDetailPage({
     return (
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6">
         <Callout tone="muted">Shop lookup isn&apos;t set up yet — check back soon.</Callout>
+      </div>
+    );
+  }
+  if (response.failed) {
+    return (
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6">
+        <Callout tone="danger">This shop can&apos;t load right now. Try again in a little while.</Callout>
       </div>
     );
   }
@@ -495,6 +503,12 @@ export default async function ShopDetailPage({
             category={categoryId}
             livePromotions={livePromotions}
           />
+        </div>
+      )}
+
+      {shop.placeId.startsWith("osm-") && (
+        <div className="mt-8">
+          <OsmCredit />
         </div>
       )}
     </PageShell>

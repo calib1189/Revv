@@ -1085,6 +1085,12 @@ export interface Database {
           price_cents: number;
           stripe_checkout_session_id: string | null;
           crew_id: string | null;
+          repeat: "weekly" | "biweekly" | "monthly" | null;
+          timezone: string | null;
+          source_url: string | null;
+          shared_by_member: boolean;
+          external_source: "ticketmaster" | null;
+          external_id: string | null;
         };
         Insert: {
           id?: string;
@@ -1101,6 +1107,12 @@ export interface Database {
           price_cents?: number;
           stripe_checkout_session_id?: string | null;
           crew_id?: string | null;
+          repeat?: "weekly" | "biweekly" | "monthly" | null;
+          timezone?: string | null;
+          source_url?: string | null;
+          shared_by_member?: boolean;
+          external_source?: "ticketmaster" | null;
+          external_id?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["meetups"]["Insert"]>;
         Relationships: never[];

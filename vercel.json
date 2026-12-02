@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/weekly-challenges",
       "schedule": "0 20 * * 1"
+    },
+    {
+      "path": "/api/cron/meetups",
+      "schedule": "0 9 * * *"
     }
   ]
 }

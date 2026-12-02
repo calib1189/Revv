@@ -18,9 +18,14 @@ function bucketCoordinate(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+/** Which provider a cached answer came from: switching providers (Google
+ * to OpenStreetMap) must not serve the old one's results, or ids, from
+ * the 24h cache. */
+const PROVIDER_PREFIX = "osm:";
+
 export function buildPlacesCacheKey(kind: "category" | "query", value: string, lat: number, lng: number): string {
   const normalized = value.trim().toLowerCase();
-  return `${kind}:${normalized}:${bucketCoordinate(lat)}:${bucketCoordinate(lng)}`;
+  return `${PROVIDER_PREFIX}${kind}:${normalized}:${bucketCoordinate(lat)}:${bucketCoordinate(lng)}`;
 }
 
 /** Same idea as buildPlacesCacheKey, for a search with no coordinates at
@@ -28,7 +33,7 @@ export function buildPlacesCacheKey(kind: "category" | "query", value: string, l
  * the category and the normalized location text together instead of a
  * coordinate bucket. */
 export function buildPlacesTextLocationCacheKey(category: string, locationText: string): string {
-  return `text-location:${category}:${locationText.trim().toLowerCase()}`;
+  return `${PROVIDER_PREFIX}text-location:${category}:${locationText.trim().toLowerCase()}`;
 }
 
 export async function getCachedPlacesSearch(

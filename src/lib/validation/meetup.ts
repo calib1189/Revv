@@ -22,3 +22,20 @@ export function validateMeetup(fields: MeetupFields): string | null {
 
   return null;
 }
+
+/** A shared meet's link back to where it was posted, as an https URL, or
+ * null if it isn't a usable link. People paste links without the
+ * scheme ("instagram.com/p/..."), so one is added. */
+export function normalizeSourceUrl(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed.replace(/^http:/i, "https:") : `https://${trimmed}`;
+  let url: URL;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || !url.hostname.includes(".") || /\s/.test(trimmed)) return null;
+  return withScheme.length <= 500 ? withScheme : null;
+}

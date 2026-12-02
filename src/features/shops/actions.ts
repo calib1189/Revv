@@ -67,6 +67,9 @@ export interface ShopSearchActionResponse {
    * can tell someone "you've searched a lot, try again shortly" instead
    * of the misleading "nothing nearby." */
   rateLimited: boolean;
+  /** True when the search itself failed (Google refused or was down), so
+   * the UI says shops can't load rather than "nothing nearby". */
+  failed?: boolean;
 }
 
 /** Cross-references raw Places results against shop_promotions and sorts
@@ -155,9 +158,9 @@ async function injectMissingPromotedShops(
         if (!response.isMock && response.shop) await setCachedShopDetails(cacheKey, response);
         return response.isMock ? null : response.shop;
       } catch {
-        // A promotion whose place_id Google no longer recognizes (the
-        // business closed, was removed from Google) just doesn't get
-        // injected — nothing left to show.
+        // A promotion whose place can't be looked up (the business
+        // closed, was removed from the map, or the lookup is down) just
+        // doesn't get injected this time.
         return null;
       }
     }),
@@ -219,7 +222,7 @@ export async function searchNearbyShopsAction({
     return await withPromotionStatus(supabase, { shops, isMock: response.isMock });
   } catch (err) {
     console.error("searchNearbyShopsAction failed:", err);
-    return { shops: [], isMock: false, rateLimited: false };
+    return { shops: [], isMock: false, rateLimited: false, failed: true };
   }
 }
 
@@ -268,7 +271,7 @@ export async function searchShopsInLocationTextAction({
     return await withPromotionStatus(supabase, { shops, isMock: response.isMock });
   } catch (err) {
     console.error("searchShopsInLocationTextAction failed:", err);
-    return { shops: [], isMock: false, rateLimited: false };
+    return { shops: [], isMock: false, rateLimited: false, failed: true };
   }
 }
 
@@ -496,6 +499,9 @@ export interface ShopDetailsActionResponse {
   shop: (ShopDetails & { promotionTier: ShopPromotionTier | null }) | null;
   isMock: boolean;
   rateLimited: boolean;
+  /** The lookup itself failed (map server down or busy), as opposed to
+   * no such shop. */
+  failed?: boolean;
 }
 
 /**
@@ -527,7 +533,7 @@ export async function getShopDetailsAction(placeId: string): Promise<ShopDetails
     return await withDetailsPromotionStatus(supabase, response);
   } catch (err) {
     console.error("getShopDetailsAction failed:", err);
-    return { shop: null, isMock: false, rateLimited: false };
+    return { shop: null, isMock: false, rateLimited: false, failed: true };
   }
 }
 

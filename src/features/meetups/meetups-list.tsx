@@ -122,8 +122,8 @@ export function MeetupsList({
           title="No upcoming meets yet"
           body={
             currentUserId
-              ? "Be the first to post one: a cars & coffee, a cruise, a track day."
-              : "Log in to post one, or check back later."
+              ? "Host one, or share one you saw on Instagram or Facebook."
+              : "Log in to post or share one, or check back later."
           }
           action={
             !currentUserId ? (

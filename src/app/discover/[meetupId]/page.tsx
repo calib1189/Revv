@@ -16,12 +16,47 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 import { getMeetupViewCount, recordMeetupView } from "@/lib/db/meetup-views";
 import { PhotoCarousel } from "@/features/feed/photo-carousel";
 import { Avatar } from "@/features/feed/avatar";
-import { PinIcon, EyeIcon } from "@/components/ui/icons";
+import type { CSSProperties } from "react";
+import { PinIcon, EyeIcon, LinkIcon, ExternalLinkIcon, RepeatIcon } from "@/components/ui/icons";
+import { withCurrentDate } from "@/lib/db/meetups";
+import { repeatLabel } from "@/lib/meetups/recurrence";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { MeetupDetailDeleteButton } from "@/features/meetups/meetup-detail-delete-button";
 import { Callout } from "@/components/ui/callout";
 import { formatDateTime } from "@/lib/format/date";
 import { formatCompactNumber } from "@/lib/format/compact-number";
+
+/** "instagram.com" from a full link, for the row under "Original post". */
+function sourceHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "Link";
+  }
+}
+
+/** A row that leaves SORZA: same look as GroupedRow, opened in a new
+ * tab (the system browser in the app), like the shop page's links. */
+function ExternalRow({ href, label, detail }: { href: string; label: string; detail: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="relative flex min-h-[48px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-foreground/[0.06]"
+      style={{ "--row-inset": "3.625rem" } as CSSProperties}
+    >
+      <RowIcon color="#0a84ff">
+        <LinkIcon />
+      </RowIcon>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[0.9375rem]">{label}</p>
+        <p className="mt-0.5 truncate text-[0.8125rem] leading-snug text-muted">{detail}</p>
+      </div>
+      <ExternalLinkIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
+    </a>
+  );
+}
 
 export default async function MeetupDetailPage({
   params,
@@ -31,11 +66,15 @@ export default async function MeetupDetailPage({
   const { meetupId } = await params;
   const supabase = await createClient();
 
-  const [meetup, user] = await Promise.all([
+  const [savedMeetup, user] = await Promise.all([
     getMeetupById(supabase, meetupId),
     getCurrentUser(),
   ]);
-  if (!meetup) notFound();
+  if (!savedMeetup) notFound();
+  // A repeating meet shows the date it's on now, even before the daily
+  // job has saved it.
+  const meetup = withCurrentDate(savedMeetup);
+  const imported = meetup.external_source === "ticketmaster";
 
   const [host, media] = await Promise.all([
     getProfileByUserId(supabase, meetup.host_id),
@@ -124,6 +163,12 @@ export default async function MeetupDetailPage({
             <p className="text-[1rem] font-semibold" suppressHydrationWarning>
               {formatDateTime(meetup.starts_at)}
             </p>
+            {meetup.repeat && (
+              <p className="mt-0.5 flex items-center gap-1 text-[0.875rem] font-medium text-accent" suppressHydrationWarning>
+                <RepeatIcon className="h-3.5 w-3.5" />
+                {repeatLabel(meetup.starts_at, meetup.repeat, meetup.timezone)}
+              </p>
+            )}
             <p className="mt-0.5 flex items-center gap-1 text-[0.875rem] text-muted">
               <EyeIcon className="h-3.5 w-3.5" />
               <span className="numeral">{formatCompactNumber(viewCount)}</span> views
@@ -141,18 +186,33 @@ export default async function MeetupDetailPage({
               </RowIcon>
             }
           />
-          <GroupedRow
-            href={`/u/${host?.username ?? "unknown"}`}
-            label={
-              <span className="flex items-center gap-1">
-                <span className="truncate">{host?.display_name || host?.username || "unknown"}</span>
-                {host?.is_verified && <VerifiedBadge className="h-[15px] w-[15px]" />}
-              </span>
-            }
-            detail="Host"
-            icon={<Avatar username={host?.username ?? "unknown"} avatarUrl={hostAvatarUrl} className="h-[30px] w-[30px] text-xs" />}
-          />
+          {!imported && (
+            <GroupedRow
+              href={`/u/${host?.username ?? "unknown"}`}
+              label={
+                <span className="flex items-center gap-1">
+                  <span className="truncate">{host?.display_name || host?.username || "unknown"}</span>
+                  {host?.is_verified && <VerifiedBadge className="h-[15px] w-[15px]" />}
+                </span>
+              }
+              detail={meetup.shared_by_member ? "Shared by" : "Host"}
+              icon={<Avatar username={host?.username ?? "unknown"} avatarUrl={hostAvatarUrl} className="h-[30px] w-[30px] text-xs" />}
+            />
+          )}
+          {meetup.source_url && (
+            <ExternalRow
+              href={meetup.source_url}
+              label={imported ? "Tickets and details" : "Original post"}
+              detail={imported ? "Listed on Ticketmaster" : sourceHost(meetup.source_url)}
+            />
+          )}
         </GroupedList>
+
+        {meetup.shared_by_member && (
+          <p className="-mt-3 px-1 text-[0.8125rem] text-muted">
+            Shared by a member, not the organizer. Check the original post for the latest details.
+          </p>
+        )}
 
         {meetup.description && (
           <section>

@@ -5,6 +5,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatDistance } from "@/lib/geo/distance";
 import { MEETUP_TIERS, type Meetup, type MeetupTier } from "@/lib/db/meetups";
 import { RANK_TEXT_COLORS } from "@/lib/rating/rank";
+import { repeatLabel } from "@/lib/meetups/recurrence";
 
 // Same silver/gold/diamond palette as components/ui/tier-picker.tsx —
 // reused for color only, no functional link to the rank system.
@@ -99,7 +100,12 @@ export function MeetupCard({
         <div className="mt-2.5 flex flex-col gap-1.5 text-[0.875rem] text-muted">
           <p className="flex items-center gap-2" suppressHydrationWarning>
             <TimerIcon className="h-4 w-4 flex-shrink-0" />
-            {formatDateTime(meetup.starts_at)}
+            <span className="min-w-0 truncate" suppressHydrationWarning>
+              {formatDateTime(meetup.starts_at)}
+              {meetup.repeat && (
+                <span className="text-foreground"> · {repeatLabel(meetup.starts_at, meetup.repeat, meetup.timezone)}</span>
+              )}
+            </span>
           </p>
           <p className="flex items-center gap-2">
             <PinIcon className="h-4 w-4 flex-shrink-0" />
@@ -116,7 +122,14 @@ export function MeetupCard({
 
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3 text-[0.8125rem] text-muted">
           <p className="min-w-0 truncate">
-            Hosted by <span className="font-semibold text-foreground">@{hostUsername}</span>
+            {meetup.external_source === "ticketmaster" ? (
+              <>Listed on <span className="font-semibold text-foreground">Ticketmaster</span></>
+            ) : (
+              <>
+                {meetup.shared_by_member ? "Shared by" : "Hosted by"}{" "}
+                <span className="font-semibold text-foreground">@{hostUsername}</span>
+              </>
+            )}
           </p>
           {goingCount > 0 && (
             <p className="flex flex-shrink-0 items-center gap-1">

@@ -4,6 +4,7 @@ import { listPendingReviewMeetups, listMeetupsByHost, MEETUP_TIERS } from "@/lib
 import { listMeetupMediaForMeetups } from "@/lib/db/meetup-media";
 import { publicMediaUrl } from "@/lib/db/media";
 import { MeetupReviewRow, type MeetupReviewRowData } from "@/features/admin/meetup-review-row";
+import { repeatLabel } from "@/lib/meetups/recurrence";
 
 export default async function AdminMeetupsPage() {
   const supabase = await createClient();
@@ -55,6 +56,8 @@ export default async function AdminMeetupsPage() {
       priceCents: meetup.price_cents,
       submittedAt: meetup.created_at,
       photoUrls: photoUrlsByMeetupId.get(meetup.id) ?? [],
+      repeatText: meetup.repeat ? repeatLabel(meetup.starts_at, meetup.repeat, meetup.timezone) : null,
+      sharedSourceUrl: meetup.shared_by_member ? meetup.source_url : null,
     };
   });
 
@@ -62,8 +65,8 @@ export default async function AdminMeetupsPage() {
     <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
       <h1 className="mb-2 text-2xl font-semibold tracking-tight">Meetup review</h1>
       <p className="mb-6 text-sm text-muted">
-        Paid and waiting on you — approving puts it live on Discover
-        immediately, for its scheduled date.
+        Waiting on you. Approving puts it live on Discover immediately, for
+        its scheduled date.
       </p>
 
       {rows.length === 0 ? (

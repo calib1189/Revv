@@ -20,6 +20,10 @@ export interface MeetupReviewRowData {
   priceCents: number;
   submittedAt: string;
   photoUrls: string[];
+  /** "Every Saturday", when it repeats. */
+  repeatText: string | null;
+  /** Set when a member shared someone else's meet: where they saw it. */
+  sharedSourceUrl: string | null;
 }
 
 export function MeetupReviewRow({ data }: { data: MeetupReviewRowData }) {
@@ -66,8 +70,24 @@ export function MeetupReviewRow({ data }: { data: MeetupReviewRowData }) {
       <div className="rounded-xl bg-surface-raised px-3 py-2.5 text-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">When &amp; where</p>
         <p className="mt-0.5 font-medium">{formatDateTime(data.startsAt)}</p>
+        {data.repeatText && <p className="mt-0.5 text-accent">{data.repeatText}</p>}
         <p className="mt-0.5 truncate text-muted">{data.locationName}</p>
       </div>
+
+      {data.sharedSourceUrl && (
+        <div className="rounded-xl bg-surface-raised px-3 py-2.5 text-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">Shared by a member, not the host</p>
+          <a
+            href={data.sharedSourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-0.5 block truncate text-accent hover:underline"
+          >
+            {data.sharedSourceUrl}
+          </a>
+          <p className="mt-1 text-xs text-muted">Check the post matches the date, time and place before approving.</p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <Link href={`/u/${data.hostUsername}`} target="_blank" className="text-accent hover:underline">
