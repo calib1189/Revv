@@ -1,4 +1,5 @@
 import Capacitor
+import Photos
 import StoreKit
 import UIKit
 import WebKit
@@ -146,6 +147,62 @@ public class PointsStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// "Post to TikTok" (src/lib/native/tiktok-share.ts): TikTok doesn't list
+/// itself in the iOS share sheet, so this saves the build's score card to
+/// Photos and opens TikTok, where it's the newest photo in the picker.
+/// Asks only for add-only Photos access: it never reads the library.
+/// Resolves { saved, opened } and never rejects for a refusal, so the web
+/// side can say exactly what happened.
+@objc(TikTokSharePlugin)
+public class TikTokSharePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "TikTokSharePlugin"
+    public let jsName = "TikTokShare"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "saveAndOpen", returnType: CAPPluginReturnPromise)
+    ]
+
+    /// TikTok's app schemes, global build first.
+    private let schemes = ["snssdk1233://", "tiktok://", "snssdk1180://"]
+
+    @objc func saveAndOpen(_ call: CAPPluginCall) {
+        guard let raw = call.getString("url"), let url = URL(string: raw), url.scheme == "https" else {
+            call.reject("A card URL is required.")
+            return
+        }
+        Task {
+            guard let fetched = try? await URLSession.shared.data(from: url),
+                  (fetched.1 as? HTTPURLResponse)?.statusCode == 200,
+                  let image = UIImage(data: fetched.0) else {
+                call.resolve(["saved": false, "opened": false, "reason": "download"])
+                return
+            }
+            let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+            guard status == .authorized || status == .limited else {
+                call.resolve(["saved": false, "opened": false, "reason": "photos"])
+                return
+            }
+            do {
+                try await PHPhotoLibrary.shared().performChanges {
+                    _ = PHAssetChangeRequest.creationRequestForAsset(from: image)
+                }
+            } catch {
+                call.resolve(["saved": false, "opened": false, "reason": "save"])
+                return
+            }
+            let opened = await self.openTikTok()
+            call.resolve(["saved": true, "opened": opened])
+        }
+    }
+
+    @MainActor private func openTikTok() async -> Bool {
+        for scheme in schemes {
+            guard let url = URL(string: scheme) else { continue }
+            if await UIApplication.shared.open(url) { return true }
+        }
+        return false
+    }
+}
+
 /// Native-scrollview tweaks that make the wrapped WebView read as an app
 /// instead of a browser tab:
 /// - Disables rubber-band bounce (an overscroll past the top/bottom would
@@ -187,6 +244,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppReviewPlugin())
         bridge?.registerPluginInstance(PointsStorePlugin())
+        bridge?.registerPluginInstance(TikTokSharePlugin())
     }
 
     override func viewDidLoad() {

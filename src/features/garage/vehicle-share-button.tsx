@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SITE_URL } from "@/lib/site-url";
 import { TIKTOK_SHARE_POINTS } from "@/lib/points/values";
 import { claimTikTokSharePointsAction } from "@/features/garage/tiktok-share-actions";
+import { hasNativeTikTokShare, saveCardAndOpenTikTok } from "@/lib/native/tiktok-share";
 
 type ShareStatus = "idle" | "copied" | "failed";
 
@@ -154,12 +155,13 @@ function deviceSharesImages(): boolean {
   return sharesImages;
 }
 
-/** "Post to TikTok", under the owner's own score: the trading card goes
- * into the share sheet (pick TikTok there and it opens TikTok's editor
- * with the card in it), and the caption is copied first, since TikTok
- * drops any text the share sheet hands it. Sharing pays a one-time bonus
- * per car (0141). Only shown on devices that can share an image: on a
- * desktop there's no TikTok app to hand the card to. */
+/** "Post to TikTok", under the owner's own score. In the iPhone app the
+ * score card is saved to Photos and TikTok opens (TikTok isn't in the
+ * iOS share sheet); elsewhere the card goes into the share sheet, where
+ * Android lists TikTok. The caption is copied first either way, since
+ * TikTok takes no text from either route. Pays a one-time bonus per car
+ * (0141) once TikTok has been reached. Hidden where neither route
+ * exists (a desktop browser). */
 export function TikTokShareButton({
   vehicleId,
   text,
@@ -173,31 +175,63 @@ export function TikTokShareButton({
 }) {
   const card = useCardFile(cardUrl);
   const canShareFiles = useSyncExternalStore(subscribeNever, deviceSharesImages, () => false);
+  const [native, setNative] = useState(false);
   const [claimed, setClaimed] = useState(bonusClaimed);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; tone: "muted" | "accent" | "danger" } | null>(null);
 
-  if (!canShareFiles) return null;
+  useEffect(() => {
+    let cancelled = false;
+    void hasNativeTikTokShare().then((yes) => {
+      if (!cancelled) setNative(yes);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!canShareFiles && !native) return null;
+  const ready = native || Boolean(card);
 
   const caption = `${text} Get yours rated free: sorza.net/download #sorza #cartok #carsoftiktok`;
 
   async function post() {
-    if (!card || busy) return;
+    if (!ready || busy) return;
     setBusy(true);
+    setNote(null);
     try {
       await navigator.clipboard.writeText(caption);
     } catch {
       // No clipboard: the card still shares, just without the caption ready.
     }
-    try {
-      await navigator.share({ files: [card], text: caption });
-    } catch {
-      // Dismissed the share sheet: nothing was shared, nothing is paid.
-      setBusy(false);
-      return;
+    if (native) {
+      const result = await saveCardAndOpenTikTok(new URL(cardUrl, window.location.origin).href).catch(
+        (): { saved: boolean; opened: boolean; reason?: string } => ({ saved: false, opened: false, reason: "save" }),
+      );
+      if (!result.opened) {
+        setNote({
+          text:
+            result.reason === "photos"
+              ? "Allow SORZA to add photos in Settings, then try again."
+              : result.saved
+                ? "Card saved to Photos. Install TikTok to post it."
+                : "Couldn't save your card. Try again.",
+          tone: "danger",
+        });
+        setBusy(false);
+        return;
+      }
+    } else {
+      try {
+        await navigator.share({ files: [card!], text: caption });
+      } catch {
+        // Dismissed the share sheet: nothing was shared, nothing is paid.
+        setBusy(false);
+        return;
+      }
     }
     if (claimed) {
-      setNote({ text: "Caption copied. Paste it into your TikTok post.", tone: "muted" });
+      setNote({ text: native ? "Card saved to Photos, caption copied." : "Caption copied. Paste it into your TikTok post.", tone: "muted" });
       setBusy(false);
       return;
     }
@@ -210,7 +244,10 @@ export function TikTokShareButton({
     } else {
       setClaimed(true);
       setNote({
-        text: result.awarded > 0 ? `+${result.awarded} points. Caption copied, paste it into your post.` : "Caption copied. Paste it into your TikTok post.",
+        text:
+          result.awarded > 0
+            ? `+${result.awarded} points. ${native ? "Your card is the newest photo in TikTok, caption copied." : "Caption copied, paste it into your post."}`
+            : "Caption copied. Paste it into your TikTok post.",
         tone: result.awarded > 0 ? "accent" : "muted",
       });
     }
@@ -222,12 +259,12 @@ export function TikTokShareButton({
       <Button
         type="button"
         onClick={post}
-        disabled={!card || busy}
+        disabled={!ready || busy}
         className="h-11 w-full gap-2 text-[0.9375rem] font-semibold"
       >
         <TikTokIcon className="h-[18px] w-[18px]" />
-        {card ? "Post to TikTok" : "Getting your card ready…"}
-        {!claimed && card && (
+        {ready ? "Post to TikTok" : "Getting your card ready…"}
+        {!claimed && ready && (
           <span className="numeral rounded-full bg-white/20 px-2 py-0.5 text-[0.75rem] font-semibold">+{TIKTOK_SHARE_POINTS}</span>
         )}
       </Button>
@@ -239,7 +276,11 @@ export function TikTokShareButton({
           {note.text}
         </p>
       ) : (
-        !claimed && <p className="text-center text-xs text-muted">Pick TikTok in the share menu. One bonus per car.</p>
+        !claimed && (
+          <p className="text-center text-xs text-muted">
+            {native ? "Opens TikTok with your card ready. One bonus per car." : "Pick TikTok in the share menu. One bonus per car."}
+          </p>
+        )
       )}
     </div>
   );

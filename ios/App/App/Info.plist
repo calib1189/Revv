@@ -30,6 +30,8 @@
 	<string>SORZA uses your camera to record videos and photos of your build for posts.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>SORZA uses your microphone to record audio with videos you post.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SORZA saves your build's score card to Photos so you can post it on TikTok.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>SORZA uses your location to show car meets and shops near you.</string>
 	<key>CFBundleURLTypes</key>
