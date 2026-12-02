@@ -7,7 +7,7 @@ import { posterCarName } from "@/lib/posters/offer";
 import { posterSubscores } from "@/lib/posters/snapshot";
 import { rankForScore } from "@/lib/rating/rank";
 import { fetchPosterPhoto } from "@/features/posters/poster-photo";
-import { renderTradingCard } from "@/features/cards/card-art";
+import { renderTikTokCard, renderTradingCard } from "@/features/cards/card-art";
 import { vehicleKind } from "@/lib/vehicles/category";
 
 export const runtime = "nodejs";
@@ -32,9 +32,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ vehi
   const score = build?.score ?? null;
   if (score == null || !hero || hero.kind !== "image" || !owner) return new Response("Not found", { status: 404 });
 
+  const url = new URL(request.url);
+  // ?format=tiktok: the full-screen 9:16 version made for a TikTok post.
+  const tiktok = url.searchParams.get("format") === "tiktok";
+  const render = tiktok ? renderTikTokCard : renderTradingCard;
   try {
-    const photo = await fetchPosterPhoto(publicMediaUrl(supabase, hero.storage_path), new URL(request.url).origin, 1080);
-    const png = await renderTradingCard(
+    // The TikTok version crops a tall slice out of the photo: fetch it
+    // bigger so it stays sharp.
+    const photo = await fetchPosterPhoto(publicMediaUrl(supabase, hero.storage_path), url.origin, tiktok ? 1920 : 1080);
+    const png = await render(
       {
         carName: posterCarName(vehicle),
         nickname: vehicle.nickname,

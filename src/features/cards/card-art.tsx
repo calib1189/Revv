@@ -134,3 +134,107 @@ export async function renderTradingCard(data: PosterData, photo: string): Promis
 
   return new ImageResponse(element, { width: CARD_WIDTH, height: CARD_HEIGHT, fonts }).arrayBuffer();
 }
+
+/** TikTok's full-screen photo shape: 9:16. */
+export const TIKTOK_CARD_WIDTH = 1080;
+export const TIKTOK_CARD_HEIGHT = 1920;
+
+const TIKTOK_STATS: [keyof PosterSubscores, string][] = [
+  ["appearance", "LOOKS"],
+  ["performance", "POWER"],
+  ["wheelsFitment", "FITMENT"],
+  ["interior", "INTERIOR"],
+  ["modifications", "MODS"],
+];
+
+/**
+ * The same rating made for a TikTok photo post: full-screen 9:16, with
+ * the cover photo bleeding off the top and fading into black, then the
+ * name, score and five category scores. Everything sits in TikTok's safe
+ * area: nothing under the caption (bottom ~330px) or the button rail on
+ * the right edge.
+ */
+export async function renderTikTokCard(data: PosterData, photo: string): Promise<ArrayBuffer> {
+  const [fonts, mark, wordmark, gem] = await Promise.all([
+    loadFonts(),
+    asset("s-mark.svg", "image/svg+xml"),
+    asset("wordmark.svg", "image/svg+xml"),
+    asset(`gem-${data.tier}.png`, "image/png"),
+  ]);
+  const tier = RANK_TEXT_COLORS[data.tier];
+  const title = (data.nickname || data.carName).toUpperCase();
+  const titleSize = title.length > 18 ? 76 : title.length > 11 ? 96 : 128;
+  const subtitle = data.nickname ? `${data.carName}  ·  @${data.username}` : `@${data.username}`;
+  const mono = { fontFamily: "Geist Mono" } as const;
+  const ground = "#09090b";
+  const PHOTO_H = 1180;
+
+  const element = (
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: ground, fontFamily: "Geist", color: "#fff" }}>
+      {/* the photo, full-bleed, fading into the ground */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- the image renderer only draws plain <img> */}
+      <img
+        src={photo}
+        alt=""
+        width={TIKTOK_CARD_WIDTH}
+        height={PHOTO_H}
+        style={{ position: "absolute", top: 0, left: 0, width: TIKTOK_CARD_WIDTH, height: PHOTO_H, objectFit: "cover" }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: TIKTOK_CARD_WIDTH,
+          height: PHOTO_H + 2,
+          display: "flex",
+          backgroundImage: `linear-gradient(180deg, rgba(9,9,11,0.35) 0%, rgba(9,9,11,0) 14%, rgba(9,9,11,0) 46%, rgba(9,9,11,0.88) 72%, ${ground} 90%)`,
+        }}
+      />
+
+      {/* everything else, left-aligned in the safe area */}
+      <div style={{ position: "absolute", left: 72, right: 150, top: 900, display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", ...mono, fontSize: 26, letterSpacing: 8, color: tier }}>{`${RANK_LABELS[data.tier].toUpperCase()} RANK`}</div>
+        <div style={{ display: "flex", marginTop: 14, fontSize: titleSize, fontWeight: 700, letterSpacing: -3, lineHeight: 1 }}>{title}</div>
+        <div style={{ display: "flex", marginTop: 18, fontSize: 32, fontWeight: 500, color: "rgba(255,255,255,0.62)" }}>{subtitle}</div>
+
+        {/* the score */}
+        <div style={{ display: "flex", alignItems: "center", marginTop: 56 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={gem} alt="" width={170} height={170} style={{ width: 170, height: 170, marginLeft: -14 }} />
+          <div style={{ display: "flex", flexDirection: "column", marginLeft: 22 }}>
+            <div style={{ display: "flex", fontSize: 176, fontWeight: 700, letterSpacing: -7, lineHeight: 0.9, color: tier }}>{formatScore(data.score)}</div>
+            <div style={{ display: "flex", marginTop: 14, ...mono, fontSize: 24, letterSpacing: 6, color: "rgba(255,255,255,0.5)" }}>SORZA SCORE / 100</div>
+          </div>
+        </div>
+
+        {/* the five category scores */}
+        {data.subscores && (
+          <div style={{ display: "flex", marginTop: 64, paddingTop: 36, borderTop: "2px solid rgba(255,255,255,0.12)" }}>
+            {TIKTOK_STATS.map(([key, statLabel]) => {
+              const label = key === "interior" && data.isBike ? "COCKPIT" : statLabel;
+              const v = Math.max(0, Math.min(100, data.subscores![key]));
+              return (
+                <div key={key} style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                  <div style={{ display: "flex", fontSize: 64, fontWeight: 700, letterSpacing: -2, lineHeight: 1 }}>{v.toFixed(0)}</div>
+                  <div style={{ display: "flex", marginTop: 12, ...mono, fontSize: 19, letterSpacing: 3, color: "rgba(255,255,255,0.55)" }}>{label}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* who rated it */}
+        <div style={{ display: "flex", alignItems: "center", marginTop: 60 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={mark} alt="" width={52} height={32} style={{ width: 52, height: 32 }} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={wordmark} alt="" width={180} height={18} style={{ width: 180, height: 18, marginLeft: 18 }} />
+          <div style={{ display: "flex", marginLeft: 26, ...mono, fontSize: 22, letterSpacing: 4, color: "rgba(255,255,255,0.45)" }}>RATE YOURS FREE</div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return new ImageResponse(element, { width: TIKTOK_CARD_WIDTH, height: TIKTOK_CARD_HEIGHT, fonts }).arrayBuffer();
+}

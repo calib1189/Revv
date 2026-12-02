@@ -165,7 +165,7 @@ function deviceSharesImages(): boolean {
 export function TikTokShareButton({
   vehicleId,
   text,
-  cardUrl,
+  cardUrl: tradingCardUrl,
   bonusClaimed,
 }: {
   vehicleId: string;
@@ -173,6 +173,8 @@ export function TikTokShareButton({
   cardUrl: string;
   bonusClaimed: boolean;
 }) {
+  // TikTok gets the full-screen 9:16 version of the card.
+  const cardUrl = `${tradingCardUrl}${tradingCardUrl.includes("?") ? "&" : "?"}format=tiktok`;
   const card = useCardFile(cardUrl);
   const canShareFiles = useSyncExternalStore(subscribeNever, deviceSharesImages, () => false);
   const [native, setNative] = useState(false);
