@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
+import { FittedPhoto, frameRatio } from "@/components/ui/fitted-photo";
 
 export interface CarouselPhoto {
   url: string;
+  width?: number | null;
+  height?: number | null;
 }
 
 export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
@@ -18,6 +20,7 @@ export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
   }
 
   if (photos.length === 0) return null;
+  const frame = frameRatio(photos[0].width, photos[0].height);
 
   return (
     <div className="relative">
@@ -27,17 +30,13 @@ export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
         className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
       >
         {photos.map((photo, i) => (
-          <div
-            key={i}
-            className="relative aspect-square w-full flex-shrink-0 snap-center bg-surface"
-          >
-            <Image
+          <div key={i} className="relative w-full flex-shrink-0 snap-center" style={{ aspectRatio: `1 / ${frame}` }}>
+            <FittedPhoto
               src={photo.url}
-              alt=""
-              fill
+              width={photo.width}
+              height={photo.height}
               sizes="(min-width: 640px) 600px, 100vw"
               priority={i === 0}
-              className="object-cover"
             />
           </div>
         ))}

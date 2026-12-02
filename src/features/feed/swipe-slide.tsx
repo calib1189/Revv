@@ -641,7 +641,7 @@ const VideoMedia = forwardRef<VideoMediaHandle, {
         muted={isMuted}
         playsInline
         preload={preloadAhead ? "auto" : "metadata"}
-        className="h-full w-full object-cover"
+        className="h-full w-full bg-black object-contain"
       />
       {isMuted && shouldLoad && <SoundOffPill onUnmute={unmute} />}
       {isPaused && !scrub && (
@@ -817,13 +817,22 @@ function PhotoMedia({
         className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto"
       >
         {urls.map((url, i) => (
-          <MediaImg
-            key={i}
-            src={shouldLoad ? url : undefined}
-            sizes={FEED_IMAGE_SIZES}
-            loading="lazy"
-            className="h-full w-full flex-shrink-0 snap-center object-cover"
-          />
+          // The whole photo, never cropped, over a blurred copy of itself
+          // (the same file, so no extra download).
+          <div key={i} className="relative h-full w-full flex-shrink-0 snap-center overflow-hidden bg-black">
+            <MediaImg
+              src={shouldLoad ? url : undefined}
+              sizes={FEED_IMAGE_SIZES}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl"
+            />
+            <MediaImg
+              src={shouldLoad ? url : undefined}
+              sizes={FEED_IMAGE_SIZES}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-contain"
+            />
+          </div>
         ))}
       </div>
       {heartLayer}

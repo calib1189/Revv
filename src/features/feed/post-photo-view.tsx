@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { FittedPhoto, frameRatio } from "@/components/ui/fitted-photo";
 import { Button } from "@/components/ui/button";
 import { HotspotLayer, type HotspotWithInfo } from "@/features/feed/hotspot-layer";
 import type { BuildPart } from "@/lib/db/build-parts";
@@ -9,6 +9,8 @@ import type { BuildPart } from "@/lib/db/build-parts";
 export interface PhotoWithHotspots {
   mediaId: string;
   url: string;
+  width?: number | null;
+  height?: number | null;
   hotspots: HotspotWithInfo[];
 }
 
@@ -29,6 +31,7 @@ export function PostPhotoView({
   const [index, setIndex] = useState(0);
 
   if (photos.length === 0) return null;
+  const frame = frameRatio(photos[0].width, photos[0].height);
 
   return (
     <div>
@@ -43,24 +46,25 @@ export function PostPhotoView({
         {photos.map((photo, i) => (
           <div
             key={photo.mediaId}
-            className="relative aspect-square w-full flex-shrink-0 snap-center bg-surface"
+            className="relative w-full flex-shrink-0 snap-center"
+            style={{ aspectRatio: `1 / ${frame}` }}
           >
-            <Image
+            <FittedPhoto
               src={photo.url}
-              alt=""
-              fill
+              width={photo.width}
+              height={photo.height}
               sizes="(min-width: 640px) 600px, 100vw"
               priority={i === 0}
-              className="object-cover"
-            />
-            <HotspotLayer
-              postId={postId}
-              mediaId={photo.mediaId}
-              hotspots={photo.hotspots}
-              isOwner={isOwner}
-              isTagging={isTagging}
-              availableParts={availableParts}
-            />
+            >
+              <HotspotLayer
+                postId={postId}
+                mediaId={photo.mediaId}
+                hotspots={photo.hotspots}
+                isOwner={isOwner}
+                isTagging={isTagging}
+                availableParts={availableParts}
+              />
+            </FittedPhoto>
           </div>
         ))}
       </div>

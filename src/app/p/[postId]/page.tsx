@@ -142,6 +142,8 @@ export default async function PostPage({
   const photosWithHotspots = postMedia.map((pm) => ({
     mediaId: pm.media_id,
     url: publicMediaUrl(supabase, pm.media.storage_path),
+    width: pm.media.width,
+    height: pm.media.height,
     hotspots: hotspots
       .filter((h) => h.media_id === pm.media_id)
       .map((h) => {

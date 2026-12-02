@@ -82,11 +82,16 @@ export function AnnouncementPopup({ data }: { data: AnnouncementPopupData }) {
               loop
               muted={muted}
               playsInline
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-contain"
             />
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- the post's own full image, shown once
-            <img key={item.url} src={item.url} alt="" className="animate-fade-in absolute inset-0 h-full w-full object-cover" />
+            // The whole photo, never cropped, over a blurred copy of itself.
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- blurred fill behind the whole photo */}
+              <img key={`${item.url}-bg`} src={item.url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- the post's own full image, shown once */}
+              <img key={item.url} src={item.url} alt="" className="animate-fade-in absolute inset-0 h-full w-full object-contain" />
+            </>
           )}
 
           <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />

@@ -646,7 +646,7 @@ function PostPreview({
         >
           {photos.map((p) => (
             // eslint-disable-next-line @next/next/no-img-element -- local blob: preview, not an optimizable remote asset
-            <img key={p.previewUrl} src={p.previewUrl} alt="" className="h-full w-full flex-shrink-0 snap-center object-cover" />
+            <img key={p.previewUrl} src={p.previewUrl} alt="" className="h-full w-full flex-shrink-0 snap-center bg-black object-contain" />
           ))}
         </div>
       )}
@@ -711,7 +711,7 @@ function PreviewVideo({ src }: { src: string }) {
 
   return (
     <>
-      <video ref={videoRef} src={src} loop playsInline className="h-full w-full object-cover" />
+      <video ref={videoRef} src={src} loop playsInline className="h-full w-full bg-black object-contain" />
       {soundBlocked && (
         <button
           type="button"

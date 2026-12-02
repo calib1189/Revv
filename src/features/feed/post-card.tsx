@@ -113,7 +113,7 @@ export function PostCard({ data }: { data: PostCardData }) {
         <VideoPlayer url={video.url} width={video.width} height={video.height} />
       ) : (
         <Link href={`/p/${post.id}`}>
-          <PhotoCarousel photos={media.map((m) => ({ url: m.url }))} />
+          <PhotoCarousel photos={media.map((m) => ({ url: m.url, width: m.width, height: m.height }))} />
         </Link>
       )}
 
