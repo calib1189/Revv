@@ -55,6 +55,23 @@ describe("blendRatingScore", () => {
     expect(Math.round(s * 100) / 100).toBe(s);
   });
 
+  it("leaves performance out for a build whose style isn't about speed", () => {
+    // A stanced show car: great wheels and looks, stock engine.
+    const stance = { appearance: 88.5, performance: 45, wheelsFitment: 94, interior: 60, modifications: 85 };
+    // categories without performance: (88.5*.25 + 94*.2 + 60*.1 + 85*.25) / .8 = 85.22
+    // 85*.65 + 85.22*.35 = 85.08
+    expect(blendRatingScore(85, stance, { speedFocused: false })).toBe(85.08);
+    // Performance counts by default and for speed builds.
+    expect(blendRatingScore(85, stance)).toBe(blendRatingScore(85, stance, { speedFocused: true }));
+    expect(blendRatingScore(85, stance)).toBeLessThan(85.08);
+    // Real engine work on a show car still earns credit: performance can
+    // raise such a score, never lower it.
+    expect(blendRatingScore(85, { ...stance, performance: 99 }, { speedFocused: false })).toBe(
+      blendRatingScore(85, { ...stance, performance: 99 }),
+    );
+    expect(blendRatingScore(85, { ...stance, performance: 99 })).toBeGreaterThan(85.08);
+  });
+
   it("is deterministic", () => {
     const subs = { appearance: 91, performance: 84, wheelsFitment: 88, interior: 62, modifications: 93 };
     expect(blendRatingScore(90, subs)).toBe(blendRatingScore(90, subs));

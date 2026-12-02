@@ -31,11 +31,27 @@ function clamp(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
 
-export function blendRatingScore(holistic: number, subscores: BuildRatingSubscores): number {
-  const categories = (Object.keys(CATEGORY_WEIGHTS) as (keyof BuildRatingSubscores)[]).reduce(
-    (sum, key) => sum + clamp(subscores[key]) * CATEGORY_WEIGHTS[key],
-    0,
-  );
+function categoryAverage(
+  subscores: BuildRatingSubscores,
+  keys: (keyof BuildRatingSubscores)[],
+): number {
+  const weight = keys.reduce((sum, key) => sum + CATEGORY_WEIGHTS[key], 0);
+  return keys.reduce((sum, key) => sum + clamp(subscores[key]) * CATEGORY_WEIGHTS[key], 0) / weight;
+}
+
+export function blendRatingScore(
+  holistic: number,
+  subscores: BuildRatingSubscores,
+  /** `speedFocused: false` is a build whose style isn't about going fast
+   * (stance, show, VIP...). Its performance score can raise the result
+   * but never lower it: a stance car isn't worse for a stock engine. */
+  { speedFocused = true }: { speedFocused?: boolean } = {},
+): number {
+  const all = Object.keys(CATEGORY_WEIGHTS) as (keyof BuildRatingSubscores)[];
+  let categories = categoryAverage(subscores, all);
+  if (!speedFocused) {
+    categories = Math.max(categories, categoryAverage(subscores, all.filter((k) => k !== "performance")));
+  }
   const blended = clamp(holistic) * HOLISTIC_WEIGHT + categories * (1 - HOLISTIC_WEIGHT);
   return Math.round(clamp(blended) * 100) / 100;
 }

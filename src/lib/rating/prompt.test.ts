@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ratingPrompt } from "./prompt";
 
-// The car prompt as it was before bikes and trucks got their own wording:
-// cars must be rated exactly as before, so every existing score stays
-// comparable with new ones.
+// The car prompt as it was before bikes and trucks got their own wording.
+// Cars are rated exactly as before apart from the judge-by-its-own-style
+// paragraph (Dec 2026), so every other rule stays the same.
 const CAR_PROMPT_BEFORE =
   "You are rating a car build for a fun, gamified ranking feature on an " +
   "automotive social app — think of it like a video game rank, not a " +
@@ -49,9 +49,21 @@ const CAR_PROMPT_BEFORE =
   "than guessing high or low.";
 
 describe("ratingPrompt", () => {
-  it("leaves the car prompt exactly as it was", () => {
-    expect(ratingPrompt("car")).toBe(CAR_PROMPT_BEFORE);
-    expect(ratingPrompt()).toBe(CAR_PROMPT_BEFORE);
+  it("leaves the car prompt as it was apart from the style paragraph", () => {
+    const withoutStyle = (p: string) => p.replace(/Judge the build on its own terms\.[^\n]*\n\n/, "");
+    expect(withoutStyle(ratingPrompt("car"))).toBe(CAR_PROMPT_BEFORE);
+    expect(ratingPrompt()).toBe(ratingPrompt("car"));
+  });
+
+  it("judges every build by the style it's going for", () => {
+    for (const kind of ["car", "bike", "truck", "atv"] as const) {
+      const p = ratingPrompt(kind);
+      expect(p).toContain("Judge the build on its own terms.");
+      expect(p).toContain("never mark a build down");
+      expect(p).toContain("it adds no bonus");
+      expect(p).toContain("`speedFocused`");
+    }
+    expect(ratingPrompt("car")).toContain("are judged as fitment, on");
   });
 
   it("rates a bike's cockpit as its interior, and never calls it a car", () => {

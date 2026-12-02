@@ -18,6 +18,8 @@ interface GeminiRatingResponse {
   wheelsFitment: number;
   interior: number;
   modifications: number;
+  /** Whether the build's style is about going fast (see prompt.ts). */
+  speedFocused: boolean;
 }
 
 function clampScore(value: number): number {
@@ -61,6 +63,7 @@ export class GeminiRatingProvider implements RatingProvider {
             wheelsFitment: { type: "NUMBER" },
             interior: { type: "NUMBER" },
             modifications: { type: "NUMBER" },
+            speedFocused: { type: "BOOLEAN" },
           },
           required: [
             "score",
@@ -71,6 +74,7 @@ export class GeminiRatingProvider implements RatingProvider {
             "wheelsFitment",
             "interior",
             "modifications",
+            "speedFocused",
           ],
         },
       },
@@ -97,7 +101,7 @@ export class GeminiRatingProvider implements RatingProvider {
       // Blended with the five categories rather than taken as-is: the
       // model's own headline number clusters on a few values (see
       // blend-score.ts).
-      score: blendRatingScore(parsed.score, subscores),
+      score: blendRatingScore(parsed.score, subscores, { speedFocused: parsed.speedFocused !== false }),
       strengths: parsed.strengths,
       limitingFactors: parsed.limitingFactors,
       subscores,

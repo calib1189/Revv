@@ -71,6 +71,37 @@ const WORDS: Record<VehicleKind, KindWords> = {
   },
 };
 
+/** Judge a build by the style it's going for. A stance car's tuck and
+ * camber, a show car's lack of power, a lifted truck's size are the point
+ * of those builds; without this the model sometimes marked them down for
+ * being impractical or limiting performance (a stanced MK7 GTI, Dec 2026). */
+function styleRule(noun: string): string {
+  return (
+    `Judge the build on its own terms. First work out the style this ${noun} is ` +
+    "going for (stance, static or bagged, VIP, show, OEM+, track, drift, drag, " +
+    "sleeper, restomod, lifted or off-road, overland, rat rod, and so on) and " +
+    "rate how well it carries out that style. The trade-offs that come with a " +
+    "style are its point, not flaws: never mark a build down, in the score or " +
+    "in `limitingFactors`, for being impractical, uncomfortable, low, loud, hard " +
+    "to drive, or not built for something it isn't trying to be. This only " +
+    "removes unfair penalties; it adds no bonus. Having a recognizable style " +
+    "earns nothing by itself: score the quality, finish and scope of the work " +
+    "exactly as strictly as for any other build, on the same scale. A stance " +
+    "build's tuck, poke, low ride height and camber are judged as fitment, on " +
+    "how cleanly they're done, never as a performance problem. `performance` " +
+    "still scores only the go-fast work actually there, but for a build whose " +
+    "style isn't about speed, a modest `performance` score must not pull the " +
+    "headline score down. `limitingFactors` names what would take the build " +
+    "further in its own style, never a different kind of build: don't name a " +
+    "stock engine or missing power as holding back a build whose style isn't " +
+    "about speed (its engine bay's looks are fair game). Set `speedFocused` " +
+    "to true if going fast or going anywhere is part of what this build is " +
+    "for (track, drift, drag, sleeper, off-road, or any build with real " +
+    "performance work), and false for a build about looks (stance, show, VIP, " +
+    "OEM+, a cruiser).\n\n"
+  );
+}
+
 export function ratingPrompt(kind: VehicleKind = "car"): string {
   const w = WORDS[kind];
   return (
@@ -91,6 +122,7 @@ export function ratingPrompt(kind: VehicleKind = "car"): string {
     "exceptional, heavily customized builds and 100 for something truly " +
     "showstopping — don't hand it out easily, but don't withhold it from " +
     "a build that clearly earns it either.\n\n" +
+    styleRule(w.noun) +
     "Then explain the score in two parts. `strengths`: one to two sentences " +
     "naming the specific things you actually see that earned this score — " +
     "particular mods, paint quality, how coherent the theme is. " +
