@@ -141,7 +141,9 @@ export async function loadGaragePulse(
       title: next.title,
       startsAt: next.starts_at,
       othersGoing: Math.max(0, (counts.get(next.id) ?? 1) - 1),
-      timeZone: next.timezone ?? DAILY_TIME_ZONE,
+      // A repeating meet carries its own time zone (0124); read it without
+      // depending on that column being in the generated types yet.
+      timeZone: (next as { timezone?: string | null }).timezone ?? DAILY_TIME_ZONE,
       now,
     });
   })().catch(() => null);
