@@ -1,6 +1,7 @@
 /*
- * What's in a streak chest (every seventh day of a streak,
- * lib/streak/track.ts). Not everyone gets the same thing: each chest is
+ * What's in a streak garage: one for every day of a streak (the day's
+ * first visit to the app, the Daily or a battle vote), opened in the
+ * Garage Pulse. Not everyone gets the same thing: each chest is
  * a draw, made once by the server when the day is earned and recorded
  * (streak_chests, 0132), so opening it later only reveals it.
  *
@@ -24,22 +25,25 @@ type Entry =
   | { tier: ChestTier; chance: number; points: number }
   | { tier: "rare" | "epic" | "legendary"; chance: number; item: true };
 
-/** Every chest after the first. Chances add up to 1 (chest.test.ts). */
+/** Every chest after the first. Chances add up to 1 (chest.test.ts).
+ * A garage a day, so the prizes are a day's worth: on average about what
+ * the old weekly track paid spread over its seven days
+ * (economy.test.ts), and a cosmetic about once a month. */
 export const CHEST_TABLE: readonly Entry[] = [
-  { tier: "common", chance: 0.5, points: 10 },
-  { tier: "uncommon", chance: 0.25, points: 20 },
-  { tier: "rare", chance: 0.1, points: 40 },
-  { tier: "rare", chance: 0.12, item: true },
-  { tier: "epic", chance: 0.025, item: true },
-  { tier: "legendary", chance: 0.005, item: true },
+  { tier: "common", chance: 0.55, points: 3 },
+  { tier: "uncommon", chance: 0.28, points: 5 },
+  { tier: "rare", chance: 0.13, points: 10 },
+  { tier: "rare", chance: 0.03, item: true },
+  { tier: "epic", chance: 0.008, item: true },
+  { tier: "legendary", chance: 0.002, item: true },
 ];
 
 /** A cosmetic draw that finds you own them all pays this instead. */
-export const DUPLICATE_POINTS = 30;
+export const DUPLICATE_POINTS = 10;
 
 /** What a chest pays while its table (0132) isn't there yet: no draw,
- * just points, the old day-seven amount. */
-export const FALLBACK_CHEST_POINTS = 15;
+ * just a common garage's points. */
+export const FALLBACK_CHEST_POINTS = 3;
 
 export interface ChestPrize {
   tier: ChestTier;

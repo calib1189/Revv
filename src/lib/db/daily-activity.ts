@@ -2,11 +2,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
-export type DailyActivityKind = "entered" | "voted" | "rated_rides" | "placed";
+export type DailyActivityKind = "entered" | "voted" | "rated_rides" | "placed" | "opened";
 
-/** Kinds that count as showing up for the streak. Placing isn't one:
- * it's an outcome of entering, which already counts that day. */
-export const STREAK_KINDS: DailyActivityKind[] = ["entered", "voted", "rated_rides"];
+/** Taking part in the Daily itself. Placing isn't one: it's an outcome of
+ * entering, which already counts that day. */
+export const PLAY_KINDS: DailyActivityKind[] = ["entered", "voted", "rated_rides"];
+
+/** Kinds that count as showing up for the streak: opening the app
+ * (0142), or anything that counts as playing the Daily. */
+export const STREAK_KINDS: DailyActivityKind[] = ["opened", ...PLAY_KINDS];
 
 export interface DailyActivityRow {
   activity_date: string;
@@ -62,7 +66,8 @@ export async function awardDailyPoints(userId: string, sourceId: string, amount:
   if (error) throw error;
 }
 
-/** Whether someone has taken part on a given Sorza day. Throws if the
+/** Whether someone has taken part in the Daily on a given Sorza day
+ * (opening the app doesn't count here). Throws if the
  * Daily tables don't exist yet, which callers use to hide Daily. */
 export async function hasDailyActivityOn(
   supabase: SupabaseClient<Database>,
@@ -74,7 +79,7 @@ export async function hasDailyActivityOn(
     .select("kind")
     .eq("user_id", userId)
     .eq("activity_date", dateKey)
-    .in("kind", STREAK_KINDS)
+    .in("kind", PLAY_KINDS)
     .limit(1);
   if (error) throw error;
   return data.length > 0;

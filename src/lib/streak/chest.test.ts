@@ -22,14 +22,14 @@ describe("the chest table", () => {
 
 describe("drawChest", () => {
   it("makes most chests points", () => {
-    expect(drawChest(0.1, 0, { firstChest: false, owned: none })).toEqual({ tier: "common", points: 10, itemId: null });
-    expect(drawChest(0.6, 0, { firstChest: false, owned: none })).toEqual({ tier: "uncommon", points: 20, itemId: null });
-    expect(drawChest(0.8, 0, { firstChest: false, owned: none })).toEqual({ tier: "rare", points: 40, itemId: null });
+    expect(drawChest(0.1, 0, { firstChest: false, owned: none })).toEqual({ tier: "common", points: 3, itemId: null });
+    expect(drawChest(0.6, 0, { firstChest: false, owned: none })).toEqual({ tier: "uncommon", points: 5, itemId: null });
+    expect(drawChest(0.9, 0, { firstChest: false, owned: none })).toEqual({ tier: "rare", points: 10, itemId: null });
   });
 
   it("sometimes a cosmetic, rarer the higher it goes", () => {
-    expect(drawChest(0.9, 0, { firstChest: false, owned: none })).toMatchObject({ tier: "rare", points: 0 });
-    expect(drawChest(0.98, 0, { firstChest: false, owned: none }).tier).toBe("epic");
+    expect(drawChest(0.97, 0, { firstChest: false, owned: none })).toMatchObject({ tier: "rare", points: 0 });
+    expect(drawChest(0.995, 0, { firstChest: false, owned: none }).tier).toBe("epic");
     expect(drawChest(0.999, 0, { firstChest: false, owned: none })).toEqual({
       tier: "legendary",
       points: 0,
@@ -38,15 +38,15 @@ describe("drawChest", () => {
   });
 
   it("uses `pick` to choose which cosmetic, so not everyone gets the same one", () => {
-    const picks = new Set([0, 0.4, 0.8].map((p) => drawChest(0.9, p, { firstChest: false, owned: none }).itemId));
+    const picks = new Set([0, 0.4, 0.8].map((p) => drawChest(0.97, p, { firstChest: false, owned: none }).itemId));
     expect(picks.size).toBe(CHEST_ITEMS.rare.length);
   });
 
   it("never gives a cosmetic you own, and pays points when you own them all", () => {
     const owned = new Set(["name_afterburner", "bg_burnout"]);
-    expect(drawChest(0.9, 0, { firstChest: false, owned }).itemId).toBe("frame_streak");
+    expect(drawChest(0.97, 0, { firstChest: false, owned }).itemId).toBe("frame_streak");
     const everyRare = new Set(CHEST_ITEMS.rare);
-    expect(drawChest(0.9, 0.5, { firstChest: false, owned: everyRare })).toEqual({
+    expect(drawChest(0.97, 0.5, { firstChest: false, owned: everyRare })).toEqual({
       tier: "rare",
       points: DUPLICATE_POINTS,
       itemId: null,

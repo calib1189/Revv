@@ -154,9 +154,9 @@ function payloadFor(
         url: "/daily/rate",
       };
     case "streak":
-      return { title: "Your streak", body: streakEndingBody(streak), url: "/daily" };
+      return { title: "Your streak", body: streakEndingBody(streak), url: "/garage?pulse=1" };
     case "chest":
-      return { title: "Your streak", body: chestWaitingBody(), url: "/daily" };
+      return { title: "Your streak", body: chestWaitingBody(), url: "/garage?pulse=1" };
   }
 }
 

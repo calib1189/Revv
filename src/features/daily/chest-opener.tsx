@@ -14,7 +14,7 @@ import { CheckIcon, GarageIcon, WheelIcon } from "@/components/ui/icons";
 import { GarageScene, hexToRgb, type GarageLayout } from "@/features/daily/garage-scene";
 
 /*
- * The streak's seventh-day reward, opened as a garage (garage-scene.ts
+ * The streak's daily reward, opened as a garage (garage-scene.ts
  * renders it). A building at night: the SORZA sign comes on over the
  * door, you open it, and it rises at an opener's pace while the light
  * inside spills out across the driveway. The prize is in there, revealed
@@ -457,15 +457,24 @@ export function GarageOverlay({
 }
 
 /** "Your garage is ready": a card that opens the garage full screen (and
- * lets you wear what you got there and then). */
+ * lets you wear what you got there and then). The `hero` look is the big
+ * one at the top of the Pulse. */
 export function ChestOpener({
   chestDate,
   username,
   avatarUrl,
+  variant = "card",
+  streakDay = null,
+  onOpened,
 }: {
   chestDate: string;
   username: string;
   avatarUrl: string | null;
+  variant?: "card" | "hero";
+  /** Which day of the streak this garage is for, to name it. */
+  streakDay?: number | null;
+  /** Called once the reveal closes. */
+  onOpened?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
@@ -474,20 +483,40 @@ export function ChestOpener({
   if (done) return null;
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="pressable flex w-full items-center gap-3 rounded-[18px] bg-[linear-gradient(135deg,#111725,#0b0e16)] p-3 text-left text-white ring-1 ring-[#4f8bff]/35"
-      >
-        <span className="garage-idle relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[14px] bg-[#0a0d14] text-[#8fc0ff] ring-1 ring-white/10">
-          <GarageIcon className="h-7 w-7" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[0.9375rem] font-semibold">Your garage is ready</span>
-          <span className="block text-[0.8125rem] text-white/65">Points or a streak-only cosmetic. Tap to open.</span>
-        </span>
-        <span className="flex-shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[0.8125rem] font-semibold text-black">Open</span>
-      </button>
+      {variant === "hero" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="pressable relative flex w-full flex-col items-center overflow-hidden rounded-[24px] bg-[linear-gradient(180deg,#121a2c,#090c13)] px-5 pb-5 pt-7 text-center text-white ring-1 ring-[#4f8bff]/30"
+        >
+          <span aria-hidden className="pointer-events-none absolute inset-x-8 bottom-0 h-24 rounded-full bg-[#4f8bff]/20 blur-3xl" />
+          <span className="garage-idle relative flex h-[76px] w-[76px] items-center justify-center rounded-[22px] bg-[#0a0d14] text-[#8fc0ff] ring-1 ring-white/10">
+            <GarageIcon className="h-11 w-11" />
+          </span>
+          <span className="relative mt-4 block text-[1.25rem] font-bold tracking-[-0.02em]">
+            {streakDay ? `Day ${streakDay} garage` : "Today's garage"}
+          </span>
+          <span className="relative mt-1 block text-[0.875rem] text-white/65">Points, or a cosmetic you can&apos;t buy</span>
+          <span className="relative mt-4 flex h-11 w-full items-center justify-center rounded-full bg-white text-[0.9375rem] font-semibold text-black">
+            Open it
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="pressable flex w-full items-center gap-3 rounded-[18px] bg-[linear-gradient(135deg,#111725,#0b0e16)] p-3 text-left text-white ring-1 ring-[#4f8bff]/35"
+        >
+          <span className="garage-idle relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[14px] bg-[#0a0d14] text-[#8fc0ff] ring-1 ring-white/10">
+            <GarageIcon className="h-7 w-7" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-semibold">Your garage is ready</span>
+            <span className="block text-[0.8125rem] text-white/65">Points or a streak-only cosmetic. Tap to open.</span>
+          </span>
+          <span className="flex-shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[0.8125rem] font-semibold text-black">Open</span>
+        </button>
+      )}
       {open &&
         createPortal(
           <GarageOverlay
@@ -497,6 +526,7 @@ export function ChestOpener({
             onClose={() => {
               setOpen(false);
               setDone(true);
+              onOpened?.();
               router.refresh();
             }}
           />,

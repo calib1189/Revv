@@ -10,6 +10,7 @@ import {
   CheckIcon,
   ChevronRightIcon,
   FlameIcon,
+  GarageIcon,
   GiftIcon,
   StarIcon,
   TrophyIcon,
@@ -19,6 +20,8 @@ import {
 import { RANK_LABELS, RANK_TEXT_COLORS } from "@/lib/rating/rank";
 import { greetingFor, type PulseIcon, type PulseRow } from "@/lib/garage/pulse";
 import type { PulseData } from "@/lib/garage/load-pulse";
+import type { CheckIn } from "@/features/garage/pulse/check-in-actions";
+import { ChestOpener } from "@/features/daily/chest-opener";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -218,15 +221,72 @@ function QuietDay() {
   );
 }
 
-function TodaySection({ today, onNavigate }: { today: PulseData["today"]; onNavigate: () => void }) {
-  const { streak, battle, daily } = today;
-  const kept = streak?.activeToday ?? false;
-  const keepHref = battle?.needsVote ? `/battle/${battle.id}` : "/daily";
+/** Today's garage, the first thing under your score: every day you open
+ * the app, your streak goes up and there's a garage to open. While the
+ * check-in is still answering, a quiet placeholder holds its place. */
+function GarageSection({
+  checkIn,
+  onOpened,
+}: {
+  checkIn: CheckIn | null;
+  onOpened: () => void;
+}) {
+  const streak = checkIn?.streak ?? null;
+  const kept = streak ? streak.activeToday && streak.current > 0 : false;
+  return (
+    <>
+      <SectionTitle>Today&apos;s garage</SectionTitle>
+      <div className="animate-section-rise flex flex-col gap-3" style={{ animationDelay: "300ms" }}>
+        {checkIn === null ? (
+          <div aria-label="Getting today's garage" className="h-[232px] animate-pulse rounded-[24px] bg-foreground/[0.05]" />
+        ) : checkIn.chest ? (
+          <ChestOpener
+            variant="hero"
+            chestDate={checkIn.chest.chestDate}
+            username={checkIn.chest.username}
+            avatarUrl={checkIn.chest.avatarUrl}
+            streakDay={kept ? streak!.current : null}
+            onOpened={onOpened}
+          />
+        ) : (
+          <div className="flex items-center gap-3.5 rounded-[20px] bg-foreground/[0.05] py-3.5 pl-4 pr-3.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]">
+            <GarageIcon className="h-[22px] w-[22px] flex-shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[1.0625rem] font-semibold leading-snug">
+                {kept ? "Today's garage is open" : "No garage yet today"}
+              </span>
+              <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">
+                {kept ? "Another one tomorrow" : "Come back in a bit"}
+              </span>
+            </span>
+          </div>
+        )}
+        {streak && (
+          <div className="flex items-center gap-3.5 rounded-[20px] bg-foreground/[0.05] py-3.5 pl-4 pr-3.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]">
+            {kept ? (
+              <FlameIcon className="flame-flicker h-[22px] w-[22px] flex-shrink-0 text-accent" />
+            ) : (
+              <FlameIcon className="h-[22px] w-[22px] flex-shrink-0 text-muted" />
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="numeral block text-[1.0625rem] font-semibold leading-snug">
+                {streak.current > 0 ? `${streak.current} day streak` : "Start a streak"}
+              </span>
+              <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">
+                {kept ? "Kept for today. Open SORZA tomorrow to keep it going" : "Open SORZA every day to build one"}
+              </span>
+            </span>
+            {kept && <CheckIcon className="h-[20px] w-[20px] flex-shrink-0 text-accent" strokeWidth={2.6} />}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
 
+function TodaySection({ today, onNavigate }: { today: PulseData["today"]; onNavigate: () => void }) {
+  const { battle, daily } = today;
   const rows: PulseRow[] = [];
-  if (today.chestReady) {
-    rows.push({ key: "chest", icon: "gift", title: "Your garage is ready to open", detail: "A streak reward is waiting", href: "/daily", isNew: true });
-  }
   if (daily) {
     rows.push({
       key: "daily",
@@ -240,50 +300,32 @@ function TodaySection({ today, onNavigate }: { today: PulseData["today"]; onNavi
   if (battle) {
     rows.push({ key: "battle", icon: "bolt", title: battle.title, detail: `Build Battle · ${battle.line}`, href: `/battle/${battle.id}`, isNew: battle.needsVote });
   }
-  if (!streak && rows.length === 0) return null;
+  if (rows.length === 0) return null;
 
   return (
     <>
       <SectionTitle>Today</SectionTitle>
-      <div className="flex flex-col gap-3">
-        {streak && (
-          <Link
-            href={keepHref}
-            onClick={onNavigate}
-            className="pressable animate-section-rise flex items-center gap-3.5 rounded-[20px] bg-foreground/[0.05] py-3.5 pl-4 pr-3.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]"
-            style={{ animationDelay: "420ms" }}
-          >
-            {kept ? (
-              <CheckIcon className="h-[22px] w-[22px] flex-shrink-0 text-accent" strokeWidth={2.6} />
-            ) : (
-              <FlameIcon className="h-[22px] w-[22px] flex-shrink-0 text-accent" />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="numeral block text-[1.0625rem] font-semibold leading-snug">
-                {streak.current > 0 ? `${streak.current} day streak` : "Start a streak"}
-              </span>
-              <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">
-                {kept ? "Kept for today" : battle?.needsVote ? "Vote in the Build Battle to keep it" : "Play today to keep it"}
-              </span>
-            </span>
-            {!kept && (
-              <span className="flex-shrink-0 rounded-full bg-accent px-4 py-1.5 text-[0.9375rem] font-semibold text-accent-foreground">
-                {battle?.needsVote ? "Vote" : "Play"}
-              </span>
-            )}
-          </Link>
-        )}
-        {rows.length > 0 && <RowGroup rows={rows} onNavigate={onNavigate} delay={470} />}
-      </div>
+      <RowGroup rows={rows} onNavigate={onNavigate} delay={470} />
     </>
   );
 }
 
 /** What's inside the Garage Pulse sheet: your top car's photo with a
- * greeting over it, your score in its ring, what changed since
- * yesterday, and what's open today. Every number comes from
+ * greeting over it, your score in its ring, today's garage and streak,
+ * what changed since yesterday, and what's open today. Every number comes from
  * loadGaragePulse (real data); a quiet day says so. */
-export function PulseContent({ data, onClose }: { data: PulseData; onClose: () => void }) {
+export function PulseContent({
+  data,
+  checkIn,
+  onChestOpened,
+  onClose,
+}: {
+  data: PulseData;
+  /** Today's check-in (streak and garage); null while it's loading. */
+  checkIn: CheckIn | null;
+  onChestOpened: () => void;
+  onClose: () => void;
+}) {
   // Rendered only on the client, after the sheet opens, so the device's
   // own clock is safe to read here.
   const now = new Date();
@@ -294,6 +336,7 @@ export function PulseContent({ data, onClose }: { data: PulseData; onClose: () =
       <Cover hero={data.hero} greeting={`${greetingFor(now.getHours())}, ${data.firstName}`} date={date} />
       <div className="px-6 pb-12 pt-5">
         <Standing hero={data.hero} />
+        <GarageSection checkIn={checkIn} onOpened={onChestOpened} />
         <SectionTitle>Since yesterday</SectionTitle>
         {data.rows.length > 0 ? <RowGroup rows={data.rows} onNavigate={onClose} delay={340} /> : <QuietDay />}
         <TodaySection today={data.today} onNavigate={onClose} />

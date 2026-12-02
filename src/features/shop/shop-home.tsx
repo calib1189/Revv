@@ -880,10 +880,10 @@ function ItemDetail({
       ) : item.streakOnly ? (
         <div className="flex flex-col gap-2">
           <p className="text-center text-[0.875rem] text-muted">
-            Can&apos;t be bought. Only found in streak garages: keep a streak in Sorza Daily or the Build Battle, and
-            every 7th day unlocks one.
+            Can&apos;t be bought. Only found in streak garages: open SORZA every day and each day&apos;s Pulse has a
+            garage to open.
           </p>
-          <Link href="/daily" className="pressable flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground/[0.08] text-[0.9375rem] font-semibold">
+          <Link href="/garage?pulse=1" className="pressable flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground/[0.08] text-[0.9375rem] font-semibold">
             <FlameIcon className="h-4 w-4" style={{ color: RARITY_COLOR.streak }} />
             See your streak
           </Link>

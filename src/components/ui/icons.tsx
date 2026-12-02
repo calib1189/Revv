@@ -2331,7 +2331,7 @@ export function FlameIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** The streak's seventh-day garage: a roofline over a sectional door. */
+/** The streak's daily garage: a roofline over a sectional door. */
 export function GarageIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" {...props}>

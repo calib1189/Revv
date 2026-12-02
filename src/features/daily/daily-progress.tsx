@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { CheckIcon, ChevronRightIcon, FlameIcon, GemIcon, StarIcon } from "@/components/ui/icons";
-import { StreakTrack } from "@/features/daily/streak-track";
 import { ChestOpener } from "@/features/daily/chest-opener";
 import { PushNudge } from "@/features/push/push-nudge";
 import { StreakRestoreCard } from "@/features/daily/streak-restore-card";
-import { StreakSteps, type StreakStep } from "@/features/daily/streak-steps";
 import type { RepairOffer } from "@/lib/streak/repair";
 import type { Streak } from "@/lib/daily/streak";
+import type { ReadyChest } from "@/lib/streak/ready-chest";
 
 export interface TodayProgress {
   entered: boolean;
@@ -19,87 +18,36 @@ export interface TodayProgress {
   battleVoted: boolean;
 }
 
-/** Your day at a glance: streak, points, and the three things you can do
- * today. Every number here is your own real activity. */
+/** Your streak at a glance: the count, your points, and today's garage
+ * if it's still closed. Opening the app keeps the streak, and every day
+ * of it earns a garage (the Pulse shows it too). */
 export function DailyProgress({
   streak,
-  todayKey,
   readyChest,
   repairOffer,
   points,
-  today,
 }: {
   streak: Streak;
-  /** Today's Sorza day, so the week row can name real weekdays. */
-  todayKey: string;
-  /** An earned chest you haven't opened yet, and who you are (for the
+  /** An earned garage you haven't opened yet, and who you are (for the
    * reveal's preview of a cosmetic on you). */
-  readyChest: { chestDate: string; username: string; avatarUrl: string | null } | null;
+  readyChest: ReadyChest | null;
   /** A lost streak that can still be restored. */
   repairOffer: RepairOffer | null;
   points: number;
-  today: TodayProgress;
 }) {
-  const cars = `${today.rideTotal} ${today.rideTotal === 1 ? "car" : "cars"}`;
-  const steps: StreakStep[] = [
-    {
-      key: "battle",
-      title: "Build Battle",
-      hint: "Pick which build wins",
-      action: "Vote in the Build Battle",
-      effort: "One tap keeps your streak",
-      doneText: "You voted in the Build Battle",
-      href: "/battle",
-      done: today.battleVoted,
-      available: today.battleOpen,
-    },
-    {
-      key: "vote",
-      title: "Vote on an entry",
-      hint: "Pick your favorite in today's challenge",
-      action: "Vote on today's challenge",
-      effort: "One tap keeps your streak",
-      doneText: "You voted on today's challenge",
-      href: "#daily-vote",
-      done: today.voted,
-      available: true,
-    },
-    {
-      key: "rate",
-      title: "Rate the Ride",
-      hint: `Rate ${cars}`,
-      action: "Rate today's rides",
-      effort: `Rate ${cars} to keep your streak`,
-      doneText: "You rated today's rides",
-      href: "/daily/rate",
-      done: today.ratedRides,
-      available: today.rideTotal > 0,
-    },
-    {
-      key: "enter",
-      title: "Enter today's challenge",
-      hint: "Post a photo of your car",
-      action: "Enter today's challenge",
-      effort: "Post your car to keep your streak",
-      doneText: "You entered today's challenge",
-      href: "#daily-challenge",
-      done: today.entered,
-      available: true,
-    },
-  ];
   const lit = streak.activeToday && streak.current > 0;
   const status = lit
-    ? "day streak"
+    ? "day streak. Kept for today"
     : streak.atRisk
-      ? "Missed yesterday. Play today"
+      ? "Missed yesterday. Open SORZA today"
       : streak.current > 0
-        ? "Play today to keep it"
-        : "Start a streak today";
+        ? "Open SORZA today to keep it"
+        : "Open SORZA every day for a streak";
 
   return (
     <div className="glass-raised elev-1 flex flex-col gap-5 rounded-[24px] p-5">
-      {/* The streak, big: the flame (lit once you've played today) and the
-          count, with your points tucked to one side. */}
+      {/* The streak, big: the flame (lit once today counts) and the count,
+          with your points tucked to one side. */}
       <div className="flex items-center gap-3.5">
         <span
           className={`flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full ${
@@ -128,9 +76,7 @@ export function DailyProgress({
       {readyChest && (
         <ChestOpener chestDate={readyChest.chestDate} username={readyChest.username} avatarUrl={readyChest.avatarUrl} />
       )}
-      <StreakTrack streak={streak} todayKey={todayKey} />
       <PushNudge />
-      <StreakSteps steps={steps} todayKey={todayKey} />
     </div>
   );
 }

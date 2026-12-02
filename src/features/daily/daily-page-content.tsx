@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { getMediaById, getMediaByIds, publicMediaUrl } from "@/lib/db/media";
+import { getMediaById, publicMediaUrl } from "@/lib/db/media";
 import {
   ensureDailyChallenge,
   getDailyChallengeByDate,
@@ -25,8 +25,8 @@ import { DailyProgress, RideEntryCard, type TodayProgress } from "@/features/dai
 import { listStreakDays, streakFrom } from "@/lib/daily/streak-days";
 import { streakRepairOffer, type RepairOffer } from "@/lib/streak/repair";
 import { getPointsBalance } from "@/lib/db/points";
-import { getUnopenedStreakChest } from "@/lib/db/streak-chests";
-import { getProfileByUserId } from "@/lib/db/profiles";
+import { loadReadyChest } from "@/lib/streak/ready-chest";
+import { rewardDailyActivity } from "@/lib/daily/rewards";
 import { getOrCreateRideRound } from "@/lib/daily/ride-server";
 import { getBattleByDate, getMyBattleVote } from "@/lib/db/battles";
 import type { Streak } from "@/lib/daily/streak";
@@ -151,11 +151,9 @@ export async function DailyPageContent() {
         <section className="mt-6 flex flex-col gap-2.5">
           <DailyProgress
             streak={personal.streak}
-            todayKey={today}
             readyChest={personal.readyChest}
             repairOffer={personal.repairOffer}
             points={personal.points}
-            today={personal.today}
           />
           <RideEntryCard total={personal.ride.total} rated={personal.ride.rated} />
         </section>
@@ -219,34 +217,15 @@ export async function DailyPageContent() {
   );
 }
 
-/** An earned chest waiting to be opened, with who you are for the
- * reveal's preview. Null without one, or before chests exist (0132). */
-async function loadReadyChest(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-): Promise<{ chestDate: string; username: string; avatarUrl: string | null } | null> {
-  try {
-    const chest = await getUnopenedStreakChest(supabase, userId);
-    if (!chest) return null;
-    const profile = await getProfileByUserId(supabase, userId);
-    if (!profile) return null;
-    const avatar = profile.avatar_media_id ? (await getMediaByIds(supabase, [profile.avatar_media_id]))[0] : null;
-    return {
-      chestDate: chest.chestDate,
-      username: profile.username,
-      avatarUrl: avatar ? publicMediaUrl(supabase, avatar.storage_path) : null,
-    };
-  } catch {
-    return null;
-  }
-}
-
 async function loadPersonalDaily(
   supabase: SupabaseClient<Database>,
   userId: string,
   today: string,
   live: { entered: boolean; voted: boolean },
 ) {
+  // Being here is opening the app: count the day for the streak and draw
+  // its garage first (once a day; best-effort, never throws).
+  await rewardDailyActivity(userId, today, "opened");
   const [streakDays, points, round, readyChest, battle] = await Promise.all([
     listStreakDays(supabase, userId),
     getPointsBalance(supabase, userId).catch(() => 0),

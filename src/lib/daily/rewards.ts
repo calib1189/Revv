@@ -7,12 +7,13 @@ import {
   type DailyActivityKind,
 } from "@/lib/db/daily-activity";
 import { listStreakDays, streakFrom } from "@/lib/daily/streak-days";
-import { streakDayReward } from "@/lib/streak/track";
 import { drawChest, FALLBACK_CHEST_POINTS, secureRandom, type ChestPrize } from "@/lib/streak/chest";
 import { hasAnyStreakChest, insertStreakChest } from "@/lib/db/streak-chests";
 import { listOwnedItemIds } from "@/lib/db/points";
 import type { Placement } from "@/lib/daily/placements";
 
+/** Opening the app ("opened") pays nothing itself: its reward is the
+ * day's garage. */
 const KIND_POINTS: Partial<Record<DailyActivityKind, number>> = {
   entered: DAILY_POINTS.entered,
   voted: DAILY_POINTS.voted,
@@ -24,31 +25,30 @@ const KIND_POINTS: Partial<Record<DailyActivityKind, number>> = {
  * Best-effort: a reward failing never fails the vote or entry itself. */
 export async function rewardDailyActivity(userId: string, dateKey: string, kind: DailyActivityKind): Promise<void> {
   try {
-    await recordDailyActivityRow(userId, dateKey, kind);
+    const isNew = await recordDailyActivityRow(userId, dateKey, kind);
     const amount = KIND_POINTS[kind];
     if (amount) await awardDailyPoints(userId, `${kind}:${dateKey}`, amount);
 
+    // Opening the app happens on every visit: only the day's first open
+    // has anything to draw.
+    if (kind === "opened" && !isNew) return;
     if (STREAK_KINDS.includes(kind)) await rewardStreakDay(userId, dateKey);
   } catch (err) {
     console.error("rewardDailyActivity failed:", err);
   }
 }
 
-/** Pays today's place on the streak's reward track (lib/streak/track.ts)
- * after someone shows up: called once their Daily activity or battle
- * vote is recorded. Every payout is keyed to the Sorza day, so showing
- * up twice in a day (the Daily and the battle) pays the track once. A
- * chest day (every seventh of a run) draws the chest instead.
- * Best-effort, like the rest: never fails the vote or entry. */
+/** Draws today's streak garage after someone shows up: called once their
+ * app open, Daily activity or battle vote is recorded. Every streak day
+ * earns one, keyed to the Sorza day, so showing up three ways in a day
+ * still draws one garage. Best-effort, like the rest: never fails the
+ * vote or entry. */
 export async function rewardStreakDay(userId: string, dateKey: string): Promise<void> {
   try {
     const service = createServiceRoleClient();
     const streak = streakFrom(await listStreakDays(service, userId), dateKey);
-    if (!streak.activeToday) return;
-    const reward = streakDayReward(streak.current);
-    if (!reward) return;
-    if (reward.chest) await drawStreakChest(userId, dateKey);
-    else await awardDailyPoints(userId, `streakday:${dateKey}`, reward.points);
+    if (!streak.activeToday || streak.current <= 0) return;
+    await drawStreakChest(userId, dateKey);
   } catch (err) {
     console.error("rewardStreakDay failed:", err);
   }

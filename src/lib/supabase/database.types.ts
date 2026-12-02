@@ -1529,13 +1529,13 @@ export interface Database {
         Row: {
           user_id: string;
           activity_date: string;
-          kind: "entered" | "voted" | "rated_rides" | "placed";
+          kind: "entered" | "voted" | "rated_rides" | "placed" | "opened";
           created_at: string;
         };
         Insert: {
           user_id: string;
           activity_date: string;
-          kind: "entered" | "voted" | "rated_rides" | "placed";
+          kind: "entered" | "voted" | "rated_rides" | "placed" | "opened";
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["daily_activity"]["Insert"]>;
