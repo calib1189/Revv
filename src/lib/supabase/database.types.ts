@@ -611,6 +611,7 @@ export interface Database {
           vehicle_id: string;
           rater_id: string;
           stars: number;
+          reason: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -619,6 +620,7 @@ export interface Database {
           vehicle_id: string;
           rater_id: string;
           stars: number;
+          reason?: string | null;
           created_at?: string;
           updated_at?: string;
         };

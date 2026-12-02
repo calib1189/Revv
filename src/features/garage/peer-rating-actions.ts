@@ -5,7 +5,8 @@ import { after } from "next/server";
 import { requireConfirmedUser } from "@/lib/auth/require-confirmed-user";
 import { getVehicleById } from "@/lib/db/vehicles";
 import { getProfileByUserId } from "@/lib/db/profiles";
-import { getMyPeerRating, upsertPeerRating, deletePeerRating } from "@/lib/db/peer-ratings";
+import { getMyPeerRating, upsertPeerRating, deletePeerRating, setPeerRatingReason } from "@/lib/db/peer-ratings";
+import { parseRatingReason } from "@/lib/validation/rating-reason";
 import { sendPushToUser } from "@/lib/push/send";
 import { vehicleDisplayName } from "@/lib/vehicles/display-name";
 import { scoreGainLine, scoreGainSince } from "@/lib/rating/score-gain";
@@ -69,6 +70,57 @@ export async function submitPeerRatingAction(
 
   revalidatePath(`/garage/${vehicleId}`);
   return { error: null };
+}
+
+export interface PeerRatingReasonState {
+  error: string | null;
+  /** What was saved: null when the reason was cleared. */
+  reason: string | null;
+}
+
+/** Saves the optional "why" on your rating of someone's build (0143),
+ * or clears it when blank. You have to have rated the car first. The
+ * owner gets a push the first time a rating of theirs comes with one. */
+export async function savePeerRatingReasonAction(vehicleId: string, raw: string): Promise<PeerRatingReasonState> {
+  const parsed = parseRatingReason(typeof raw === "string" ? raw : "");
+  if (parsed.error !== null) return { error: parsed.error, reason: null };
+  const { reason } = parsed;
+
+  const { supabase, user } = await requireConfirmedUser();
+  const vehicle = await getVehicleById(supabase, vehicleId);
+  if (!vehicle) return { error: "Not found.", reason: null };
+
+  let result: Awaited<ReturnType<typeof setPeerRatingReason>>;
+  try {
+    result = await setPeerRatingReason(supabase, vehicleId, user.id, reason);
+  } catch (err) {
+    // 42703: the column isn't there yet (before 0143).
+    if ((err as { code?: string } | null)?.code === "42703") {
+      return { error: "Notes on ratings aren't switched on yet.", reason: null };
+    }
+    console.error("savePeerRatingReasonAction failed:", err);
+    return { error: "Couldn't save that. Try again.", reason: null };
+  }
+  if (!result) return { error: "Rate it first, then say why.", reason: null };
+
+  if (reason && result.previous === null && vehicle.owner_id !== user.id) {
+    after(async () => {
+      const rater = await getProfileByUserId(supabase, user.id);
+      const said = reason.length > 120 ? `${reason.slice(0, 117)}...` : reason;
+      await sendPushToUser(
+        vehicle.owner_id,
+        {
+          title: `@${rater?.username ?? "Someone"} on your ${vehicleDisplayName(vehicle)}`,
+          body: `"${said}"`,
+          url: `/garage/${vehicleId}`,
+        },
+        "ratings",
+      );
+    });
+  }
+
+  revalidatePath(`/garage/${vehicleId}`);
+  return { error: null, reason };
 }
 
 export async function removePeerRatingAction(vehicleId: string): Promise<PeerRatingState> {

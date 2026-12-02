@@ -62,6 +62,76 @@ export async function getMyPeerRating(
   return data?.stars ?? null;
 }
 
+/** Your own "why" on a rating, or null. Throws before 0143 (no column),
+ * which callers treat as no reason. */
+export async function getMyPeerRatingReason(
+  supabase: SupabaseClient<Database>,
+  vehicleId: string,
+  raterId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("peer_ratings")
+    .select("reason")
+    .eq("vehicle_id", vehicleId)
+    .eq("rater_id", raterId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.reason ?? null;
+}
+
+/** Sets (or clears, with null) the "why" on your existing rating. Only
+ * the reason: updated_at stays put, so explaining a rating doesn't
+ * restart its fade in the score bonus (0140). Returns the reason it
+ * replaced, or undefined when there was no rating to explain. */
+export async function setPeerRatingReason(
+  supabase: SupabaseClient<Database>,
+  vehicleId: string,
+  raterId: string,
+  reason: string | null,
+): Promise<{ previous: string | null } | undefined> {
+  const { data: before, error: readError } = await supabase
+    .from("peer_ratings")
+    .select("reason")
+    .eq("vehicle_id", vehicleId)
+    .eq("rater_id", raterId)
+    .maybeSingle();
+  if (readError) throw readError;
+  if (!before) return undefined;
+  const { error } = await supabase
+    .from("peer_ratings")
+    .update({ reason })
+    .eq("vehicle_id", vehicleId)
+    .eq("rater_id", raterId);
+  if (error) throw error;
+  return { previous: before.reason };
+}
+
+export interface PeerRatingReason {
+  raterId: string;
+  stars: number;
+  reason: string;
+  updatedAt: string;
+}
+
+/** The ratings on a car that came with a "why", newest first. */
+export async function listPeerRatingReasons(
+  supabase: SupabaseClient<Database>,
+  vehicleId: string,
+  limit = 20,
+): Promise<PeerRatingReason[]> {
+  const { data, error } = await supabase
+    .from("peer_ratings")
+    .select("rater_id, stars, reason, updated_at")
+    .eq("vehicle_id", vehicleId)
+    .not("reason", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data
+    .filter((row): row is typeof row & { reason: string } => Boolean(row.reason))
+    .map((row) => ({ raterId: row.rater_id, stars: row.stars, reason: row.reason, updatedAt: row.updated_at }));
+}
+
 export async function upsertPeerRating(
   supabase: SupabaseClient<Database>,
   vehicleId: string,

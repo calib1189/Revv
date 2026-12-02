@@ -10,7 +10,7 @@ import {
   listVehicleIdsByCategory,
 } from "@/lib/db/vehicles";
 import { isOnMainBoard, VEHICLE_CATEGORY_LABELS, type VehicleCategory } from "@/lib/vehicles/category";
-import { getProfileByUserId } from "@/lib/db/profiles";
+import { getProfileByUserId, getProfilesByIds } from "@/lib/db/profiles";
 import { getStoreItem } from "@/lib/store/catalog";
 import { getMediaById, getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { listVehicleMedia } from "@/lib/db/vehicle-media";
@@ -23,7 +23,8 @@ import { computeTopPercent } from "@/lib/rating/percentile";
 import { computeRankPosition, type RankPosition } from "@/lib/rating/rank-position";
 import { RatingBreakdownTrigger } from "@/features/garage/rating-breakdown-modal";
 import { PeerRatingCard } from "@/features/garage/peer-rating-card";
-import { getPeerRatingSummary, getMyPeerRating } from "@/lib/db/peer-ratings";
+import { getPeerRatingSummary, getMyPeerRating, getMyPeerRatingReason, listPeerRatingReasons } from "@/lib/db/peer-ratings";
+import type { RatingReasonView } from "@/features/garage/peer-rating-card";
 import type { BuildRatingSubscores } from "@/lib/providers/rating-provider";
 import { listBuildParts } from "@/lib/db/build-parts";
 import { getPartsByIds } from "@/lib/db/parts";
@@ -222,6 +223,33 @@ export default async function VehiclePage({
     return [{ average: null, count: 0 }, null] as const;
   });
 
+  // The ratings that came with a "why" (0143), with who gave them. Empty
+  // before that migration, or if anything here fails.
+  const reasonsPromise = (async (): Promise<{ list: RatingReasonView[]; mine: string | null }> => {
+    const [rows, mine] = await Promise.all([
+      listPeerRatingReasons(supabase, vehicle.id),
+      user && !isOwner ? getMyPeerRatingReason(supabase, vehicle.id, user.id) : Promise.resolve(null),
+    ]);
+    const profiles = await getProfilesByIds(supabase, [...new Set(rows.map((r) => r.raterId))]);
+    const byId = new Map(profiles.filter((p) => !p.is_banned).map((p) => [p.id, p]));
+    const avatarIds = [...byId.values()].map((p) => p.avatar_media_id).filter((id): id is string => Boolean(id));
+    const avatars = new Map(
+      (await getMediaByIds(supabase, avatarIds)).map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]),
+    );
+    const list = rows.flatMap((r): RatingReasonView[] => {
+      const p = byId.get(r.raterId);
+      if (!p) return [];
+      return [{
+        raterId: r.raterId,
+        username: p.username,
+        avatarUrl: p.avatar_media_id ? (avatars.get(p.avatar_media_id) ?? null) : null,
+        stars: r.stars,
+        reason: r.reason,
+      }];
+    });
+    return { list, mine };
+  })().catch(() => ({ list: [] as RatingReasonView[], mine: null }));
+
   const [
     owner,
     gallery,
@@ -245,6 +273,7 @@ export default async function VehiclePage({
     rankPositionPromise,
     peerPromise,
   ]);
+  const ratingReasons = await reasonsPromise;
   const partsById = new Map(linkedParts.map((p) => [p.id, p]));
   const partMediaUrlById = new Map(
     partMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]),
@@ -459,6 +488,9 @@ export default async function VehiclePage({
           vehicleId={vehicle.id}
           summary={peerRatingSummary}
           myInitialRating={myPeerRating}
+          myInitialReason={ratingReasons.mine}
+          reasons={ratingReasons.list}
+          viewerId={user?.id ?? null}
           canRate={Boolean(user) && !isOwner}
         />
 
