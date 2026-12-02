@@ -42,7 +42,7 @@ import { Compositor, elementSource, type FrameSource } from "@/features/editor/c
 import { audioPlanFor, outputFrameRate, outputSizeFor } from "@/features/editor/render-plan";
 import { decodeClipAudio } from "@/features/editor/use-video-export";
 import { CancelledError } from "@/features/editor/video-job";
-import { FEED_AUDIO_BITRATE, feedVideoMaxBitrate } from "@/lib/media/feed-video-plan";
+import { FEED_AUDIO_BITRATE, feedVideoMaxBitrate, fitBitrateToUpload } from "@/lib/media/feed-video-plan";
 import type { EditState } from "@/features/editor/types";
 
 const VIDEO_FORMATS = [MP4, QTFF, WEBM, MATROSKA];
@@ -260,7 +260,9 @@ export async function prepareRender(source: File, state: EditState): Promise<Ren
     const size = outputSizeFor(state.aspect, await track.getDisplayWidth(), await track.getDisplayHeight(), state.rotation);
     const stats = await track.computePacketStats(90).catch(() => null);
     const fps = outputFrameRate(stats?.averagePacketRate ?? NaN);
-    const bitrate = feedVideoMaxBitrate(size.width, size.height);
+    // A long edit gives a little quality up so it still fits one upload.
+    const finalMs = ((state.trimEnd - state.trimStart) / Math.max(0.1, state.playbackRate)) * 1000;
+    const bitrate = fitBitrateToUpload(feedVideoMaxBitrate(size.width, size.height), finalMs);
     if (!(await canEncodeVideo("avc", { width: size.width, height: size.height, bitrate, frameRate: fps }))) return null;
 
     const plan = audioPlanFor(state);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planFeedVideo, feedVideoMaxBitrate, isWorthKeeping } from "./feed-video-plan";
+import { planFeedVideo, feedVideoMaxBitrate, fitBitrateToUpload, isWorthKeeping, MAX_UPLOAD_VIDEO_BYTES } from "./feed-video-plan";
 
 const MB = 1024 * 1024;
 
@@ -61,5 +61,33 @@ describe("isWorthKeeping", () => {
     expect(isWorthKeeping(40 * MB, 16 * MB)).toBe(true);
     expect(isWorthKeeping(10 * MB, 9 * MB)).toBe(false);
     expect(isWorthKeeping(10 * MB, 0)).toBe(false);
+  });
+});
+
+describe("fitting one upload", () => {
+  const full = feedVideoMaxBitrate(1080, 1920);
+  const bytesAt = (bitrate: number, ms: number) => ((bitrate + 128_000) * (ms / 1000)) / 8;
+
+  it("leaves a short clip at full quality", () => {
+    expect(fitBitrateToUpload(full, 30_000)).toBe(full);
+  });
+
+  it("lowers a long clip just enough to stay under the 50 MB upload limit", () => {
+    for (const ms of [70_000, 120_000, 180_000]) {
+      const fitted = fitBitrateToUpload(full, ms);
+      expect(fitted).toBeLessThan(full);
+      expect(bytesAt(fitted, ms)).toBeLessThan(MAX_UPLOAD_VIDEO_BYTES * 0.9);
+    }
+    expect(fitBitrateToUpload(full, 180_000)).toBeGreaterThan(1_800_000);
+  });
+
+  it("re-encodes a lean but long clip that is over the upload limit", () => {
+    const plan = planFeedVideo({ width: 1080, height: 1920, durationMs: 100_000, bytes: 70 * MB });
+    expect(plan?.maxBitrate).toBe(fitBitrateToUpload(full, 100_000));
+  });
+
+  it("keeps any shrink that makes a clip postable", () => {
+    expect(isWorthKeeping(55 * MB, 49 * MB)).toBe(true);
+    expect(isWorthKeeping(30 * MB, 29 * MB)).toBe(false);
   });
 });

@@ -13,6 +13,7 @@ import {
   validateVideoFile,
   MAX_IMAGE_BYTES,
 } from "@/lib/validation/media";
+import { MAX_UPLOAD_VIDEO_BYTES } from "@/lib/media/feed-video-plan";
 import { compressImageIfNeeded } from "@/lib/validation/compress-image";
 import { validateCaption, validatePhotoCount } from "@/lib/validation/post";
 import { clampSoundStartMs } from "@/lib/validation/sound";
@@ -492,6 +493,14 @@ export function ComposePostForm({
         setPublish(null);
         return setError(fileError);
       }
+    }
+    // Storage refuses anything bigger outright, which used to surface as
+    // "check your connection".
+    if (videoFile && videoFile.size > MAX_UPLOAD_VIDEO_BYTES) {
+      setPublish(null);
+      return setError(
+        `This video comes out at ${Math.ceil(videoFile.size / (1024 * 1024))} MB and the most that can be posted is 50 MB. Trim it a little shorter and try again.`,
+      );
     }
 
     setPublish({ stage: "checking", done: 0, total: mode === "photo" ? photos.length : 1 });

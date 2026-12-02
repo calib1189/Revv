@@ -29,6 +29,24 @@ export function feedVideoMaxBitrate(width: number, height: number): number {
   return Math.round(1_500_000 + width * height * 2.2);
 }
 
+/** The most Supabase Storage takes in one file (the project's global
+ * limit, 50 MB on the Free plan). A bigger upload is refused outright. */
+export const MAX_UPLOAD_VIDEO_BYTES = 50 * 1024 * 1024;
+/** What a re-encode aims under, leaving room for the MP4 container and
+ * an encoder that overshoots its target a little. */
+const UPLOAD_TARGET_BYTES = 44 * 1024 * 1024;
+/** Never below this, however long the clip (3 min still gets ~1.9 Mbps). */
+const MIN_VIDEO_BITRATE = 1_200_000;
+
+/** The bitrate, lowered just enough for a clip this long to fit in one
+ * upload. Short clips keep the full bitrate; only long ones give a little
+ * quality up, which is the difference between posting and not. */
+export function fitBitrateToUpload(bitrate: number, durationMs: number): number {
+  if (!(durationMs > 0)) return bitrate;
+  const fits = (UPLOAD_TARGET_BYTES * 8) / (durationMs / 1000) - FEED_AUDIO_BITRATE;
+  return Math.round(Math.max(MIN_VIDEO_BITRATE, Math.min(bitrate, fits)));
+}
+
 export interface FeedVideoPlan {
   width: number;
   height: number;
@@ -53,17 +71,21 @@ export function planFeedVideo(source: {
   const scale = Math.min(1, MAX_SHORT_SIDE / shortSide);
   const outWidth = scale < 1 ? even(width * scale) : even(width);
   const outHeight = scale < 1 ? even(height * scale) : even(height);
-  const maxBitrate = feedVideoMaxBitrate(outWidth, outHeight);
+  const maxBitrate = fitBitrateToUpload(feedVideoMaxBitrate(outWidth, outHeight), durationMs);
 
   const bitrate = (bytes * 8) / (durationMs / 1000);
   const oversized = scale < 1;
   const overCap = bitrate > (maxBitrate + FEED_AUDIO_BITRATE) * OVER_CAP_FACTOR;
-  if (!oversized && !overCap) return null;
+  const tooBigToUpload = bytes > UPLOAD_TARGET_BYTES;
+  if (!oversized && !overCap && !tooBigToUpload) return null;
 
   return { width: outWidth, height: outHeight, maxBitrate };
 }
 
 /** A re-encode that barely shrinks the file isn't worth its quality cost. */
 export function isWorthKeeping(originalBytes: number, shrunkBytes: number): boolean {
-  return shrunkBytes > 0 && shrunkBytes <= originalBytes * 0.85;
+  if (!(shrunkBytes > 0)) return false;
+  // Any shrink that makes an unpostable clip postable is worth it.
+  if (originalBytes > MAX_UPLOAD_VIDEO_BYTES && shrunkBytes <= MAX_UPLOAD_VIDEO_BYTES) return true;
+  return shrunkBytes <= originalBytes * 0.85;
 }
