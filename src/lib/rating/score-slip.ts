@@ -1,12 +1,13 @@
-/** The "your score is slipping" push: the community bonus fades by half
- * every 30 days (lib/rating/score-bonus.ts), so a car whose owner stopped
- * battling and posting loses score week by week. Once a week at most,
- * an owner whose bonus has fallen noticeably hears about their car that
- * slipped the most, with what to do about it. Pure, for testing. */
+/** The "your score dropped" push. The community bonus fades by half
+ * every 30 days (lib/rating/score-bonus.ts), so a car whose owner isn't
+ * battling or getting rated loses a little score every day. Rises are
+ * pushed the moment they happen (a rating, a battle win); drops come as
+ * one push a day, for the car that dropped the most since yesterday,
+ * with what to do about it. Pure, for testing. */
 
-/** Under this, a week's slide isn't worth a push. */
-export const SLIP_MIN = 0.2;
-export const SLIP_WINDOW_DAYS = 7;
+/** The smallest drop a score can show (two places). */
+export const SLIP_MIN = 0.01;
+export const SLIP_WINDOW_DAYS = 1;
 
 export interface SlipCandidate {
   vehicleId: string;
@@ -17,8 +18,8 @@ export interface SlipCandidate {
 }
 
 /** Per owner, their car whose bonus fell the most over the window, if
- * it fell by at least SLIP_MIN. A car that gained (new ratings, a win)
- * never counts. */
+ * it fell enough to show. A car that gained (new ratings, a win) never
+ * counts. */
 export function biggestSlipPerOwner(cars: readonly SlipCandidate[]): Map<string, SlipCandidate & { slip: number }> {
   const best = new Map<string, SlipCandidate & { slip: number }>();
   for (const car of cars) {
@@ -31,5 +32,5 @@ export function biggestSlipPerOwner(cars: readonly SlipCandidate[]): Map<string,
 }
 
 export function slipPushBody(carName: string, slip: number, scoreNow: number): string {
-  return `Your ${carName} slipped ${slip.toFixed(2)} this week, down to ${scoreNow.toFixed(2)}. Win a Build Battle or post it for ratings to climb back.`;
+  return `Your ${carName} dropped ${slip.toFixed(2)} today, now ${scoreNow.toFixed(2)}. Win a Build Battle or post it for ratings to climb back.`;
 }

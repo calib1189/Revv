@@ -10,26 +10,27 @@ import { vehicleDisplayName } from "@/lib/vehicles/display-name";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The hourly job's "your score is slipping" step: for each person with
- * push on, in their afternoon, who hasn't had one in the last week, the
- * car whose battle-and-ratings bonus faded the most this week, if it
- * faded enough to matter (lib/rating/score-slip.ts). Returns how many
- * were sent. */
+/** The hourly job's "your score dropped" step: for each person with push
+ * on, in their afternoon, who hasn't had one today, the car whose
+ * battle-and-ratings bonus faded the most since yesterday (rises are
+ * pushed the moment they happen; lib/rating/score-slip.ts). Returns how
+ * many were sent. */
 export async function sendDueSlipPushes(now: Date = new Date()): Promise<number> {
   const service = createServiceRoleClient();
   const recipients = await listAfternoonPushRecipients(service, now);
   if (recipients.length === 0) return 0;
 
-  const weekAgo = new Date(now.getTime() - SLIP_WINDOW_DAYS * DAY_MS);
+  const day = dailyDateKey(now);
+  const since = new Date(now.getTime() - SLIP_WINDOW_DAYS * DAY_MS);
   const log = await service
     .from("daily_push_log")
     .select("user_id")
     .eq("kind", "slipping")
-    .gt("day", dailyDateKey(weekAgo))
+    .eq("day", day)
     .in("user_id", recipients);
   if (log.error) throw log.error;
-  const sentThisWeek = new Set(log.data.map((row) => row.user_id));
-  const due = recipients.filter((id) => !sentThisWeek.has(id));
+  const sentToday = new Set(log.data.map((row) => row.user_id));
+  const due = recipients.filter((id) => !sentToday.has(id));
   if (due.length === 0) return 0;
 
   const vehicles = await listVehiclesByOwnerIds(service, due);
@@ -37,7 +38,7 @@ export async function sendDueSlipPushes(now: Date = new Date()): Promise<number>
   const vehicleIds = vehicles.map((v) => v.id);
   const [scoresNow, scoresThen] = await Promise.all([
     listBuildScores(service, { vehicleIds }),
-    listBuildScores(service, { vehicleIds, at: weekAgo }),
+    listBuildScores(service, { vehicleIds, at: since }),
   ]);
   const bonusThenByBuild = new Map(scoresThen.map((s) => [s.buildId, s.bonus]));
   const ownerOf = new Map(vehicles.map((v) => [v.id, v.owner_id]));
@@ -54,19 +55,16 @@ export async function sendDueSlipPushes(now: Date = new Date()): Promise<number>
   if (slips.size === 0) return 0;
 
   const vehicleById = new Map(vehicles.map((v) => [v.id, v]));
-  const day = dailyDateKey(now);
   let sent = 0;
   await runInBatches(
     [...slips.values()].map((slip) => async () => {
       const vehicle = vehicleById.get(slip.vehicleId);
       if (!vehicle) return;
-      // Before 0140 the log refuses this kind: claimLogSlot throws and
-      // the cron step logs it; nothing is sent.
       if (!(await claimLogSlot(service, slip.ownerId, day, "slipping"))) return;
       await sendPushToUser(
         slip.ownerId,
         {
-          title: "Your SORZA score is slipping",
+          title: "Your SORZA score dropped",
           body: slipPushBody(vehicleDisplayName(vehicle), slip.slip, slip.scoreNow),
           url: `/garage/${vehicle.id}`,
         },
