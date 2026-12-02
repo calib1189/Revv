@@ -96,7 +96,7 @@ export interface Database {
           id: string;
           user_id: string;
           amount: number;
-          source_type: "achievement" | "challenge" | "purchase" | "admin_grant" | "daily" | "points_pack" | "points_refund" | "instant_rerate" | "referral" | "battle_priority" | "streak_repair";
+          source_type: "achievement" | "challenge" | "purchase" | "admin_grant" | "daily" | "points_pack" | "points_refund" | "instant_rerate" | "referral" | "battle_priority" | "streak_repair" | "tiktok_share";
           source_id: string;
           created_at: string;
         };
@@ -104,7 +104,7 @@ export interface Database {
           id?: string;
           user_id: string;
           amount: number;
-          source_type: "achievement" | "challenge" | "purchase" | "admin_grant" | "daily" | "points_pack" | "points_refund" | "instant_rerate" | "referral" | "battle_priority" | "streak_repair";
+          source_type: "achievement" | "challenge" | "purchase" | "admin_grant" | "daily" | "points_pack" | "points_refund" | "instant_rerate" | "referral" | "battle_priority" | "streak_repair" | "tiktok_share";
           source_id: string;
           created_at?: string;
         };

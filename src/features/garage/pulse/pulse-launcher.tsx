@@ -10,23 +10,31 @@ import type { PulseData } from "@/lib/garage/load-pulse";
 import { PulseSheet } from "@/features/garage/pulse/pulse-sheet";
 import { PulseContent } from "@/features/garage/pulse/pulse-content";
 
-const GARAGE_INDEX = TAB_HREFS.indexOf("/garage");
+const FEED_INDEX = TAB_HREFS.indexOf("/feed");
 const seenKey = (userId: string) => `sorza-pulse-seen:${userId}`;
 
 /** The Garage Pulse's button (top of the Garage) and the sheet it opens.
- * The sheet also opens by itself, once a day: the first time you land on
- * the Garage that day (the button's dot says whether anything is new). Closing
- * it (X, tap outside, swipe down) leaves you on the normal Garage, and
- * the button brings it back any time. Which day it last opened is kept
- * in the browser, as a per-device convenience. */
+ * The sheet also opens by itself, once a day: the first time the app is
+ * opened that day, on whichever tab it opens to (the Garage panel is
+ * mounted behind every tab, so this lives here). Dismissing that daily
+ * one (Done, tap outside, swipe down) goes straight to the Feed; opened
+ * from the button, it just closes back to the Garage. A row inside it
+ * still goes where it points. Which day it last opened is kept in the
+ * browser, as a per-device convenience. */
 export function PulseLauncher({ data }: { data: PulseData }) {
   const [open, setOpen] = useState(false);
-  const { activeIndex } = useTabPagerContext();
+  const [daily, setDaily] = useState(false);
+  const { activeIndex, requestScrollToIndex } = useTabPagerContext();
+  const onPager = activeIndex !== null;
   const news = hasNews(data.rows) || data.today.chestReady;
   const close = useCallback(() => setOpen(false), []);
+  const dismiss = useCallback(() => {
+    setOpen(false);
+    if (daily) requestScrollToIndex(FEED_INDEX);
+  }, [daily, requestScrollToIndex]);
 
   useEffect(() => {
-    if (activeIndex !== GARAGE_INDEX) return;
+    if (!onPager) return;
     // Today by the phone's own clock, not the page's: a Garage restored
     // from the saved copy (instant open) can carry yesterday's date.
     const today = dailyDateKey(new Date());
@@ -50,17 +58,21 @@ export function PulseLauncher({ data }: { data: PulseData }) {
       } catch {
         // See above.
       }
+      setDaily(true);
       setOpen(true);
     };
     timer = window.setTimeout(tryOpen, 700);
     return () => clearTimeout(timer);
-  }, [activeIndex, data.userId]);
+  }, [onPager, data.userId]);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setDaily(false);
+          setOpen(true);
+        }}
         aria-label={news ? "Open your pulse, new updates" : "Open your pulse"}
         className="pressable relative mb-1 flex h-10 items-center gap-1.5 rounded-full bg-foreground/[0.08] pl-3 pr-3.5 text-[0.8125rem] font-semibold"
       >
@@ -68,7 +80,7 @@ export function PulseLauncher({ data }: { data: PulseData }) {
         Pulse
         {news && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background" />}
       </button>
-      <PulseSheet open={open} onClose={close}>
+      <PulseSheet open={open} onClose={dismiss}>
         <PulseContent data={data} onClose={close} />
       </PulseSheet>
     </>

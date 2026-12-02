@@ -95,3 +95,42 @@ export async function insertAdminGrant(
   if (error) throw error;
   return data.length > 0;
 }
+
+/** Whether this owner has already had the TikTok share bonus for this
+ * car (0141). Read with the owner's own session: they can read their
+ * own ledger rows. */
+export async function hasTikTokShareBonus(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  vehicleId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("points_ledger")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("source_type", "tiktok_share")
+    .eq("source_id", vehicleId)
+    .limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
+/** Pays the TikTok share bonus for one car. Service-role client only (the
+ * ledger has no client insert policy, 0081). True when this call paid it;
+ * false when it had already been paid for this car. */
+export async function insertTikTokSharePoints(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  vehicleId: string,
+  amount: number,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("points_ledger")
+    .upsert(
+      { user_id: userId, amount, source_type: "tiktok_share", source_id: vehicleId },
+      { onConflict: "user_id,source_type,source_id", ignoreDuplicates: true },
+    )
+    .select("user_id");
+  if (error) throw error;
+  return data.length > 0;
+}

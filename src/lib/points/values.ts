@@ -80,3 +80,10 @@ export const BATTLE_POINTS = {
   win: 15,
   upsetWin: 25,
 };
+
+/** Sharing a car's score to TikTok, once per car (0141). Deliberately far
+ * above everything else here: a post on TikTok is the one thing that
+ * brings new people in. SORZA can't see whether the post actually went
+ * up, only that the share sheet was used, which is why it pays once per
+ * car and never again for that car. */
+export const TIKTOK_SHARE_POINTS = 250;

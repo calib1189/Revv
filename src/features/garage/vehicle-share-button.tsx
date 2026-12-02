@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ShareIcon } from "@/components/ui/icons";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ShareIcon, TikTokIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { SITE_URL } from "@/lib/site-url";
+import { TIKTOK_SHARE_POINTS } from "@/lib/points/values";
+import { claimTikTokSharePointsAction } from "@/features/garage/tiktok-share-actions";
 
 type ShareStatus = "idle" | "copied" | "failed";
 
@@ -136,6 +138,108 @@ export function ShareScoreButton({
         <p role="status" className={`text-xs ${status === "failed" ? "text-danger" : "text-muted"}`}>
           {statusLabel(status)}
         </p>
+      )}
+    </div>
+  );
+}
+
+const subscribeNever = () => () => {};
+let sharesImages: boolean | null = null;
+/** Whether this device's share sheet takes an image. Asked once. */
+function deviceSharesImages(): boolean {
+  if (sharesImages === null) {
+    const probe = new File([new Blob()], "probe.png", { type: "image/png" });
+    sharesImages = Boolean(navigator.canShare?.({ files: [probe] }));
+  }
+  return sharesImages;
+}
+
+/** "Post to TikTok", under the owner's own score: the trading card goes
+ * into the share sheet (pick TikTok there and it opens TikTok's editor
+ * with the card in it), and the caption is copied first, since TikTok
+ * drops any text the share sheet hands it. Sharing pays a one-time bonus
+ * per car (0141). Only shown on devices that can share an image: on a
+ * desktop there's no TikTok app to hand the card to. */
+export function TikTokShareButton({
+  vehicleId,
+  text,
+  cardUrl,
+  bonusClaimed,
+}: {
+  vehicleId: string;
+  text: string;
+  cardUrl: string;
+  bonusClaimed: boolean;
+}) {
+  const card = useCardFile(cardUrl);
+  const canShareFiles = useSyncExternalStore(subscribeNever, deviceSharesImages, () => false);
+  const [claimed, setClaimed] = useState(bonusClaimed);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ text: string; tone: "muted" | "accent" | "danger" } | null>(null);
+
+  if (!canShareFiles) return null;
+
+  const caption = `${text} Get yours rated free: sorza.net/download #sorza #cartok #carsoftiktok`;
+
+  async function post() {
+    if (!card || busy) return;
+    setBusy(true);
+    try {
+      await navigator.clipboard.writeText(caption);
+    } catch {
+      // No clipboard: the card still shares, just without the caption ready.
+    }
+    try {
+      await navigator.share({ files: [card], text: caption });
+    } catch {
+      // Dismissed the share sheet: nothing was shared, nothing is paid.
+      setBusy(false);
+      return;
+    }
+    if (claimed) {
+      setNote({ text: "Caption copied. Paste it into your TikTok post.", tone: "muted" });
+      setBusy(false);
+      return;
+    }
+    const result = await claimTikTokSharePointsAction(vehicleId).catch(() => ({
+      awarded: 0,
+      error: "Couldn't add your points. Try again.",
+    }));
+    if (result.error) {
+      setNote({ text: result.error, tone: "danger" });
+    } else {
+      setClaimed(true);
+      setNote({
+        text: result.awarded > 0 ? `+${result.awarded} points. Caption copied, paste it into your post.` : "Caption copied. Paste it into your TikTok post.",
+        tone: result.awarded > 0 ? "accent" : "muted",
+      });
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <Button
+        type="button"
+        onClick={post}
+        disabled={!card || busy}
+        className="h-11 w-full gap-2 text-[0.9375rem] font-semibold"
+      >
+        <TikTokIcon className="h-[18px] w-[18px]" />
+        {card ? "Post to TikTok" : "Getting your card ready…"}
+        {!claimed && card && (
+          <span className="numeral rounded-full bg-white/20 px-2 py-0.5 text-[0.75rem] font-semibold">+{TIKTOK_SHARE_POINTS}</span>
+        )}
+      </Button>
+      {note ? (
+        <p
+          role="status"
+          className={`text-center text-xs ${note.tone === "danger" ? "text-danger" : note.tone === "accent" ? "font-semibold text-accent" : "text-muted"}`}
+        >
+          {note.text}
+        </p>
+      ) : (
+        !claimed && <p className="text-center text-xs text-muted">Pick TikTok in the share menu. One bonus per car.</p>
       )}
     </div>
   );

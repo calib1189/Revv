@@ -56,7 +56,7 @@ import { listMaintenanceForVehicle } from "@/lib/db/maintenance";
 import { RecordVisit } from "@/features/studio/record-visit";
 import { getPartClickCountsForBuildParts } from "@/lib/db/part-clicks";
 import type { Metadata } from "next";
-import { getPointsBalance } from "@/lib/db/points";
+import { getPointsBalance, hasTikTokShareBonus } from "@/lib/db/points";
 import { nextFreeRateAt, rerateCost } from "@/lib/rating/rerate";
 import { vehicleKind } from "@/lib/vehicles/category";
 
@@ -276,6 +276,9 @@ export default async function VehiclePage({
       : null;
   const rerateCostNow = isOwner && !owner?.is_admin ? rerateCost({ rated: score != null, freeAt: freeRateAt }) : 0;
   const pointsBalance = rerateCostNow > 0 && user ? await getPointsBalance(supabase, user.id).catch(() => 0) : 0;
+  // Errors read as already paid, so a failed check never dangles a bonus.
+  const tiktokBonusClaimed =
+    isOwner && user && score != null ? await hasTikTokShareBonus(supabase, user.id, vehicle.id).catch(() => true) : true;
   // The owner's own rank decal, for an approved and rated car, while
   // decals can be printed (Stripe and Printful both set up).
   const decalTier =
@@ -401,6 +404,7 @@ export default async function VehiclePage({
                   : undefined
               }
               refUsername={owner?.username}
+              tiktokBonusClaimed={tiktokBonusClaimed}
               savedPending={activeBuild ? pendingRatingFromBuild(activeBuild) : null}
               hasPhotos={hasRatablePhoto}
               autoStart={

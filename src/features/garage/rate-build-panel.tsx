@@ -9,7 +9,7 @@ import {
   discardPendingRatingAction,
 } from "@/features/garage/rating-actions";
 import { AiDisclosure } from "@/features/garage/ai-disclosure";
-import { ShareScoreButton } from "@/features/garage/vehicle-share-button";
+import { ShareScoreButton, TikTokShareButton } from "@/features/garage/vehicle-share-button";
 import { RatingReveal } from "@/features/garage/rating-reveal";
 import { DecalSheet, type DecalOffer } from "@/features/decals/decal-sheet";
 import type { RankTier } from "@/lib/rating/rank";
@@ -40,6 +40,7 @@ export function RateBuildPanel({
   shareText,
   cardUrl,
   refUsername,
+  tiktokBonusClaimed = true,
   savedPending,
   hasPhotos,
   autoStart = false,
@@ -57,6 +58,8 @@ export function RateBuildPanel({
   cardUrl?: string;
   /** The owner's username: their shares count as invites. */
   refUsername?: string;
+  /** Whether this car's one-time TikTok share bonus is already paid. */
+  tiktokBonusClaimed?: boolean;
   currentScore: number | null;
   /** The community part of currentScore (battle wins, star ratings). */
   currentBonus?: number;
@@ -341,7 +344,10 @@ export function RateBuildPanel({
             </div>
           )}
 
-          <div className="mt-5">
+          <div className="mt-5 flex flex-col gap-2.5">
+            {cardUrl && (
+              <TikTokShareButton vehicleId={vehicleId} text={shareText} cardUrl={cardUrl} bonusClaimed={tiktokBonusClaimed} />
+            )}
             <ShareScoreButton vehicleId={vehicleId} text={shareText} cardUrl={cardUrl} refUsername={refUsername} />
           </div>
           <div className="mt-2.5 flex gap-2.5">
