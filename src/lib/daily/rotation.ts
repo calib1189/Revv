@@ -1,4 +1,4 @@
-import type { Weekday } from "@/lib/daily/day";
+import { CHALLENGE_POOL } from "@/lib/daily/challenge-pool";
 
 export const CHALLENGE_ICONS = ["engine", "wheel", "steering", "seat", "gauge", "wrench", "star", "flag"] as const;
 export type ChallengeIcon = (typeof CHALLENGE_ICONS)[number];
@@ -13,43 +13,38 @@ export interface ChallengeTemplate {
   icon: ChallengeIcon;
 }
 
-/** What runs on a date nobody scheduled anything for. An admin can
- * replace any day from /admin/daily without an app release; this only
- * guarantees there's always a challenge. */
-export const WEEKDAY_ROTATION: Record<Weekday, ChallengeTemplate> = {
-  mon: {
-    title: "Cleanest Engine Bay",
-    description: "Pop the hood. Show the cleanest, best-detailed engine bay you've got.",
-    icon: "engine",
-  },
-  tue: {
-    title: "Best Wheel Setup",
-    description: "Wheels, tires, fitment, stance. Get low and get the angle right.",
-    icon: "wheel",
-  },
-  wed: {
-    title: "Your First Car",
-    description: "Still have it, or have a photo of it? Show the one that started it all.",
-    icon: "steering",
-  },
-  thu: {
-    title: "Best Interior",
-    description: "Seats, wheel, gauges, trim. Show where you spend your time.",
-    icon: "seat",
-  },
-  fri: {
-    title: "Best Daily Driver",
-    description: "The car that does it all, every day. Show your daily.",
-    icon: "gauge",
-  },
-  sat: {
-    title: "Most Unique Modification",
-    description: "The one mod nobody else at the meet has. Get a clear shot of it.",
-    icon: "wrench",
-  },
-  sun: {
-    title: "Dream Build",
-    description: "Where your build is headed. Show your car and tell us the plan in the caption.",
-    icon: "star",
-  },
-};
+/** How many days back a title counts as "used lately": it won't be
+ * picked again until it's older than this. */
+export const RECENT_DAYS = 60;
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b);
+}
+
+/** The challenge for a date nobody scheduled anything for, picked from
+ * the whole pool (lib/daily/challenge-pool.ts). The same date always
+ * gives the same pick, consecutive days jump around the pool rather than
+ * running in order, and anything whose title is in `recentTitles` (the
+ * last RECENT_DAYS days of real challenges, admin ones included) is
+ * skipped, so a challenge doesn't come back for months. An admin can
+ * still replace any day from /admin/daily; this only guarantees there's
+ * always a fresh one. */
+export function pickChallenge(
+  dateKey: string,
+  recentTitles: Iterable<string> = [],
+  pool: ChallengeTemplate[] = CHALLENGE_POOL,
+): ChallengeTemplate {
+  const recent = new Set(recentTitles);
+  const dayNumber = Math.floor(Date.parse(`${dateKey}T00:00:00Z`) / 86_400_000);
+  const n = pool.length;
+  // A step that shares no factor with n visits every challenge once
+  // before any repeats, in a scrambled-looking order.
+  let step = 37;
+  while (gcd(step, n) !== 1) step += 1;
+  const base = (((dayNumber * step) % n) + n) % n;
+  for (let i = 0; i < n; i += 1) {
+    const candidate = pool[(base + i) % n];
+    if (!recent.has(candidate.title)) return candidate;
+  }
+  return pool[base];
+}

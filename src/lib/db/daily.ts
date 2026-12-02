@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { dayBounds, weekdayOf } from "@/lib/daily/day";
-import { WEEKDAY_ROTATION, type ChallengeIcon } from "@/lib/daily/rotation";
+import { addDays, dayBounds } from "@/lib/daily/day";
+import { pickChallenge, RECENT_DAYS, type ChallengeIcon } from "@/lib/daily/rotation";
 
 export type DailyChallenge = Database["public"]["Tables"]["daily_challenges"]["Row"];
 export type DailySubmission = Database["public"]["Tables"]["daily_submissions"]["Row"];
@@ -38,7 +38,13 @@ export async function ensureDailyChallenge(dateKey: string): Promise<DailyChalle
   const existing = await getDailyChallengeByDate(service, dateKey);
   if (existing) return existing;
 
-  const template = WEEKDAY_ROTATION[weekdayOf(dateKey)];
+  // Skip anything that ran in the last RECENT_DAYS days, whoever set it.
+  const { data: recent } = await service
+    .from("daily_challenges")
+    .select("title")
+    .gte("challenge_date", addDays(dateKey, -RECENT_DAYS))
+    .lt("challenge_date", dateKey);
+  const template = pickChallenge(dateKey, (recent ?? []).map((r) => r.title));
   const { startsAt, endsAt } = dayBounds(dateKey);
   const { error } = await service.from("daily_challenges").upsert(
     {
