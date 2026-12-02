@@ -1,6 +1,8 @@
 import Capacitor
 import Photos
 import StoreKit
+import TikTokOpenSDKCore
+import TikTokOpenShareSDK
 import UIKit
 import WebKit
 
@@ -149,10 +151,13 @@ public class PointsStorePlugin: CAPPlugin, CAPBridgedPlugin {
 
 /// "Post to TikTok" (src/lib/native/tiktok-share.ts): TikTok doesn't list
 /// itself in the iOS share sheet, so this saves the build's score card to
-/// Photos and opens TikTok, where it's the newest photo in the picker.
+/// Photos and hands it to TikTok through TikTok's Share Kit, which opens
+/// TikTok's editor with the card already in it. If Share Kit can't start
+/// (an old TikTok, the app not yet approved for this account), it falls
+/// back to just opening TikTok, where the card is the newest photo.
 /// Asks only for add-only Photos access: it never reads the library.
-/// Resolves { saved, opened } and never rejects for a refusal, so the web
-/// side can say exactly what happened.
+/// Resolves { saved, opened, direct } and never rejects for a refusal, so
+/// the web side can say exactly what happened.
 @objc(TikTokSharePlugin)
 public class TikTokSharePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "TikTokSharePlugin"
@@ -163,6 +168,16 @@ public class TikTokSharePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// TikTok's app schemes, global build first.
     private let schemes = ["snssdk1233://", "tiktok://", "snssdk1180://"]
+
+    /// Where TikTok sends people back after posting. A universal link
+    /// (applinks:sorza.net, limited to this path by the site's
+    /// apple-app-site-association), so it opens this app; if it ever opens
+    /// in Safari instead, that page bounces back to the app.
+    private static let redirectURI = "https://sorza.net/tiktok-return"
+
+    /// The SDK only holds its request weakly: kept here until TikTok
+    /// answers, or the next share replaces it.
+    private var pendingShare: TikTokShareRequest?
 
     @objc func saveAndOpen(_ call: CAPPluginCall) {
         guard let raw = call.getString("url"), let url = URL(string: raw), url.scheme == "https" else {
@@ -181,17 +196,48 @@ public class TikTokSharePlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["saved": false, "opened": false, "reason": "photos"])
                 return
             }
+            var localIdentifier: String?
             do {
                 try await PHPhotoLibrary.shared().performChanges {
-                    _ = PHAssetChangeRequest.creationRequestForAsset(from: image)
+                    let request = PHAssetChangeRequest.creationRequestForAsset(from: image)
+                    localIdentifier = request.placeholderForCreatedAsset?.localIdentifier
                 }
             } catch {
                 call.resolve(["saved": false, "opened": false, "reason": "save"])
                 return
             }
+            if let id = localIdentifier, await self.shareThroughTikTok(id) {
+                call.resolve(["saved": true, "opened": true, "direct": true])
+                return
+            }
             let opened = await self.openTikTok()
-            call.resolve(["saved": true, "opened": opened])
+            call.resolve(["saved": true, "opened": opened, "direct": false])
         }
+    }
+
+    /// Hands the saved card to TikTok's editor. False when TikTok isn't
+    /// installed (checked first: the SDK would otherwise show its own App
+    /// Store page) or the SDK couldn't start the share.
+    @MainActor private func shareThroughTikTok(_ localIdentifier: String) async -> Bool {
+        let installed = schemes.contains { scheme in
+            guard let url = URL(string: scheme) else { return false }
+            return UIApplication.shared.canOpenURL(url)
+        }
+        guard installed else { return false }
+        let request = TikTokShareRequest(
+            localIdentifiers: [localIdentifier],
+            mediaType: .image,
+            redirectURI: Self.redirectURI
+        )
+        pendingShare = request
+        let started = request.send { [weak self] _ in
+            // Posted, saved as a draft or cancelled: SORZA does the same
+            // either way (the points are for reaching TikTok), so the
+            // answer only releases the request.
+            self?.pendingShare = nil
+        }
+        if !started { pendingShare = nil }
+        return started
     }
 
     @MainActor private func openTikTok() async -> Bool {

@@ -3,12 +3,16 @@
 // "Post to TikTok" in the iPhone app. TikTok doesn't list itself in the
 // iOS share sheet, so the native half (TikTokSharePlugin in
 // ios/App/App/MainViewController.swift) saves the score card to Photos
-// and opens TikTok instead. Builds from before it existed, Android and
+// and hands it to TikTok's editor through Share Kit, or just opens TikTok
+// when Share Kit can't start. Builds from before it existed, Android and
 // the web don't have it: there, the button uses the share sheet.
 
 export interface TikTokOpenResult {
   saved: boolean;
   opened: boolean;
+  /** True when the card went straight into TikTok's editor (Share Kit,
+   * builds from 1.5); false or missing when TikTok was only opened. */
+  direct?: boolean;
   /** Why it stopped: "download", "photos" (access refused) or "save". */
   reason?: string;
 }

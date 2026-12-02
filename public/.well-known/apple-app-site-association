@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["3LLUAR86KW.com.sorza.app"],
+        "components": [{ "/": "/tiktok-return*", "comment": "TikTok Share Kit returns here; no other sorza.net link opens the app." }]
+      }
+    ]
+  }
+}

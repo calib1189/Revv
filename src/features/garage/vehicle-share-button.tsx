@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SITE_URL } from "@/lib/site-url";
 import { TIKTOK_SHARE_POINTS } from "@/lib/points/values";
 import { claimTikTokSharePointsAction } from "@/features/garage/tiktok-share-actions";
-import { hasNativeTikTokShare, saveCardAndOpenTikTok } from "@/lib/native/tiktok-share";
+import { hasNativeTikTokShare, saveCardAndOpenTikTok, type TikTokOpenResult } from "@/lib/native/tiktok-share";
 
 type ShareStatus = "idle" | "copied" | "failed";
 
@@ -204,10 +204,13 @@ export function TikTokShareButton({
     } catch {
       // No clipboard: the card still shares, just without the caption ready.
     }
+    // The card went straight into TikTok's editor (Share Kit), not just to Photos.
+    let direct = false;
     if (native) {
       const result = await saveCardAndOpenTikTok(new URL(cardUrl, window.location.origin).href).catch(
-        (): { saved: boolean; opened: boolean; reason?: string } => ({ saved: false, opened: false, reason: "save" }),
+        (): TikTokOpenResult => ({ saved: false, opened: false, reason: "save" }),
       );
+      direct = result.direct === true;
       if (!result.opened) {
         setNote({
           text:
@@ -231,7 +234,14 @@ export function TikTokShareButton({
       }
     }
     if (claimed) {
-      setNote({ text: native ? "Card saved to Photos, caption copied." : "Caption copied. Paste it into your TikTok post.", tone: "muted" });
+      setNote({
+        text: direct
+          ? "Card sent to TikTok, caption copied."
+          : native
+            ? "Card saved to Photos, caption copied."
+            : "Caption copied. Paste it into your TikTok post.",
+        tone: "muted",
+      });
       setBusy(false);
       return;
     }
@@ -246,7 +256,7 @@ export function TikTokShareButton({
       setNote({
         text:
           result.awarded > 0
-            ? `+${result.awarded} points. ${native ? "Your card is the newest photo in TikTok, caption copied." : "Caption copied, paste it into your post."}`
+            ? `+${result.awarded} points. ${direct ? "Your card is in TikTok, caption copied." : native ? "Your card is the newest photo in TikTok, caption copied." : "Caption copied, paste it into your post."}`
             : "Caption copied. Paste it into your TikTok post.",
         tone: result.awarded > 0 ? "accent" : "muted",
       });

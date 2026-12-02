@@ -47,6 +47,32 @@
 				<string>sorza</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>TikTok</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- TikTok's Share Kit calls back on a scheme named after the
+				     client key below. -->
+				<string>sbaw7g6yx3gy8g2sm4</string>
+			</array>
+		</dict>
+	</array>
+	<!-- TikTok Share Kit (TikTokSharePlugin in MainViewController.swift).
+	     This is the SANDBOX client key: until TikTok approves the app, only
+	     the sandbox's target accounts can share through it. Swap in the
+	     Production key (developers.tiktok.com, app SORZA) here and in the
+	     URL scheme above once it's approved. Client keys are public; the
+	     client secret never goes in the app. -->
+	<key>TikTokClientKey</key>
+	<string>sbaw7g6yx3gy8g2sm4</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tiktokopensdk</string>
+		<string>tiktoksharesdk</string>
+		<string>snssdk1180</string>
+		<string>snssdk1233</string>
+		<string>tiktok</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

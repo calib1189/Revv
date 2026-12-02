@@ -7,5 +7,12 @@
 	     an App Store / TestFlight archive is signed with "production". -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Universal link for TikTok's return after a Share Kit post. The
+	     site's apple-app-site-association limits it to /tiktok-return, so
+	     no other sorza.net link opens the app. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:sorza.net</string>
+	</array>
 </dict>
 </plist>

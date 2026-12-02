@@ -30,6 +30,16 @@ const nextConfig: NextConfig = {
     "/api/webhooks/stripe": ["./src/features/posters/fonts/*", "./src/features/posters/assets/*"],
     "/api/posters/preview": ["./src/features/posters/fonts/*", "./src/features/posters/assets/*"],
   },
+  // Apple reads this file (no extension) to see which sorza.net links
+  // open the iPhone app; it has to come back as JSON.
+  async headers() {
+    return [
+      {
+        source: "/.well-known/apple-app-site-association",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
+    ];
+  },
   images: {
     // Next 16 defaults to only allowing quality=75 and silently coerces
     // any other value down to it — the login logo needs 100 to actually

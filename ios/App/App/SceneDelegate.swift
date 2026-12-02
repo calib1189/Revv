@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import TikTokOpenSDKCore
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -24,11 +25,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
+    // TikTok's answer to a Share Kit post (TikTokSharePlugin) comes back
+    // as a link; the SDK takes the ones that are its own, and everything
+    // else goes to Capacitor as before.
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
+        let rest = URLContexts.filter { !TikTokURLHandler.handleOpenURL($0.url) }
+        guard !rest.isEmpty else { return }
+        SceneDelegateProxy.shared.scene(scene, openURLContexts: rest)
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        if TikTokURLHandler.handleOpenURL(userActivity.webpageURL) { return }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
 }
