@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { addFrame, cleanPerfSample, deviceLabel, emptyFrameStats, screenKind } from "./samples";
+
+describe("addFrame", () => {
+  it("counts smooth, janky and severe frames", () => {
+    const s = emptyFrameStats();
+    for (const ms of [16, 17, 30, 60, 16]) addFrame(s, ms);
+    expect(s).toEqual({ frames: 5, jank: 2, severe: 1, worst: 60, ms: 139 });
+  });
+
+  it("ignores gaps that aren't frames", () => {
+    const s = emptyFrameStats();
+    addFrame(s, 0);
+    addFrame(s, 5000);
+    addFrame(s, Number.NaN);
+    expect(s.frames).toBe(0);
+  });
+});
+
+describe("screenKind", () => {
+  it("keeps only the kind of screen", () => {
+    expect(screenKind("/garage/199adb81-57cd?from=x")).toBe("garage");
+    expect(screenKind("/u/calib_lawson")).toBe("u");
+    expect(screenKind("/")).toBe("home");
+    expect(screenKind("/%20weird")).toBe("other");
+  });
+});
+
+describe("cleanPerfSample", () => {
+  it("keeps known fields and drops the rest", () => {
+    const out = cleanPerfSample({
+      scroll: { feed: { frames: 100, jank: 7, severe: 2, worst: 80.4, ms: 1700 }, bogus: { frames: 1 } },
+      taps: [{ to: "garage", ms: 420.2 }, { to: 5, ms: 1 }],
+      stallMs: 300,
+      bootMs: 1800,
+      device: "iPhone; iOS 18.1<script>",
+      extra: "nope",
+    });
+    expect(out).toEqual({
+      scroll: { feed: { frames: 100, jank: 7, severe: 2, worst: 80, ms: 1700 } },
+      taps: [{ to: "garage", ms: 420 }],
+      stallMs: 300,
+      bootMs: 1800,
+      device: "iPhone; iOS 18.1script",
+    });
+  });
+
+  it("rejects out-of-range numbers and empty samples", () => {
+    expect(cleanPerfSample({ scroll: { feed: { frames: -1, jank: 0, severe: 0, worst: 0, ms: 0 } } })).toBeNull();
+    expect(cleanPerfSample({})).toBeNull();
+    expect(cleanPerfSample(null)).toBeNull();
+  });
+
+  it("never lets jank exceed frames", () => {
+    const out = cleanPerfSample({ scroll: { tabs: { frames: 3, jank: 9, severe: 9, worst: 70, ms: 90 } } });
+    expect(out?.scroll.tabs).toEqual({ frames: 3, jank: 3, severe: 3, worst: 70, ms: 90 });
+  });
+});
+
+describe("deviceLabel", () => {
+  it("keeps only the phone type and OS version", () => {
+    expect(deviceLabel("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15")).toBe("iPhone; iOS 18.1");
+    expect(deviceLabel("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36")).toBe("Android 14; Pixel 8");
+    expect(deviceLabel("Mozilla/5.0 (Windows NT 10.0)")).toBe("other");
+  });
+});

@@ -133,6 +133,8 @@ export function TabPagerShell({
     >
       <div
         ref={containerRef}
+        // Lets the smoothness probe (features/perf) tell a tab swipe apart.
+        data-tab-pager=""
         className={`no-scrollbar flex ${slotHeight} snap-x snap-mandatory overflow-x-auto`}
       >
         {tabs.map((tab, i) => {

@@ -6,6 +6,7 @@ import { LayoutFooter } from "@/components/shell/layout-footer";
 import { NativeAppBridge } from "@/components/shell/native-app-bridge";
 import { ScrollSmoothing } from "@/components/shell/scroll-smoothing";
 import { InstantOpen } from "@/components/shell/instant-open";
+import { PerfProbe } from "@/features/perf/perf-probe";
 import { TabPagerProvider } from "@/components/shell/tab-pager-context";
 import { StoryViewerProvider } from "@/features/stories/story-viewer-provider";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -100,6 +101,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <InstantOpen signedIn={Boolean(user)} />
         {!user && <CaptureInviteRef />}
         {user && <TimeZoneSync />}
+        {user && <PerfProbe />}
         {user && (
           <Suspense fallback={null}>
             <FirstRunGate user={user} />
