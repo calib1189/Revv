@@ -1,0 +1,303 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState, type ComponentType, type SVGProps } from "react";
+import { MediaImg } from "@/components/ui/media-img";
+import {
+  BoltIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  FlameIcon,
+  GiftIcon,
+  StarIcon,
+  TrophyIcon,
+  UsersIcon,
+  WrenchIcon,
+} from "@/components/ui/icons";
+import { RANK_LABELS, RANK_TEXT_COLORS } from "@/lib/rating/rank";
+import { greetingFor, type PulseIcon, type PulseRow } from "@/lib/garage/pulse";
+import type { PulseData } from "@/lib/garage/load-pulse";
+
+type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+
+/** One quiet, single-color icon per row: the color comes from the text,
+ * not from the row. */
+const ROW_ICONS: Record<PulseIcon, IconComponent> = {
+  trophy: TrophyIcon,
+  star: StarIcon,
+  users: UsersIcon,
+  calendar: CalendarIcon,
+  wrench: WrenchIcon,
+  gift: GiftIcon,
+  bolt: BoltIcon,
+};
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The score counting up to its value, once, when the sheet opens. With
+ * reduced motion it just shows the number. (The sheet only renders on the
+ * client, after it's opened, so reading the preference up front is safe.) */
+function useCountUp(target: number | null, ms = 1300, delay = 250): number | null {
+  const [value, setValue] = useState<number | null>(() =>
+    target === null ? null : prefersReducedMotion() ? target : 0,
+  );
+  useEffect(() => {
+    if (target === null || prefersReducedMotion()) return;
+    let frame = 0;
+    let start = 0;
+    const tick = (now: number) => {
+      if (!start) start = now + delay;
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      setValue(target * (1 - Math.pow(1 - t, 4)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, ms, delay]);
+  return value;
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return <h3 className="mb-3.5 mt-10 text-[1.375rem] font-bold leading-tight tracking-[-0.02em]">{children}</h3>;
+}
+
+const RING_R = 52;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** The score inside a ring that fills to how far you are through your
+ * tier: the one signature piece of the sheet. */
+function ScoreRing({ hero }: { hero: PulseData["hero"] }) {
+  const shown = useCountUp(hero.score);
+  const color = hero.tier ? RANK_TEXT_COLORS[hero.tier] : undefined;
+  const [armed, setArmed] = useState(prefersReducedMotion);
+  useEffect(() => {
+    if (armed) return;
+    const id = setTimeout(() => setArmed(true), 250);
+    return () => clearTimeout(id);
+  }, [armed]);
+  const progress = hero.withinTier ?? 0;
+  return (
+    <span className="relative block h-[132px] w-[132px] flex-shrink-0">
+      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
+        <circle cx="60" cy="60" r={RING_R} fill="none" strokeWidth="7" className="stroke-foreground/[0.09]" />
+        {hero.score !== null && (
+          <circle
+            cx="60"
+            cy="60"
+            r={RING_R}
+            fill="none"
+            strokeWidth="7"
+            strokeLinecap="round"
+            stroke={color}
+            strokeDasharray={RING_C}
+            strokeDashoffset={RING_C * (1 - (armed ? progress : 0))}
+            style={{ transition: "stroke-dashoffset 1400ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
+          />
+        )}
+      </svg>
+      <span className="absolute inset-0 flex flex-col items-center justify-center">
+        {shown !== null ? (
+          <>
+            <span className="numeral text-[1.875rem] font-bold leading-none tracking-[-0.04em]" style={{ color }}>
+              {shown.toFixed(2)}
+            </span>
+            <span className="mt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-muted">Score</span>
+          </>
+        ) : (
+          <span className="text-[0.9375rem] font-semibold text-muted">No score</span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** The photo runs edge to edge under the top of the sheet and fades into
+ * the page, with the greeting set over its lower edge. */
+function Cover({ hero, greeting, date }: { hero: PulseData["hero"]; greeting: string; date: string }) {
+  return (
+    <div className="relative aspect-[5/6] w-full overflow-hidden bg-foreground/[0.06]">
+      <div className="pulse-photo-in h-full w-full">
+        <MediaImg src={hero.heroUrl} sizes="(max-width: 512px) 100vw, 512px" className="h-full w-full object-cover" loading="eager" />
+      </div>
+      <span className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" />
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-background via-background/75 to-transparent" />
+      <div className="absolute inset-x-6 bottom-2">
+        <p className="text-[0.9375rem] font-medium text-white/70">{date}</p>
+        <h2 className="animate-section-rise mt-1 text-[2.375rem] font-bold leading-[1.05] tracking-[-0.04em] text-white" style={{ animationDelay: "140ms" }}>
+          {greeting}
+        </h2>
+      </div>
+    </div>
+  );
+}
+
+function Standing({ hero }: { hero: PulseData["hero"] }) {
+  const color = hero.tier ? RANK_TEXT_COLORS[hero.tier] : undefined;
+  const moved = hero.movement && hero.movement.kind !== "new" ? hero.movement : null;
+  return (
+    <Link
+      href={`/garage/${hero.vehicleId}`}
+      className="pressable animate-section-rise flex items-center gap-5"
+      style={{ animationDelay: "260ms" }}
+    >
+      <ScoreRing hero={hero} />
+      <span className="min-w-0 flex-1">
+        {hero.tier ? (
+          <span className="flex items-center gap-1.5">
+            <span className="relative block h-6 w-6 flex-shrink-0">
+              <Image src={`/ranks/${hero.tier}.webp`} alt="" fill sizes="24px" className="object-contain" />
+            </span>
+            <span className="text-[0.9375rem] font-bold tracking-[0.01em]" style={{ color }}>
+              {RANK_LABELS[hero.tier]}
+            </span>
+          </span>
+        ) : (
+          <span className="text-[0.9375rem] font-semibold text-muted">Not rated yet</span>
+        )}
+        <span className="mt-1.5 block truncate text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">{hero.name}</span>
+        <span className="mt-1 block text-[0.9375rem] text-muted">
+          {hero.score === null ? (
+            <span className="font-semibold text-accent">Get a score</span>
+          ) : hero.nextTier && hero.pointsToNext != null ? (
+            <>
+              <span className="numeral">{hero.pointsToNext.toFixed(2)}</span> to {RANK_LABELS[hero.nextTier]}
+            </>
+          ) : (
+            "The top tier"
+          )}
+          {moved && (
+            <>
+              {" "}
+              · {moved.kind === "up" ? "Up" : "Down"} {moved.places} today
+            </>
+          )}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+/** A group of rows on one soft surface, hairlines between them. */
+function RowGroup({ rows, onNavigate, delay = 0 }: { rows: PulseRow[]; onNavigate: () => void; delay?: number }) {
+  return (
+    <ul
+      className="animate-section-rise overflow-hidden rounded-[20px] bg-foreground/[0.05] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      {rows.map((row, i) => {
+        const Icon = ROW_ICONS[row.icon];
+        return (
+          <li key={row.key} className="relative">
+            {i > 0 && <span className="absolute left-[3.5rem] right-0 top-0 h-px bg-foreground/[0.08]" />}
+            <Link href={row.href} onClick={onNavigate} className="pressable flex items-center gap-3.5 py-3.5 pl-4 pr-3.5">
+              <Icon className="h-[22px] w-[22px] flex-shrink-0 text-muted" />
+              <span className="min-w-0 flex-1">
+                <span className={`block text-[1.0625rem] leading-snug ${row.isNew ? "font-semibold" : "font-medium"}`}>
+                  {row.title}
+                </span>
+                <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">{row.detail}</span>
+              </span>
+              {row.isNew && <span aria-label="New" className="h-[7px] w-[7px] flex-shrink-0 rounded-full bg-accent" />}
+              <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/70" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function QuietDay() {
+  return (
+    <p className="animate-section-rise text-[1.0625rem] leading-relaxed text-muted" style={{ animationDelay: "340ms" }}>
+      Nothing new since yesterday. Post your car to get people rating it.
+    </p>
+  );
+}
+
+function TodaySection({ today, onNavigate }: { today: PulseData["today"]; onNavigate: () => void }) {
+  const { streak, battle, daily } = today;
+  const kept = streak?.activeToday ?? false;
+  const keepHref = battle?.needsVote ? `/battle/${battle.id}` : "/daily";
+
+  const rows: PulseRow[] = [];
+  if (today.chestReady) {
+    rows.push({ key: "chest", icon: "gift", title: "Your garage is ready to open", detail: "A streak reward is waiting", href: "/daily", isNew: true });
+  }
+  if (daily) {
+    rows.push({
+      key: "daily",
+      icon: "star",
+      title: daily.title,
+      detail: daily.done ? "Sorza Daily · You're in" : "Sorza Daily · Enter your ride",
+      href: "/daily",
+      isNew: false,
+    });
+  }
+  if (battle) {
+    rows.push({ key: "battle", icon: "bolt", title: battle.title, detail: `Build Battle · ${battle.line}`, href: `/battle/${battle.id}`, isNew: battle.needsVote });
+  }
+  if (!streak && rows.length === 0) return null;
+
+  return (
+    <>
+      <SectionTitle>Today</SectionTitle>
+      <div className="flex flex-col gap-3">
+        {streak && (
+          <Link
+            href={keepHref}
+            onClick={onNavigate}
+            className="pressable animate-section-rise flex items-center gap-3.5 rounded-[20px] bg-foreground/[0.05] py-3.5 pl-4 pr-3.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]"
+            style={{ animationDelay: "420ms" }}
+          >
+            {kept ? (
+              <CheckIcon className="h-[22px] w-[22px] flex-shrink-0 text-accent" strokeWidth={2.6} />
+            ) : (
+              <FlameIcon className="h-[22px] w-[22px] flex-shrink-0 text-accent" />
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="numeral block text-[1.0625rem] font-semibold leading-snug">
+                {streak.current > 0 ? `${streak.current} day streak` : "Start a streak"}
+              </span>
+              <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">
+                {kept ? "Kept for today" : battle?.needsVote ? "Vote in the Build Battle to keep it" : "Play today to keep it"}
+              </span>
+            </span>
+            {!kept && (
+              <span className="flex-shrink-0 rounded-full bg-accent px-4 py-1.5 text-[0.9375rem] font-semibold text-accent-foreground">
+                {battle?.needsVote ? "Vote" : "Play"}
+              </span>
+            )}
+          </Link>
+        )}
+        {rows.length > 0 && <RowGroup rows={rows} onNavigate={onNavigate} delay={470} />}
+      </div>
+    </>
+  );
+}
+
+/** What's inside the Garage Pulse sheet: your top car's photo with a
+ * greeting over it, your score in its ring, what changed since
+ * yesterday, and what's open today. Every number comes from
+ * loadGaragePulse (real data); a quiet day says so. */
+export function PulseContent({ data, onClose }: { data: PulseData; onClose: () => void }) {
+  // Rendered only on the client, after the sheet opens, so the device's
+  // own clock is safe to read here.
+  const now = new Date();
+  const date = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(now);
+
+  return (
+    <div>
+      <Cover hero={data.hero} greeting={`${greetingFor(now.getHours())}, ${data.firstName}`} date={date} />
+      <div className="px-6 pb-12 pt-5">
+        <Standing hero={data.hero} />
+        <SectionTitle>Since yesterday</SectionTitle>
+        {data.rows.length > 0 ? <RowGroup rows={data.rows} onNavigate={onClose} delay={340} /> : <QuietDay />}
+        <TodaySection today={data.today} onNavigate={onClose} />
+      </div>
+    </div>
+  );
+}

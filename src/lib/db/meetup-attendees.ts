@@ -84,3 +84,14 @@ export async function isAttendingMeetup(
   if (error) throw error;
   return data != null;
 }
+
+/** The meets someone has said they're going to (ids), for the Garage
+ * Pulse. RLS decides what's visible; their own rows always are. */
+export async function listMeetupIdsGoingTo(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string[]> {
+  const { data, error } = await supabase.from("meetup_attendees").select("meetup_id").eq("user_id", userId);
+  if (error) throw error;
+  return data.map((row) => row.meetup_id);
+}

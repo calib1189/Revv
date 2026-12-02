@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { listVehiclesByOwner } from "@/lib/db/vehicles";
@@ -16,13 +17,11 @@ import { checkAndUnlockAchievements } from "@/lib/achievements/unlock";
 import { AchievementUnlockToast } from "@/features/achievements/achievement-unlock-toast";
 import { getWeeklyChallengeProgress } from "@/lib/challenges/progress";
 import { WeeklyChallengesCard } from "@/features/challenges/weekly-challenges-card";
-import { DailyTeaserCard } from "@/features/daily/daily-teaser-card";
-import { loadDailyTeaser } from "@/lib/daily/teaser";
-import { loadTodayBattle } from "@/lib/battles/load";
-import { BattleEntryCard } from "@/features/battles/battle-entry";
 import { ChallengeCompleteToast } from "@/features/challenges/challenge-complete-toast";
 import { getProfileByUserId } from "@/lib/db/profiles";
 import { getStoreItem } from "@/lib/store/catalog";
+import { loadGaragePulse } from "@/lib/garage/load-pulse";
+import { PulseLauncher } from "@/features/garage/pulse/pulse-launcher";
 
 /** Garage is one panel of the swipeable tab pager now (tab-pager-shell.tsx)
  * — every panel is always mounted together, so a hard redirect() here
@@ -132,14 +131,7 @@ export async function GaragePageContent({
     return null;
   });
 
-  const [garage, profile, progress, dailyTeaser, todayBattle] = await Promise.all([
-    garagePromise,
-    profilePromise,
-    progressPromise,
-    loadDailyTeaser(user.id),
-    // The way back to today's battle once it has left your feed.
-    loadTodayBattle(supabase, user.id).catch(() => null),
-  ]);
+  const [garage, profile, progress] = await Promise.all([garagePromise, profilePromise, progressPromise]);
   const { vehicles, heroMedia, activeBuildByVehicle, modCount, investedCents } = garage;
   const heroUrlById = new Map(
     heroMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]),
@@ -190,14 +182,21 @@ export async function GaragePageContent({
             Garage
           </h1>
         </div>
-        <Link
-          href="/garage/new"
-          aria-label="Add vehicle"
-          title="Add vehicle"
-          className="pressable mb-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground elev-2"
-        >
-          <PlusIcon className="h-5 w-5" />
-        </Link>
+        <div className="flex flex-shrink-0 items-center gap-2.5">
+          {vehicles.length > 0 && (
+            <Suspense fallback={<span aria-hidden className="mb-1 block h-10 w-[5.25rem] rounded-full bg-foreground/[0.06]" />}>
+              <GaragePulseSlot userId={user.id} />
+            </Suspense>
+          )}
+          <Link
+            href="/garage/new"
+            aria-label="Add vehicle"
+            title="Add vehicle"
+            className="pressable mb-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground elev-2"
+          >
+            <PlusIcon className="h-5 w-5" />
+          </Link>
+        </div>
       </header>
 
       {vehicles.length === 0 ? (
@@ -251,18 +250,6 @@ export async function GaragePageContent({
             />
           </section>
         </>
-      )}
-
-      {dailyTeaser && (
-        <div className="animate-section-rise mb-4" style={{ animationDelay: "160ms" }}>
-          <DailyTeaserCard teaser={dailyTeaser} />
-        </div>
-      )}
-
-      {todayBattle && !todayBattle.ended && (
-        <div className="animate-section-rise mb-4" style={{ animationDelay: "170ms" }}>
-          <BattleEntryCard view={todayBattle} />
-        </div>
       )}
 
       {challengeProgress.length > 0 && (
@@ -334,4 +321,16 @@ function GarageEmptyState() {
       </ul>
     </div>
   );
+}
+
+/** The Garage Pulse's button and sheet, loaded on their own so the Garage
+ * never waits on them (they stream in). Shows nothing if it can't load. */
+async function GaragePulseSlot({ userId }: { userId: string }) {
+  const supabase = await createClient();
+  const data = await loadGaragePulse(supabase, userId).catch((err) => {
+    console.error("Garage pulse failed:", err);
+    return null;
+  });
+  if (!data) return null;
+  return <PulseLauncher data={data} />;
 }

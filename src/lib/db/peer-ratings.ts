@@ -121,3 +121,21 @@ export async function countPeerRatingsGivenSince(
   if (error) throw error;
   return count ?? 0;
 }
+
+/** The ratings other people gave these cars since a time, for the Garage
+ * Pulse (lib/garage/pulse.ts). Never the owner's own: rating your own car
+ * isn't allowed (0074), so every row here is a third party's. */
+export async function listPeerRatingsSince(
+  supabase: SupabaseClient<Database>,
+  vehicleIds: string[],
+  since: string,
+): Promise<{ vehicleId: string; stars: number }[]> {
+  if (vehicleIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("peer_ratings")
+    .select("vehicle_id, stars")
+    .in("vehicle_id", vehicleIds)
+    .gte("created_at", since);
+  if (error) throw error;
+  return data.map((row) => ({ vehicleId: row.vehicle_id, stars: row.stars }));
+}

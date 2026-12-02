@@ -253,3 +253,22 @@ export async function listCrewIdsForUser(
   if (error) throw error;
   return data.map((row) => row.crew_id);
 }
+
+/** Approved members who joined a crew since a time, not counting one
+ * person (the viewer), for the Garage Pulse. */
+export async function countNewCrewMembersSince(
+  supabase: SupabaseClient<Database>,
+  crewId: string,
+  exceptUserId: string,
+  since: string,
+): Promise<number> {
+  const { count, error } = await supabase
+    .from("crew_members")
+    .select("*", { count: "exact", head: true })
+    .eq("crew_id", crewId)
+    .eq("status", "approved")
+    .neq("user_id", exceptUserId)
+    .gte("created_at", since);
+  if (error) throw error;
+  return count ?? 0;
+}

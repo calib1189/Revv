@@ -868,7 +868,22 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 .step-kept-in {
   animation: step-kept-in 480ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 900ms both;
 }
+/* The Garage Pulse's cover photo settling into place as the sheet opens. */
+@keyframes pulse-photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pulse-photo-in {
+  animation: pulse-photo-in 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
+  .pulse-photo-in,
   .flame-flicker,
   .streak-day-pop,
   .step-row-in,

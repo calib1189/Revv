@@ -2363,3 +2363,32 @@ export function DraftsIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** Garage Pulse (features/garage/pulse): a trophy, a calendar and the
+ * heartbeat line on its button. */
+export function TrophyIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+      <path d="M8 6H5.5a1 1 0 0 0-1 1c0 2.2 1.4 3.7 3.5 4M16 6h2.5a1 1 0 0 1 1 1c0 2.2-1.4 3.7-3.5 4" />
+      <path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5l.5-3.5Z" />
+    </svg>
+  );
+}
+
+export function CalendarIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+export function PulseIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 12h4l2.2-6 3.6 12 2.4-6H21" />
+    </svg>
+  );
+}
