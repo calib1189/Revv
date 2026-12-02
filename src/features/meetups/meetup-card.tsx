@@ -1,11 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
-import { PinIcon, CompassIcon, TimerIcon, GemIcon, UsersIcon } from "@/components/ui/icons";
+import { PinIcon, TimerIcon, GemIcon, UsersIcon } from "@/components/ui/icons";
 import { formatDateTime } from "@/lib/format/date";
 import { formatDistance } from "@/lib/geo/distance";
 import { MEETUP_TIERS, type Meetup, type MeetupTier } from "@/lib/db/meetups";
 import { RANK_TEXT_COLORS } from "@/lib/rating/rank";
 import { repeatLabel } from "@/lib/meetups/recurrence";
+import { meetStockPhoto } from "@/lib/stock-photos";
 
 // Same silver/gold/diamond palette as components/ui/tier-picker.tsx —
 // reused for color only, no functional link to the rank system.
@@ -56,11 +57,20 @@ export function MeetupCard({
             className="object-cover"
           />
         ) : (
-          // No photo yet — every meetup still gets the same visual
-          // anchor instead of a blank gap where the image would be.
-          <div className="flex h-full items-center justify-center">
-            <CompassIcon className="h-8 w-8 text-white/30" />
-          </div>
+          // No photo yet: a labeled stock shot instead of a blank gap.
+          <>
+            <Image
+              src={meetStockPhoto(meetup.id)}
+              alt=""
+              fill
+              priority={priority}
+              sizes="(min-width: 640px) 600px, 100vw"
+              className="object-cover opacity-80"
+            />
+            <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[0.625rem] font-medium text-white/85 backdrop-blur-sm">
+              Stock photo
+            </span>
+          </>
         )}
 
         {/* Calendar-style date tile, the way an invite shows its day. */}

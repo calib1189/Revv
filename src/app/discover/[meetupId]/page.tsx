@@ -20,6 +20,8 @@ import type { CSSProperties } from "react";
 import { PinIcon, EyeIcon, LinkIcon, ExternalLinkIcon, RepeatIcon } from "@/components/ui/icons";
 import { withCurrentDate } from "@/lib/db/meetups";
 import { repeatLabel } from "@/lib/meetups/recurrence";
+import Image from "next/image";
+import { meetStockPhoto } from "@/lib/stock-photos";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { MeetupDetailDeleteButton } from "@/features/meetups/meetup-detail-delete-button";
 import { Callout } from "@/components/ui/callout";
@@ -144,9 +146,16 @@ export default async function MeetupDetailPage({
       )}
 
       <div className="flex flex-col gap-6">
-        {photos.length > 0 && (
+        {photos.length > 0 ? (
           <div className="overflow-hidden rounded-[28px] elev-2">
             <PhotoCarousel photos={photos} />
+          </div>
+        ) : (
+          <div className="relative aspect-[16/10] overflow-hidden rounded-[28px] bg-neutral-900 elev-2">
+            <Image src={meetStockPhoto(meetup.id)} alt="" fill priority sizes="(min-width: 768px) 672px, 100vw" className="object-cover opacity-80" />
+            <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[0.625rem] font-medium text-white/85 backdrop-blur-sm">
+              Stock photo
+            </span>
           </div>
         )}
 

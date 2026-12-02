@@ -11,7 +11,7 @@ import type { Shop, ShopCategoryId } from "@/lib/providers/places-provider";
 export const SEARCH_BOX_DEGREES = 0.25;
 /** Wider, for finding your own shop by name. */
 export const QUERY_BOX_DEGREES = 0.4;
-export const MAX_RESULTS = 20;
+export const MAX_RESULTS = 30;
 
 type OsmType = "node" | "way" | "relation";
 const TYPE_LETTER: Record<OsmType, string> = { node: "n", way: "w", relation: "r" };
@@ -69,7 +69,7 @@ export function nominatimSearchUrl(base: string, q: string, lat: number, lng: nu
     q,
     format: "jsonv2",
     addressdetails: "1",
-    limit: "25",
+    limit: "40",
     bounded: "1",
     viewbox: [minLon, maxLat, maxLon, minLat].join(","),
   });
@@ -88,7 +88,7 @@ export function photonSearchUrl(base: string, search: PhotonSearch, lat: number,
     bbox: bboxAround(lat, lng, degrees),
     lat: lat.toFixed(5),
     lon: lng.toFixed(5),
-    limit: "25",
+    limit: "50",
     lang: "en",
   });
   for (const tag of search.tags ?? []) params.append("osm_tag", tag);

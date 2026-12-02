@@ -39,6 +39,7 @@ import { ShopAnalyticsSection } from "@/features/shops/shop-analytics-section";
 import { ShopClaimCard, type ShopClaimState } from "@/features/shops/shop-claim-card";
 import { ShopHours } from "@/features/shops/shop-hours";
 import { OsmCredit } from "@/features/shops/osm-credit";
+import { shopStockPhoto } from "@/lib/stock-photos";
 import { ShopReviews, type ReviewViewer } from "@/features/shops/shop-reviews";
 import { PhotoCarousel } from "@/features/feed/photo-carousel";
 import { Avatar } from "@/features/feed/avatar";
@@ -249,9 +250,16 @@ export default async function ShopDetailPage({
         </div>
       )}
 
-      {coverUrl && (
+      {coverUrl ? (
         <div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-[24px] bg-foreground/[0.06] elev-2">
           <Image src={coverUrl} alt="" fill priority sizes="(min-width: 768px) 672px, 100vw" className="object-cover" />
+        </div>
+      ) : (
+        <div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-[24px] bg-neutral-900 elev-2">
+          <Image src={shopStockPhoto(categoryId)} alt="" fill priority sizes="(min-width: 768px) 672px, 100vw" className="object-cover opacity-80" />
+          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[0.625rem] font-medium text-white/85 backdrop-blur-sm">
+              Stock photo
+            </span>
         </div>
       )}
 

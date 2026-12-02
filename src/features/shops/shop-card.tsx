@@ -12,6 +12,7 @@ import {
   recordShopPromotionClickAction,
 } from "@/features/shops/actions";
 import type { ShopCategoryId } from "@/lib/providers/places-provider";
+import { shopStockPhoto } from "@/lib/stock-photos";
 import type { ShopResult } from "@/features/shops/actions";
 
 // Same silver/gold/diamond palette as components/ui/tier-picker.tsx —
@@ -90,7 +91,10 @@ export function ShopCard({
               // eslint-disable-next-line @next/next/no-img-element -- 36px avatar, next/image overhead isn't worth it here
               <img src={shop.pictureUrl} alt="" className="h-full w-full object-cover" />
             ) : (
-              <CategoryIcon className="h-4 w-4" />
+              // A stock shot for the category, not the shop itself; the
+              // shop's page labels it as such.
+              // eslint-disable-next-line @next/next/no-img-element -- 36px avatar, same as above
+              <img src={shopStockPhoto(category)} alt="" className="h-full w-full object-cover" />
             )}
           </span>
           <div className="min-w-0">

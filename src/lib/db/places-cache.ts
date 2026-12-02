@@ -21,7 +21,7 @@ function bucketCoordinate(value: number): number {
 /** Which provider a cached answer came from: switching providers (Google
  * to OpenStreetMap) must not serve the old one's results, or ids, from
  * the 24h cache. */
-const PROVIDER_PREFIX = "osm:";
+const PROVIDER_PREFIX = "osm2:";
 
 export function buildPlacesCacheKey(kind: "category" | "query", value: string, lat: number, lng: number): string {
   const normalized = value.trim().toLowerCase();
