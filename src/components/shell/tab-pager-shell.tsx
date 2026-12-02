@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useTabPagerContext } from "@/components/shell/tab-pager-context";
 import { Footer } from "@/components/shell/footer";
 
@@ -39,15 +40,13 @@ export function TabPagerShell({
   const containerRef = useRef<HTMLDivElement>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [ready, setReady] = useState(false);
-  // The panel on screen, and whether a tab tap is gliding across several.
-  // Panels more than one swipe away aren't drawn at all (content-visibility:
-  // hidden keeps their state, scroll position and data; it just skips
-  // their layout, paint and animations), so the leaderboard's animated
-  // frames don't cost the feed anything. A swipe only ever reveals the
-  // next panel, which stays drawn; a tap that jumps further draws them all
-  // until it lands.
+  // The panel on screen. Panels more than one swipe away aren't drawn at
+  // all (content-visibility: hidden keeps their state, scroll position and
+  // data; it just skips their layout, paint and animations), so the
+  // leaderboard's animated frames don't cost the feed anything. A swipe
+  // only ever reveals the next panel, which stays drawn; a tab tap draws
+  // its target before jumping to it (scrollToIndex).
   const [settledIndex, setSettledIndex] = useState(initialIndex);
-  const [jumping, setJumping] = useState(false);
 
   // Until this runs, every panel is shifted left by CSS (see the
   // transform below) so the server-rendered HTML already shows the right
@@ -75,11 +74,17 @@ export function TabPagerShell({
     const container = containerRef.current;
     if (!container) return;
 
+    // A tab tap lands on the tab at once, like Instagram's tabs: a glide
+    // took ~0.5 s on an iPhone (measured, features/perf) and had to draw
+    // every panel it passed. The target panel is drawn first (flushSync),
+    // so the jump never shows a blank, still-hidden panel. Swiping is
+    // untouched: it follows the finger.
     function scrollToIndex(index: number) {
       const el = containerRef.current;
       if (!el) return;
-      if (Math.abs(index - currentIndex()) > 1) setJumping(true);
-      el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
+      flushSync(() => setSettledIndex(index));
+      el.scrollTo({ left: index * el.clientWidth, behavior: "auto" });
+      registerPager(index, scrollToIndex);
     }
 
     function currentIndex() {
@@ -100,7 +105,6 @@ export function TabPagerShell({
         const index = currentIndex();
         registerPager(index, scrollToIndex);
         setSettledIndex(index);
-        setJumping(false);
         const href = hrefs[index];
         if (href && href !== window.location.pathname) {
           // history.replaceState, not router.push/replace — this must
@@ -139,7 +143,7 @@ export function TabPagerShell({
       >
         {tabs.map((tab, i) => {
           const isFeed = tab.href === "/feed";
-          const far = ready && !jumping && Math.abs(i - settledIndex) > 1;
+          const far = ready && Math.abs(i - settledIndex) > 1;
           return (
             <div
               key={tab.href}

@@ -6,7 +6,9 @@ import {
   deviceLabel,
   emptyFrameStats,
   screenKind,
+  SEVERE_MS,
   type FrameStats,
+  type Hitch,
   type PerfSample,
   type ScrollKind,
   type TapSample,
@@ -51,6 +53,12 @@ function startProbe(): () => void {
   let scroll: Partial<Record<ScrollKind, FrameStats>> = {};
   let taps: TapSample[] = [];
   let stallMs = 0;
+  let stallEarlyMs = 0;
+  let hitches: Hitch[] = [];
+  const hitch = (h: Hitch) => {
+    if (hitches.length < 20) hitches.push(h);
+  };
+  const since = () => Math.round(performance.now() / 100) / 10;
   // Load to this point is roughly how long the page took to become
   // usable; reported once, with the first sample.
   let bootMs: number | undefined = Math.round(performance.now());
@@ -63,10 +71,14 @@ function startProbe(): () => void {
   function frameLoop() {
     looping = true;
     let last = -1;
+    let frame = 0;
     const tick = (now: number) => {
       if (last >= 0) {
         const stats = (scroll[kind] ??= emptyFrameStats());
-        addFrame(stats, now - last);
+        const interval = now - last;
+        addFrame(stats, interval, frame);
+        if (interval > SEVERE_MS && interval <= 1000) hitch({ kind, ms: Math.round(interval), at: since(), frame });
+        frame += 1;
       }
       last = now;
       if (performance.now() - lastScroll < SCROLL_IDLE_MS) requestAnimationFrame(tick);
@@ -118,14 +130,26 @@ function startProbe(): () => void {
   const stallTimer = window.setInterval(() => {
     const now = performance.now();
     const late = now - expected;
-    if (late > STALL_TICK_MS && late < 5000 && document.visibilityState === "visible") stallMs += late;
+    if (late > STALL_TICK_MS && late < 5000 && document.visibilityState === "visible") {
+      stallMs += late;
+      if (now < 15_000) stallEarlyMs += late;
+      if (!looping && late > 200) hitch({ kind: "stall", ms: Math.round(late), at: since() });
+    }
     expected = now + STALL_TICK_MS;
   }, STALL_TICK_MS);
 
   function send() {
     const hasData = Object.keys(scroll).length > 0 || taps.length > 0 || stallMs > 0 || bootMs !== undefined;
     if (!hasData) return;
-    const sample: PerfSample = { scroll, taps, stallMs: Math.round(stallMs), device, ...(bootMs !== undefined ? { bootMs } : {}) };
+    const sample: PerfSample = {
+      scroll,
+      taps,
+      stallMs: Math.round(stallMs),
+      ...(stallEarlyMs ? { stallEarlyMs: Math.round(stallEarlyMs) } : {}),
+      ...(hitches.length ? { hitches } : {}),
+      device,
+      ...(bootMs !== undefined ? { bootMs } : {}),
+    };
     try {
       const body = JSON.stringify(sample);
       if (!navigator.sendBeacon?.("/api/events/perf", new Blob([body], { type: "application/json" }))) {
@@ -137,6 +161,8 @@ function startProbe(): () => void {
     scroll = {};
     taps = [];
     stallMs = 0;
+    stallEarlyMs = 0;
+    hitches = [];
     bootMs = undefined;
   }
   const sendTimer = window.setInterval(send, SEND_EVERY_MS);

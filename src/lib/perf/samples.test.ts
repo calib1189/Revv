@@ -4,8 +4,8 @@ import { addFrame, cleanPerfSample, deviceLabel, emptyFrameStats, screenKind } f
 describe("addFrame", () => {
   it("counts smooth, janky and severe frames", () => {
     const s = emptyFrameStats();
-    for (const ms of [16, 17, 30, 60, 16]) addFrame(s, ms);
-    expect(s).toEqual({ frames: 5, jank: 2, severe: 1, worst: 60, ms: 139 });
+    [16, 17, 30, 60, 16].forEach((ms, i) => addFrame(s, ms, i));
+    expect(s).toEqual({ frames: 5, jank: 2, severe: 1, worst: 60, ms: 139, sessions: 1, startJank: 1 });
   });
 
   it("ignores gaps that aren't frames", () => {
@@ -29,17 +29,21 @@ describe("screenKind", () => {
 describe("cleanPerfSample", () => {
   it("keeps known fields and drops the rest", () => {
     const out = cleanPerfSample({
-      scroll: { feed: { frames: 100, jank: 7, severe: 2, worst: 80.4, ms: 1700 }, bogus: { frames: 1 } },
+      scroll: { feed: { frames: 100, jank: 7, severe: 2, worst: 80.4, ms: 1700, sessions: 4, startJank: 3 }, bogus: { frames: 1 } },
       taps: [{ to: "garage", ms: 420.2 }, { to: 5, ms: 1 }],
       stallMs: 300,
+      stallEarlyMs: 250,
+      hitches: [{ kind: "feed", ms: 806, at: 3.2, frame: 0 }, { kind: "nope", ms: 1, at: 1 }, { kind: "stall", ms: 400, at: 2 }],
       bootMs: 1800,
       device: "iPhone; iOS 18.1<script>",
       extra: "nope",
     });
     expect(out).toEqual({
-      scroll: { feed: { frames: 100, jank: 7, severe: 2, worst: 80, ms: 1700 } },
+      scroll: { feed: { frames: 100, jank: 7, severe: 2, worst: 80, ms: 1700, sessions: 4, startJank: 3 } },
       taps: [{ to: "garage", ms: 420 }],
       stallMs: 300,
+      stallEarlyMs: 250,
+      hitches: [{ kind: "feed", ms: 806, at: 3, frame: 0 }, { kind: "stall", ms: 400, at: 2 }],
       bootMs: 1800,
       device: "iPhone; iOS 18.1script",
     });
@@ -53,7 +57,7 @@ describe("cleanPerfSample", () => {
 
   it("never lets jank exceed frames", () => {
     const out = cleanPerfSample({ scroll: { tabs: { frames: 3, jank: 9, severe: 9, worst: 70, ms: 90 } } });
-    expect(out?.scroll.tabs).toEqual({ frames: 3, jank: 3, severe: 3, worst: 70, ms: 90 });
+    expect(out?.scroll.tabs).toEqual({ frames: 3, jank: 3, severe: 3, worst: 70, ms: 90, sessions: 0, startJank: 0 });
   });
 });
 
