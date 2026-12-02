@@ -17,7 +17,7 @@ export const runtime = "nodejs";
  * One push per owner (their car with the biggest bonus). Logged under a
  * fixed key so running it again never sends anyone a second one. */
 const LAUNCH_LOG_DAY = "2000-01-01";
-const LAUNCH_LOG_SLOT = 140;
+const LAUNCH_LOG_SLOT = 0; // the log only takes slots 0-9; the fixed day keeps it unique
 
 export async function POST() {
   const user = await getCurrentUser();
