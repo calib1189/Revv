@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import type { TutorialShowcase } from "@/lib/tutorial/showcase";
 import { RANK_LABELS, RANK_TEXT_COLORS, RANK_TIERS, rankForScore } from "@/lib/rating/rank";
 import { RANK_ICON_SRC } from "@/features/garage/rank-material-icons";
@@ -9,10 +9,15 @@ import { isOptimizableMediaUrl } from "@/components/ui/media-img";
 import { SHOP_CATEGORIES } from "@/lib/shops/categories";
 import { formatDateTime } from "@/lib/format/date";
 import {
+  BoltIcon,
   CameraIcon,
   CheckIcon,
   CommentIcon,
   ExhaustIcon,
+  GarageIcon,
+  GemIcon,
+  PulseIcon,
+  StarIcon,
   PersonIcon,
   PinIcon,
   PlayIcon,
@@ -375,7 +380,7 @@ export function LeaderboardDemo({ podium, loading }: { podium: TutorialShowcase[
   );
 }
 
-// ---------- 5: discover & meets ----------
+// ---------- 6: discover & meets ----------
 
 type DiscoverTab = "meets" | "shops" | "search";
 
@@ -464,9 +469,49 @@ export function DiscoverDemo({ meets, loading }: { meets: TutorialShowcase["meet
   );
 }
 
-// ---------- 6: connect ----------
+type FeatureRow = { Icon: ComponentType<SVGProps<SVGSVGElement>>; title: string; body: string };
 
-const CONNECT_ROWS = [
+/** A short list of what a part of the app does, each with its icon,
+ * arriving one after another. */
+function FeatureRows({ rows }: { rows: FeatureRow[] }) {
+  return (
+    <ul className="flex flex-col">
+      {rows.map(({ Icon, title, body }, i) => (
+        <li
+          key={title}
+          className="animate-tour-in flex items-start gap-3.5 py-2.5"
+          style={{ "--delay": `${150 + i * 90}ms` } as React.CSSProperties}
+        >
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-accent/12 text-accent">
+            <Icon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 pt-0.5">
+            <span className="block text-[0.9375rem] font-semibold">{title}</span>
+            <span className="mt-0.5 block text-[0.8125rem] leading-snug text-white/55">{body}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---------- 5: every day ----------
+
+const DAILY_ROWS: FeatureRow[] = [
+  { Icon: PulseIcon, title: "Your Pulse", body: "Your score, your rank and who rated your car since yesterday. It opens by itself each day." },
+  { Icon: GarageIcon, title: "A garage to open", body: "Open SORZA every day to keep your streak and open a garage: points, and now and then a cosmetic." },
+  { Icon: StarIcon, title: "Sorza Daily", body: "A new challenge every day. Enter your ride or vote on the entries." },
+  { Icon: BoltIcon, title: "Build Battles", body: "Two builds head to head. Pick the better one, and wins add to your score." },
+  { Icon: GemIcon, title: "Points and the Store", body: "Spend your points on cosmetics for your profile or an instant re-rate." },
+];
+
+export function DailyDemo() {
+  return <FeatureRows rows={DAILY_ROWS} />;
+}
+
+// ---------- 7: connect ----------
+
+const CONNECT_ROWS: FeatureRow[] = [
   { Icon: HeartIcon, title: "Friends", body: "Everyone you follow and everyone following you, in one place." },
   { Icon: UsersIcon, title: "Crews", body: "Clubs, scenes and local groups, with their own feed and events." },
   { Icon: CommentIcon, title: "Messages", body: "Talk builds, parts and meets one on one." },
@@ -496,23 +541,7 @@ export function ConnectDemo({ viewer, loading }: { viewer: TutorialShowcase["vie
           </Panel>
         )
       )}
-      <ul className="flex flex-col">
-        {CONNECT_ROWS.map(({ Icon, title, body }, i) => (
-          <li
-            key={title}
-            className="animate-tour-in flex items-start gap-3.5 py-2.5"
-            style={{ "--delay": `${150 + i * 90}ms` } as React.CSSProperties}
-          >
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-accent/12 text-accent">
-              <Icon className="h-5 w-5" />
-            </span>
-            <span className="min-w-0 pt-0.5">
-              <span className="block text-[0.9375rem] font-semibold">{title}</span>
-              <span className="mt-0.5 block text-[0.8125rem] leading-snug text-white/55">{body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <FeatureRows rows={CONNECT_ROWS} />
     </div>
   );
 }

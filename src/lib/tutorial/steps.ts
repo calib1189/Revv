@@ -1,5 +1,5 @@
 /** The walkthrough, in order. The index is what's stored as `step`. */
-export const TUTORIAL_STEPS = ["welcome", "feed", "garage", "ratings", "leaderboard", "discover", "connect"] as const;
+export const TUTORIAL_STEPS = ["welcome", "feed", "garage", "ratings", "leaderboard", "daily", "discover", "connect"] as const;
 export type TutorialStepId = (typeof TUTORIAL_STEPS)[number];
 export const TUTORIAL_LAST_STEP = TUTORIAL_STEPS.length - 1;
 

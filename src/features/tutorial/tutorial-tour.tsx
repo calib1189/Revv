@@ -9,6 +9,7 @@ import { BackIcon } from "@/components/ui/icons";
 import { TutorialFeedDemo } from "@/features/tutorial/tutorial-feed-demo";
 import {
   ConnectDemo,
+  DailyDemo,
   DiscoverDemo,
   GarageDemo,
   LeaderboardDemo,
@@ -31,12 +32,17 @@ const COPY: Record<Exclude<TutorialStepId, "welcome">, { eyebrow: string; title:
   ratings: {
     eyebrow: "AI ratings",
     title: "Find out what your build scores",
-    body: "Add photos and the AI scores your whole build from 0 to 100, from paint and stance to every mod you've logged.",
+    body: "Add photos and the AI scores your whole build from 0 to 100, from paint and stance to every mod you've logged. Ratings from other drivers and battle wins add to it, and you can share your score card anywhere.",
   },
   leaderboard: {
     eyebrow: "Leaderboards",
     title: "See where you rank",
     body: "Approved, rated builds are ranked by score. Compete with everyone, with friends, or inside your crew.",
+  },
+  daily: {
+    eyebrow: "Every day",
+    title: "Something new every time you open it",
+    body: "Each day brings a garage to open, a challenge to enter and a battle to vote on. Show up daily to keep your streak.",
   },
   discover: {
     eyebrow: "Discover",
@@ -233,6 +239,7 @@ export function TutorialTour({
                 />
               )}
               {id === "leaderboard" && <LeaderboardDemo podium={showcase?.podium ?? []} loading={loading} />}
+              {id === "daily" && <DailyDemo />}
               {id === "discover" && <DiscoverDemo meets={showcase?.meets ?? []} loading={loading} />}
               {id === "connect" && <ConnectDemo viewer={showcase?.viewer ?? null} loading={loading} />}
             </div>

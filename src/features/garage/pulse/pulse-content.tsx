@@ -17,7 +17,7 @@ import {
   UsersIcon,
   WrenchIcon,
 } from "@/components/ui/icons";
-import { RANK_LABELS, RANK_TEXT_COLORS } from "@/lib/rating/rank";
+import { RANK_LABELS, RANK_TEXT_COLORS, rankForScore, tierProgress } from "@/lib/rating/rank";
 import { greetingFor, type PulseIcon, type PulseRow } from "@/lib/garage/pulse";
 import type { PulseData } from "@/lib/garage/load-pulse";
 import type { CheckIn } from "@/features/garage/pulse/check-in-actions";
@@ -70,18 +70,72 @@ function SectionTitle({ children }: { children: string }) {
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
 
+const lastScoreKey = (userId: string) => `sorza-pulse-score:${userId}`;
+
+/** The score this phone last showed in the Pulse, when it was for the
+ * same car and differs from now: the ring then moves from that to the new
+ * one. Kept in the browser, as a per-device convenience. Read once, when
+ * the sheet opens (it only renders on the client), then replaced. */
+function usePreviousScore(userId: string, vehicleId: string, score: number | null): number | null {
+  const [previous] = useState<number | null>(() => {
+    if (score === null) return null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(lastScoreKey(userId)) ?? "null") as { v?: string; s?: number } | null;
+      if (saved?.v !== vehicleId || typeof saved.s !== "number") return null;
+      return Math.abs(saved.s - score) >= 0.005 ? saved.s : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (score === null) return;
+    try {
+      localStorage.setItem(lastScoreKey(userId), JSON.stringify({ v: vehicleId, s: score }));
+    } catch {
+      // No storage: the ring just counts up, as on a first open.
+    }
+  }, [userId, vehicleId, score]);
+  return previous;
+}
+
+/** From the old score to the new one, eased, after the sheet has risen.
+ * With reduced motion it's the new score straight away. */
+function useScoreChange(from: number | null, to: number | null, ms = 1700, delay = 650): number | null {
+  const [value, setValue] = useState<number | null>(() => (from === null || to === null || prefersReducedMotion() ? to : from));
+  useEffect(() => {
+    if (from === null || to === null || prefersReducedMotion()) return;
+    let frame = 0;
+    let start = 0;
+    const tick = (now: number) => {
+      if (!start) start = now + delay;
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      setValue(from + (to - from) * eased);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [from, to, ms, delay]);
+  return value;
+}
+
 /** The score inside a ring that fills to how far you are through your
- * tier: the one signature piece of the sheet. */
-function ScoreRing({ hero }: { hero: PulseData["hero"] }) {
-  const shown = useCountUp(hero.score);
-  const color = hero.tier ? RANK_TEXT_COLORS[hero.tier] : undefined;
+ * tier: the one signature piece of the sheet. On a first look it counts
+ * up; when the score changed since you last looked, `changing` is the
+ * score on its way from the old number to the new, and the ring and its
+ * colour follow it (through a tier change, if there is one). */
+function ScoreRing({ hero, changing }: { hero: PulseData["hero"]; changing: number | null }) {
+  const counted = useCountUp(changing === null ? hero.score : null);
+  const shown = changing ?? counted;
+  const tier = changing !== null ? rankForScore(changing) : hero.tier;
+  const color = tier ? RANK_TEXT_COLORS[tier] : undefined;
   const [armed, setArmed] = useState(prefersReducedMotion);
   useEffect(() => {
     if (armed) return;
     const id = setTimeout(() => setArmed(true), 250);
     return () => clearTimeout(id);
   }, [armed]);
-  const progress = hero.withinTier ?? 0;
+  const progress = changing !== null ? tierProgress(changing).withinTier : armed ? (hero.withinTier ?? 0) : 0;
   return (
     <span className="relative block h-[132px] w-[132px] flex-shrink-0">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
@@ -96,8 +150,8 @@ function ScoreRing({ hero }: { hero: PulseData["hero"] }) {
             strokeLinecap="round"
             stroke={color}
             strokeDasharray={RING_C}
-            strokeDashoffset={RING_C * (1 - (armed ? progress : 0))}
-            style={{ transition: "stroke-dashoffset 1400ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
+            strokeDashoffset={RING_C * (1 - progress)}
+            style={changing !== null ? undefined : { transition: "stroke-dashoffset 1400ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
           />
         )}
       </svg>
@@ -137,24 +191,33 @@ function Cover({ hero, greeting, date }: { hero: PulseData["hero"]; greeting: st
   );
 }
 
-function Standing({ hero }: { hero: PulseData["hero"] }) {
-  const color = hero.tier ? RANK_TEXT_COLORS[hero.tier] : undefined;
+function Standing({ hero, userId }: { hero: PulseData["hero"]; userId: string }) {
+  const previous = usePreviousScore(userId, hero.vehicleId, hero.score);
+  const changing = useScoreChange(previous, previous === null ? null : hero.score);
+  // While the score moves, the badge, tier name and distance to the next
+  // tier move with it; after, they're the real ones from the page.
+  const live = changing !== null ? tierProgress(changing) : null;
+  const tier = live ? live.tier : hero.tier;
+  const nextTier = live ? live.next : hero.nextTier;
+  const pointsToNext = live ? live.pointsToNext : hero.pointsToNext;
+  const color = tier ? RANK_TEXT_COLORS[tier] : undefined;
   const moved = hero.movement && hero.movement.kind !== "new" ? hero.movement : null;
+  const delta = previous !== null && hero.score !== null ? Math.round((hero.score - previous) * 100) / 100 : null;
   return (
     <Link
       href={`/garage/${hero.vehicleId}`}
       className="pressable animate-section-rise flex items-center gap-5"
       style={{ animationDelay: "260ms" }}
     >
-      <ScoreRing hero={hero} />
+      <ScoreRing hero={hero} changing={changing} />
       <span className="min-w-0 flex-1">
-        {hero.tier ? (
+        {tier ? (
           <span className="flex items-center gap-1.5">
-            <span className="relative block h-6 w-6 flex-shrink-0">
-              <Image src={`/ranks/${hero.tier}.webp`} alt="" fill sizes="24px" className="object-contain" />
+            <span key={tier} className="animate-fade-in relative block h-6 w-6 flex-shrink-0">
+              <Image src={`/ranks/${tier}.webp`} alt="" fill sizes="24px" className="object-contain" />
             </span>
             <span className="text-[0.9375rem] font-bold tracking-[0.01em]" style={{ color }}>
-              {RANK_LABELS[hero.tier]}
+              {RANK_LABELS[tier]}
             </span>
           </span>
         ) : (
@@ -164,9 +227,9 @@ function Standing({ hero }: { hero: PulseData["hero"] }) {
         <span className="mt-1 block text-[0.9375rem] text-muted">
           {hero.score === null ? (
             <span className="font-semibold text-accent">Get a score</span>
-          ) : hero.nextTier && hero.pointsToNext != null ? (
+          ) : nextTier && pointsToNext != null ? (
             <>
-              <span className="numeral">{hero.pointsToNext.toFixed(2)}</span> to {RANK_LABELS[hero.nextTier]}
+              <span className="numeral">{pointsToNext.toFixed(2)}</span> to {RANK_LABELS[nextTier]}
             </>
           ) : (
             "The top tier"
@@ -178,6 +241,12 @@ function Standing({ hero }: { hero: PulseData["hero"] }) {
             </>
           )}
         </span>
+        {delta !== null && delta !== 0 && (
+          <span className={`numeral mt-1 block text-[0.875rem] font-semibold ${delta > 0 ? "text-success" : "text-muted"}`}>
+            {delta > 0 ? "+" : "−"}
+            {Math.abs(delta).toFixed(2)} since you last looked
+          </span>
+        )}
       </span>
     </Link>
   );
@@ -335,7 +404,7 @@ export function PulseContent({
     <div>
       <Cover hero={data.hero} greeting={`${greetingFor(now.getHours())}, ${data.firstName}`} date={date} />
       <div className="px-6 pb-12 pt-5">
-        <Standing hero={data.hero} />
+        <Standing hero={data.hero} userId={data.userId} />
         <GarageSection checkIn={checkIn} onOpened={onChestOpened} />
         <SectionTitle>Since yesterday</SectionTitle>
         {data.rows.length > 0 ? <RowGroup rows={data.rows} onNavigate={onClose} delay={340} /> : <QuietDay />}
