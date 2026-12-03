@@ -74,9 +74,12 @@ export function PulseLauncher({ data }: { data: PulseData }) {
     if (seen === today && !forced) return;
     // Give the tab a beat to settle, and never stack on another dialog (a
     // welcome pop-up, an announcement): wait for it to close, then open.
+    // Only a dialog that's showing counts: every Feed post keeps its
+    // comment sheet in the page while closed, marked aria-hidden, and
+    // counting those kept the Pulse waiting forever.
     let timer = 0;
     const tryOpen = () => {
-      if (document.querySelector('[role="dialog"]')) {
+      if (document.querySelector('[role="dialog"]:not([aria-hidden="true"])')) {
         timer = window.setTimeout(tryOpen, 1200);
         return;
       }
