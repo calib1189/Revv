@@ -680,6 +680,85 @@ const STREAK_ITEMS: StoreItem[] = [
     value: "frame-afterburner-ring",
     streakOnly: true,
   },
+
+  // ---- Second chest set (Dec 2026): car culture after dark ----
+  {
+    id: "name_tail_light",
+    category: "name_color",
+    name: "Tail Light",
+    price: 0,
+    // LED tail lights at night: red, flaring to a hot pink-white.
+    value: "linear-gradient(90deg, #ef4444, #f87171, #ffe4e6, #f87171, #ef4444)",
+    effectClassName: "text-shimmer-anim",
+    streakOnly: true,
+  },
+  {
+    id: "name_dash_glow",
+    category: "name_color",
+    name: "Dash Glow",
+    price: 0,
+    // Old-school amber gauges in the dark.
+    value: "linear-gradient(180deg, #fff1c7, #fbbf24 45%, #f97316)",
+    streakOnly: true,
+  },
+  {
+    id: "bg_night_run",
+    category: "profile_background",
+    name: "Night Run",
+    price: 0,
+    // Streetlights streaking past on an empty highway after midnight.
+    value:
+      "linear-gradient(100deg, transparent 30%, rgba(251,191,36,0.20) 31%, transparent 33%, transparent 55%, rgba(251,191,36,0.14) 56%, transparent 58%), radial-gradient(80% 55% at 75% 15%, rgba(56,189,248,0.22), transparent 70%), linear-gradient(180deg, #070b18, #0d1324)",
+    streakOnly: true,
+  },
+  { id: "frame_ember", category: "showcase_frame", name: "Ember Ring", price: 0, value: "frame-ember-ring", streakOnly: true },
+  {
+    id: "name_burnt_titanium",
+    category: "name_color",
+    name: "Burnt Titanium",
+    price: 0,
+    // A heat-tinted titanium exhaust tip: gold into violet into blue.
+    value: "linear-gradient(90deg, #fcd34d, #c084fc, #818cf8, #60a5fa, #c084fc, #fcd34d)",
+    effectClassName: "text-shimmer-anim",
+    streakOnly: true,
+  },
+  {
+    id: "bg_first_light",
+    category: "profile_background",
+    name: "First Light",
+    price: 0,
+    // Dawn over the road, for showing up every morning.
+    value:
+      "radial-gradient(70% 45% at 50% 0%, rgba(253,186,116,0.45), transparent 70%), radial-gradient(100% 70% at 50% 10%, rgba(244,114,182,0.25), transparent 75%), linear-gradient(180deg, #1e1b3a, #0b0b16)",
+    streakOnly: true,
+  },
+  {
+    id: "frame_burnt_titanium",
+    category: "showcase_frame",
+    name: "Burnt Titanium Ring",
+    price: 0,
+    value: "frame-burnt-titanium-ring",
+    streakOnly: true,
+  },
+  {
+    id: "bg_supernova",
+    category: "profile_background",
+    name: "Supernova",
+    price: 0,
+    // Goes with the Supernova name: a white-hot burst through magenta,
+    // violet and cyan.
+    value:
+      "radial-gradient(35% 30% at 50% 20%, rgba(255,241,249,0.55), transparent 70%), radial-gradient(60% 50% at 35% 25%, rgba(244,114,182,0.40), transparent 72%), radial-gradient(60% 50% at 68% 28%, rgba(103,232,249,0.32), transparent 72%), radial-gradient(120% 90% at 50% 30%, rgba(139,92,246,0.35), transparent 78%), linear-gradient(180deg, #0a0614, #120a24)",
+    streakOnly: true,
+  },
+  {
+    id: "frame_supernova",
+    category: "showcase_frame",
+    name: "Supernova Ring",
+    price: 0,
+    value: "frame-supernova-ring",
+    streakOnly: true,
+  },
 ];
 
 export const STORE_ITEMS: StoreItem[] = [

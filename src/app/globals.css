@@ -1871,11 +1871,17 @@ a.place-flash.pressable {
   .frame-nitrous-ring,
   .frame-chameleon-ring,
   .frame-streak-ring,
-  .frame-afterburner-ring {
+  .frame-afterburner-ring,
+  .frame-ember-ring,
+  .frame-burnt-titanium-ring,
+  .frame-supernova-ring {
     position: relative;
   }
   .frame-streak-ring::before,
   .frame-afterburner-ring::before,
+  .frame-ember-ring::before,
+  .frame-burnt-titanium-ring::before,
+  .frame-supernova-ring::before,
   .frame-bronze-ring::before,
   .frame-gold-ring::before,
   .frame-titanium-ring::before,
@@ -1910,6 +1916,24 @@ a.place-flash.pressable {
     background: conic-gradient(from var(--rank-angle, 0deg), #0b1f4d, #2563eb, #7cc4ff, #f0f9ff, #7cc4ff, #2563eb, #0b1f4d, #4f46e5, #0b1f4d);
     animation: rank-angle-spin 3.2s linear infinite;
     filter: drop-shadow(0 0 6px rgb(96 165 250 / 0.6));
+  }
+  /* Second chest set. Ember: glowing orange coals drifting round.
+     Burnt Titanium: a heat-tinted exhaust tip, gold to violet to blue.
+     Supernova: white-hot through magenta, violet and cyan, fast. */
+  .frame-ember-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #431407, #ea580c, #fdba74, #9a3412, #f97316, #fff7ed, #c2410c, #431407);
+    animation: rank-angle-spin 9s linear infinite;
+    filter: drop-shadow(0 0 5px rgb(249 115 22 / 0.55));
+  }
+  .frame-burnt-titanium-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #a16207, #fcd34d, #c084fc, #6366f1, #60a5fa, #c084fc, #fcd34d, #a16207);
+    animation: rank-angle-spin 7s linear infinite;
+    filter: drop-shadow(0 0 5px rgb(192 132 252 / 0.5));
+  }
+  .frame-supernova-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #67e8f9, #a78bfa, #f472b6, #fff1f9, #f472b6, #a78bfa, #67e8f9, #fff1f9, #67e8f9);
+    animation: rank-angle-spin 2.6s linear infinite;
+    filter: drop-shadow(0 0 7px rgb(244 114 182 / 0.6));
   }
 
   .frame-bronze-ring::before {
@@ -2096,6 +2120,9 @@ a.place-flash.pressable {
     .frame-neon-ring,
     .frame-streak-ring::before,
     .frame-afterburner-ring::before,
+    .frame-ember-ring::before,
+    .frame-burnt-titanium-ring::before,
+    .frame-supernova-ring::before,
     .frame-bronze-ring::before,
     .frame-gold-ring::before,
     .frame-titanium-ring::before,

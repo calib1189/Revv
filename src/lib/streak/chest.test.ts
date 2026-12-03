@@ -38,7 +38,9 @@ describe("drawChest", () => {
   });
 
   it("uses `pick` to choose which cosmetic, so not everyone gets the same one", () => {
-    const picks = new Set([0, 0.4, 0.8].map((p) => drawChest(0.97, p, { firstChest: false, owned: none }).itemId));
+    const n = CHEST_ITEMS.rare.length;
+    const spread = Array.from({ length: n }, (_, i) => (i + 0.5) / n);
+    const picks = new Set(spread.map((p) => drawChest(0.97, p, { firstChest: false, owned: none }).itemId));
     expect(picks.size).toBe(CHEST_ITEMS.rare.length);
   });
 

@@ -16,9 +16,9 @@ export type ChestTier = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
 /** The streak-only cosmetics, by the chest tier they turn up in. */
 export const CHEST_ITEMS: Record<"rare" | "epic" | "legendary", readonly string[]> = {
-  rare: ["name_afterburner", "bg_burnout", "frame_streak"],
-  epic: ["bg_blue_flame", "frame_afterburner"],
-  legendary: ["name_supernova"],
+  rare: ["name_afterburner", "bg_burnout", "frame_streak", "name_tail_light", "name_dash_glow", "bg_night_run", "frame_ember"],
+  epic: ["bg_blue_flame", "frame_afterburner", "name_burnt_titanium", "bg_first_light", "frame_burnt_titanium"],
+  legendary: ["name_supernova", "bg_supernova", "frame_supernova"],
 };
 
 type Entry =
