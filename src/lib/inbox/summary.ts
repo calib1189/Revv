@@ -36,3 +36,14 @@ export function conversationStatus(
   if (last.sender_id === viewerId) return { text: last.read_at ? "Seen" : "Sent", unread: false, mine: true };
   return { text: last.gif_id ? "Sent a GIF" : last.body, unread: !last.read_at, mine: false };
 }
+
+/** Conversations in inbox order: the one with the latest message on top,
+ * whoever sent it, so a reply or a text you just sent brings that chat
+ * to the top. A conversation with no messages yet goes by when it was
+ * started. */
+export function byLatestActivity<T extends { conversation: { created_at: string }; last?: { created_at: string } | undefined }>(
+  rows: T[],
+): T[] {
+  const at = (row: T) => Date.parse(row.last?.created_at ?? row.conversation.created_at);
+  return [...rows].sort((a, b) => at(b) - at(a));
+}

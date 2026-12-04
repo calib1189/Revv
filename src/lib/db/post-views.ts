@@ -29,23 +29,29 @@ export async function recordPostView(
   if (error) throw error;
 }
 
-/** Which of these posts the viewer had viewed before `before`, for
- * putting unwatched posts first in their feed. */
-export async function getPostIdsViewedBy(
+/** post_id -> when the viewer last viewed it (ms), for the posts they
+ * had viewed before `before`. Puts unwatched posts first in their feed
+ * and rotates the watched ones, longest ago first. */
+export async function getLastViewedAt(
   supabase: SupabaseClient<Database>,
   viewerId: string,
   postIds: string[],
   before: string,
-): Promise<Set<string>> {
-  if (postIds.length === 0) return new Set();
+): Promise<Map<string, number>> {
+  const last = new Map<string, number>();
+  if (postIds.length === 0) return last;
   const { data, error } = await supabase
     .from("post_views")
-    .select("post_id")
+    .select("post_id, created_at")
     .eq("viewer_id", viewerId)
     .in("post_id", postIds)
     .lt("created_at", before);
   if (error) throw error;
-  return new Set(data.map((row) => row.post_id));
+  for (const row of data) {
+    const at = Date.parse(row.created_at);
+    if (at > (last.get(row.post_id) ?? 0)) last.set(row.post_id, at);
+  }
+  return last;
 }
 
 export async function getViewCount(

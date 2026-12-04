@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conversationStatus, summarizeNotifications } from "./summary";
+import { byLatestActivity, conversationStatus, summarizeNotifications } from "./summary";
 
 const n = (kind: string, read: boolean, actor: string | null = "a", at = "2026-11-17T10:00:00Z") => ({
   kind,
@@ -48,5 +48,22 @@ describe("conversationStatus", () => {
   });
   it("handles a conversation with no messages", () => {
     expect(conversationStatus(undefined, me)).toEqual({ text: "Say hi", unread: false, mine: false });
+  });
+});
+
+describe("byLatestActivity", () => {
+  const row = (id: string, created: string, last?: string) => ({
+    id,
+    conversation: { created_at: created },
+    last: last ? { created_at: last } : undefined,
+  });
+
+  it("puts the chat with the newest message on top, not the newest chat", () => {
+    const sorted = byLatestActivity([
+      row("new-chat-old-message", "2026-12-04T10:00:00Z", "2026-12-04T10:00:00Z"),
+      row("old-chat-just-replied", "2026-11-01T00:00:00Z", "2026-12-04T12:00:00Z"),
+      row("empty", "2026-12-04T11:00:00Z"),
+    ]);
+    expect(sorted.map((r) => r.id)).toEqual(["old-chat-just-replied", "empty", "new-chat-old-message"]);
   });
 });

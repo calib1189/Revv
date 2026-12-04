@@ -9,7 +9,7 @@ import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { listNotifications } from "@/lib/db/notifications";
 import { loadStoryTray, type TrayPerson } from "@/lib/stories/load";
 import { NOTIFICATION_VERBS } from "@/lib/notifications/verbs";
-import { conversationStatus, summarizeNotifications } from "@/lib/inbox/summary";
+import { byLatestActivity, conversationStatus, summarizeNotifications } from "@/lib/inbox/summary";
 import { StoryTray } from "@/features/stories/story-tray";
 import { BellIcon, BoltIcon, SearchIcon } from "@/components/ui/icons";
 import { Chip, ConversationRow, PinnedRow } from "@/features/inbox/inbox-rows";
@@ -52,10 +52,13 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
   const avatarUrl = new Map(avatarMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]));
   const avatarOf = (mediaId: string | null | undefined) => (mediaId ? (avatarUrl.get(mediaId) ?? null) : null);
 
-  const rows = conversations.map((c, i) => {
-    const last = lastByConversation.get(c.id);
-    return { conversation: c, person: personById.get(otherIds[i]), last, status: conversationStatus(last, user.id) };
-  });
+  // Newest message on top, whoever sent it.
+  const rows = byLatestActivity(
+    conversations.map((c, i) => {
+      const last = lastByConversation.get(c.id);
+      return { conversation: c, person: personById.get(otherIds[i]), last, status: conversationStatus(last, user.id) };
+    }),
+  );
   const unreadCount = rows.filter((r) => r.status.unread).length;
   const shown = filter === "unread" ? rows.filter((r) => r.status.unread) : rows;
 

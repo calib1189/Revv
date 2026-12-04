@@ -4,7 +4,7 @@ import type { Post } from "@/lib/db/posts";
 import { getLikeCountsForPosts } from "@/lib/db/likes";
 import { getCommentCountsForPosts } from "@/lib/db/comments";
 import { getSaveCountsForPosts } from "@/lib/db/saves";
-import { getPostIdsViewedBy, getViewCountsForPosts } from "@/lib/db/post-views";
+import { getLastViewedAt, getViewCountsForPosts } from "@/lib/db/post-views";
 import { getShareCountsForPosts } from "@/lib/db/post-shares";
 import { getCompletionCountsForPosts } from "@/lib/db/post-view-completions";
 import { getViewerAffinity, EMPTY_AFFINITY } from "@/lib/ranking/viewer-affinity";
@@ -28,6 +28,8 @@ export interface RankedFeedCursor {
   postId: string;
   /** Whether that post was in the already-seen group. */
   seen: boolean;
+  /** When the viewer last watched that post (ms), 0 if never. */
+  lastSeenAt: number;
   /** When this scroll session's first page loaded: "seen" means viewed
    * before then, so posts watched while scrolling don't move to the
    * seen group mid-session and come round a second time. */
@@ -62,7 +64,7 @@ function decodeCursor(raw: string): RankedFeedCursor | null {
         typeof parsed.asOf === "string" && !Number.isNaN(Date.parse(parsed.asOf))
           ? new Date(parsed.asOf).toISOString()
           : new Date().toISOString();
-      return { score: parsed.score, postId: parsed.postId, seen: parsed.seen === true, asOf };
+      return { score: parsed.score, postId: parsed.postId, seen: parsed.seen === true, lastSeenAt: typeof parsed.lastSeenAt === "number" ? parsed.lastSeenAt : 0, asOf };
     }
     return null;
   } catch {
@@ -130,7 +132,7 @@ export async function listRankedFeedPosts(
     viewCounts,
     shareCounts,
     completionCounts,
-    seenIds,
+    lastSeen,
     affinity,
     followingIds,
     vehicleRows,
@@ -141,7 +143,7 @@ export async function listRankedFeedPosts(
     getViewCountsForPosts(supabase, postIds),
     getShareCountsForPosts(supabase, postIds),
     getCompletionCountsForPosts(supabase, postIds),
-    viewerId ? getPostIdsViewedBy(supabase, viewerId, postIds, asOf) : Promise.resolve(new Set<string>()),
+    viewerId ? getLastViewedAt(supabase, viewerId, postIds, asOf) : Promise.resolve(new Map<string, number>()),
     viewerId ? getViewerAffinity(supabase, viewerId) : Promise.resolve(EMPTY_AFFINITY),
     viewerId ? listFollowingIds(supabase, viewerId) : Promise.resolve([] as string[]),
     candidateVehicleIds.length > 0
@@ -176,11 +178,12 @@ export async function listRankedFeedPosts(
       },
       postAffinity,
     );
-    return { post, id: post.id, score, seen: seenIds.has(post.id) };
+    const lastSeenAt = lastSeen.get(post.id) ?? 0;
+    return { post, id: post.id, score, seen: lastSeenAt > 0, lastSeenAt };
   });
 
-  // Posts the viewer hasn't watched first, then the ones they have, each
-  // by descending score, tie-broken by id so the cursor logic below has
+  // Posts the viewer hasn't watched first by descending score, then the
+  // ones they have, watched longest ago first; tie-broken by id so the cursor logic below has
   // a strict total order to work with (seen-order.ts).
   scored.sort(compareForViewer);
 
@@ -190,7 +193,7 @@ export async function listRankedFeedPosts(
   return {
     items: page.map((item) => ({
       post: item.post,
-      cursor: encodeCursor({ score: item.score, postId: item.post.id, seen: item.seen, asOf }),
+      cursor: encodeCursor({ score: item.score, postId: item.post.id, seen: item.seen, lastSeenAt: item.lastSeenAt, asOf }),
     })),
     hasMore: remaining.length > limit,
   };
