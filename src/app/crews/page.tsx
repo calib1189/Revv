@@ -6,7 +6,7 @@ import { CrewDiscoverGrid } from "@/features/crews/crew-discover-grid";
 import { listCrewIdsForUser } from "@/lib/db/crew-members";
 import { getCrewStats } from "@/lib/db/crew-stats";
 import { CrewsPageTabs } from "@/features/crews/crews-page-tabs";
-import { FlagIcon, PlusIcon } from "@/components/ui/icons";
+import { CrewIcon, PlusIcon } from "@/components/ui/icons";
 import { SectionTitle } from "@/components/ui/grouped-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export default async function CrewsPage() {
         yourCardData.length > 0 ? (
           <EmptyState
             card
-            icon={<FlagIcon />}
+            icon={<CrewIcon />}
             title="No crews to join yet"
             body="Public crews other people start will show up here."
             action={
@@ -72,7 +72,7 @@ export default async function CrewsPage() {
         ) : (
           <EmptyState
             card
-            icon={<FlagIcon />}
+            icon={<CrewIcon />}
             title="No crews yet"
             body="Start one around your car, your area, or your scene."
             action={

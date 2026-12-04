@@ -264,6 +264,19 @@ export function BlockIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Crews: a club crest, the badge a car club wears. */
+export function CrewIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} {...props}>
+      <path
+        d="M12 2.75 4.75 5.5v5.75c0 4.6 3.05 8.35 7.25 10 4.2-1.65 7.25-5.4 7.25-10V5.5L12 2.75Z"
+        strokeLinejoin="round"
+      />
+      <path d="m8.5 10.25 3.5 2.5 3.5-2.5M8.5 14l3.5 2.5 3.5-2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function FlagIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CREW_CATEGORY_LABELS } from "@/lib/crews/category";
 import { RANK_MATERIAL_ICONS } from "@/features/garage/rank-material-icons";
 import { rankForScore, RANK_LABELS, RANK_TEXT_COLORS } from "@/lib/rating/rank";
-import { FlagIcon, LockIcon } from "@/components/ui/icons";
+import { CrewIcon, LockIcon } from "@/components/ui/icons";
 import type { CrewStats } from "@/lib/db/crew-stats";
 import { bannerStyle, crewLook, CrewLogo, CrewName } from "@/features/crews/crew-look";
 
@@ -38,7 +38,7 @@ export function CrewCard({ data }: { data: CrewStats }) {
         />
       ) : look.banner ? null : (
         <div className="flex h-full w-full items-center justify-center">
-          <FlagIcon className="h-9 w-9 text-white/25" />
+          <CrewIcon className="h-9 w-9 text-white/25" />
         </div>
       )}
 

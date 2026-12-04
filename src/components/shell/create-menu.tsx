@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { PlusIcon, WheelIcon, CameraIcon, TimerIcon, FlagIcon, CloseIcon, StoryIcon } from "@/components/ui/icons";
+import { PlusIcon, WheelIcon, CameraIcon, TimerIcon, CrewIcon, CloseIcon, StoryIcon } from "@/components/ui/icons";
 
 const ITEMS = [
   { href: "/garage/new", label: "Add Vehicle", subtitle: "Bring a car into your garage", icon: WheelIcon },
   { href: "/feed/new", label: "Post", subtitle: "Share a photo or video", icon: CameraIcon },
   { href: "/stories/new", label: "Story", subtitle: "Share something for 24 hours", icon: StoryIcon },
   { href: "/discover", label: "Create Meet", subtitle: "Plan a car meet", icon: TimerIcon },
-  { href: "/crews/new", label: "Create Crew", subtitle: "Start a community", icon: FlagIcon },
+  { href: "/crews/new", label: "Create Crew", subtitle: "Start a community", icon: CrewIcon },
 ] as const;
 
 /** The "+" button's SORZA-specific creation hub — every real thing this
@@ -30,14 +30,17 @@ export function CreateMenu() {
         aria-label="Create"
         onClick={() => setIsOpen(true)}
         // Sits in the same 4.5rem column every other tab uses so the
-        // row stays evenly spaced, with the button itself inset. The
-        // old treatment stacked a coloured 1px ring on top of a heavy
-        // coloured drop shadow, which read as the glowing border the
-        // house style rules out; this keeps a single shadow doing
-        // honest elevation work and one inset highlight for the edge.
-        className="my-auto flex h-10 w-10 items-center justify-center rounded-[0.875rem] bg-accent text-accent-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255_/_0.25),0_8px_20px_-8px_rgb(0_0_0_/_0.6)] transition-transform duration-150 ease-[var(--ease-ios)] active:scale-90"
+        // row stays evenly spaced. A wide white key with the accent
+        // showing just past its left and right edges: two accent plates
+        // behind it, nudged out a few pixels each way, so the colour
+        // reads as a clean outline rather than filling the button.
+        className="relative my-auto h-8 w-[2.875rem] transition-transform duration-150 ease-[var(--ease-ios)] active:scale-90"
       >
-        <PlusIcon className="h-[1.375rem] w-[1.375rem]" strokeWidth={2.5} />
+        <span aria-hidden className="absolute inset-0 -translate-x-[3px] rounded-[0.625rem] bg-accent" />
+        <span aria-hidden className="absolute inset-0 translate-x-[3px] rounded-[0.625rem] bg-accent" />
+        <span className="relative flex h-full w-full items-center justify-center rounded-[0.625rem] bg-[#1c1c1f] text-black">
+          <PlusIcon className="h-[1.25rem] w-[1.25rem]" strokeWidth={2.75} />
+        </span>
       </button>
       </div>
 

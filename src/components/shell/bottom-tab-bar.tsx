@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UsersIcon, CommentIcon, PersonIcon, FlagIcon } from "@/components/ui/icons";
+import { UsersIcon, CommentIcon, PersonIcon, CrewIcon } from "@/components/ui/icons";
 import { CreateMenu } from "@/components/shell/create-menu";
 import { useTabPagerContext } from "@/components/shell/tab-pager-context";
 import { TAB_HREFS } from "@/components/shell/tab-order";
@@ -102,7 +102,7 @@ export function BottomTabBar({
         </TabItem>
 
         <TabItem href="/crews" label="Crews" active={isActive(pathname, "/crews")} immersive={immersive}>
-          <FlagIcon className="h-5 w-5" />
+          <CrewIcon className="h-5 w-5" />
         </TabItem>
 
         <CreateMenu />
