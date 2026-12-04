@@ -110,38 +110,60 @@ function useCountUp(target: number, running: boolean, ms = 900) {
   return value;
 }
 
-/** A Coins prize: the SORZA Coin hanging in the light. It spins
- * as the door rises and comes to rest facing you as the door tops out;
- * then it gives a small pop and the amount rises in under it, counting
- * up. Kept spare on purpose: the coin, the number, the room's light. */
+/** The coin's rim: thin discs stacked between the two faces, so it has
+ * real thickness when it turns edge-on instead of going flat like a card.
+ * Shaded like a lit cylinder: dark at the faces, bright across the middle. */
+const COIN_THICKNESS = 6;
+const COIN_EDGE = Array.from({ length: 13 }, (_, i) => {
+  const t = i / 12;
+  const light = Math.round(70 + 135 * Math.sin(Math.PI * t));
+  return { z: (t - 0.5) * COIN_THICKNESS, color: `rgb(${light}, ${light}, ${light + 4})` };
+});
+
+/** A Coins prize: the SORZA Coin hanging in the light. It turns three
+ * times as the door rises, gliding to rest facing you as the door tops
+ * out with the smallest overshoot; then a glint crosses the face, the
+ * amount rises in under it counting up, and the coin sways gently so its
+ * rim catches the light. The coin, the number, the room's light. */
 function PointsHero({ points, color, revealed }: { points: number; color: string; revealed: boolean }) {
   const shown = useCountUp(points, revealed);
+  const half = COIN_THICKNESS / 2;
   return (
     // Raised so the coin hangs just under the light and the number sits
     // above the strip, clear of it and of the door.
     <div className="flex -translate-y-[26px] flex-col items-center">
-      <div className="relative h-16 w-16">
+      <div className="relative h-16 w-16 [perspective:640px]">
         <span
           aria-hidden
           className="points-halo absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{ background: `radial-gradient(circle, ${rgba(color, 0.3)} 0%, ${rgba(color, 0.08)} 40%, transparent 70%)` }}
+          style={{ background: `radial-gradient(circle, ${rgba(color, 0.26)} 0%, ${rgba(color, 0.07)} 42%, transparent 70%)` }}
         />
-        <div className="points-coin-float relative h-full w-full" data-revealed={revealed ? "1" : undefined}>
-          <div className={`h-full w-full ${revealed ? "points-coin-pop" : ""}`}>
-            <div className="points-coin-spin relative h-full w-full">
-              <span className="points-coin-face absolute inset-0">
-                <PointsIcon large className="h-full w-full" />
-              </span>
-              <span className="points-coin-face points-coin-back absolute inset-0">
-                <PointsIcon large className="h-full w-full" />
-              </span>
-            </div>
+        <div className="points-coin-sway points-coin-3d relative h-full w-full" data-revealed={revealed ? "1" : undefined}>
+          <div className="points-coin-spin points-coin-3d relative h-full w-full">
+            {COIN_EDGE.map((layer) => (
+              <span
+                key={layer.z}
+                aria-hidden
+                className="absolute inset-[1px] rounded-full"
+                style={{ background: layer.color, transform: `translateZ(${layer.z}px)` }}
+              />
+            ))}
+            <span className="points-coin-face absolute inset-0 overflow-hidden rounded-full" style={{ transform: `translateZ(${half}px)` }}>
+              <PointsIcon large className="h-full w-full" />
+              {revealed && <span aria-hidden className="points-coin-glint absolute inset-0" />}
+            </span>
+            <span
+              className="points-coin-face absolute inset-0 rounded-full"
+              style={{ transform: `rotateY(180deg) translateZ(${half}px)` }}
+            >
+              <PointsIcon large className="h-full w-full" />
+            </span>
           </div>
         </div>
       </div>
       <p
-        className={`numeral mt-2 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] text-white transition-[opacity,transform] duration-500 ease-out ${revealed ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
-        style={{ textShadow: `0 0 24px ${rgba(color, 0.35)}` }}
+        className={`numeral mt-3 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] text-white transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(0.2,0.9,0.3,1)] ${revealed ? "translate-y-0 opacity-100 blur-0" : "translate-y-2 opacity-0 blur-[3px]"}`}
+        style={{ textShadow: `0 0 24px ${rgba(color, 0.3)}` }}
       >
         +{shown.toLocaleString("en-US")}
       </p>

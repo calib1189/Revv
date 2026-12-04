@@ -215,9 +215,7 @@ export function PointsWallet({
                         onClick={() => void buy(pack)}
                         className="pressable flex w-full items-center gap-3 rounded-[18px] bg-foreground/[0.05] px-4 py-3 text-left ring-1 ring-border disabled:opacity-60"
                       >
-                        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
-                          <PointsIcon className="h-5 w-5" />
-                        </span>
+                        <PointsIcon className="h-10 w-10" />
                         <span className="min-w-0 flex-1">
                           <span className="numeral block text-[1.0625rem] font-bold leading-tight">
                             {pack.points.toLocaleString()} Coins

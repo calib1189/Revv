@@ -611,52 +611,67 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 .garage-copy-in {
   animation: garage-copy-in 560ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-/* The SORZA Points coin in the garage (chest-opener.tsx PointsHero).
-   It spins in step with the door (motor 350ms + travel 3300ms), slowing
-   to face you as the door tops out; then a small pop, and it floats. Two faces so the back never shows the S mirrored. */
-.points-coin-spin {
+/* The SORZA Coin in the garage (chest-opener.tsx PointsHero). A real
+   3D coin: two faces with a stacked rim between them. It turns three
+   times in step with the door (motor 350ms + travel 3300ms), glides to
+   face you with a slight overshoot, then a glint crosses the face and it
+   sways a few degrees so the rim catches the light. */
+.points-coin-3d {
   transform-style: preserve-3d;
-  animation: points-coin-spin 3650ms cubic-bezier(0.18, 0.7, 0.28, 1) both;
+}
+.points-coin-spin {
+  animation: points-coin-spin 3650ms both;
+}
+@keyframes points-coin-spin {
+  0% {
+    transform: rotateY(0deg) scale(0.86);
+    animation-timing-function: cubic-bezier(0.3, 0.05, 0.25, 1);
+  }
+  90% {
+    transform: rotateY(1086deg) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  100% {
+    transform: rotateY(1080deg) scale(1);
+  }
 }
 .points-coin-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.points-coin-back {
-  transform: rotateY(180deg);
+.points-coin-sway[data-revealed] {
+  animation: points-coin-sway 5.6s ease-in-out 900ms infinite;
 }
-@keyframes points-coin-spin {
-  from {
-    transform: perspective(700px) rotateY(0deg) scale(0.82);
-  }
-  to {
-    transform: perspective(700px) rotateY(1800deg) scale(1);
-  }
-}
-.points-coin-pop {
-  animation: points-coin-pop 520ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-@keyframes points-coin-pop {
-  0% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-.points-coin-float[data-revealed] {
-  animation: points-coin-float 3.2s ease-in-out 600ms infinite;
-}
-@keyframes points-coin-float {
+@keyframes points-coin-sway {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) rotateY(0deg);
+  }
+  25% {
+    transform: translateY(-2px) rotateY(14deg);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-3px) rotateY(0deg);
+  }
+  75% {
+    transform: translateY(-2px) rotateY(-14deg);
+  }
+}
+.points-coin-glint {
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.5) 48%,
+    rgba(255, 255, 255, 0.12) 54%,
+    transparent 66%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(-110%);
+  animation: points-coin-glint 950ms cubic-bezier(0.45, 0, 0.25, 1) 120ms both;
+}
+@keyframes points-coin-glint {
+  to {
+    transform: translateX(110%);
   }
 }
 .points-halo {
@@ -677,8 +692,8 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
   .garage-icon-glow,
   .garage-copy-in,
   .points-coin-spin,
-  .points-coin-pop,
-  .points-coin-float[data-revealed],
+  .points-coin-sway[data-revealed],
+  .points-coin-glint,
   .points-halo {
     animation: none;
   }
