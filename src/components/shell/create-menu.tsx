@@ -30,17 +30,12 @@ export function CreateMenu() {
         aria-label="Create"
         onClick={() => setIsOpen(true)}
         // Sits in the same 4.5rem column every other tab uses so the
-        // row stays evenly spaced. A wide white key with the accent
-        // showing just past its left and right edges: two accent plates
-        // behind it, nudged out a few pixels each way, so the colour
-        // reads as a clean outline rather than filling the button.
-        className="relative my-auto h-8 w-[2.875rem] transition-transform duration-150 ease-[var(--ease-ios)] active:scale-90"
+        // row stays evenly spaced. A dark key a step lighter than the
+        // bar, drawn in a single hairline of the accent, white plus: the
+        // colour outlines it rather than filling it.
+        className="my-auto flex h-[1.875rem] w-[2.875rem] items-center justify-center rounded-[0.625rem] bg-[#1c1c1f] text-white shadow-[inset_0_0_0_1.5px_var(--color-accent)] transition-transform duration-150 ease-[var(--ease-ios)] active:scale-90"
       >
-        <span aria-hidden className="absolute inset-0 -translate-x-[3px] rounded-[0.625rem] bg-accent" />
-        <span aria-hidden className="absolute inset-0 translate-x-[3px] rounded-[0.625rem] bg-accent" />
-        <span className="relative flex h-full w-full items-center justify-center rounded-[0.625rem] bg-[#1c1c1f] text-black">
-          <PlusIcon className="h-[1.25rem] w-[1.25rem]" strokeWidth={2.75} />
-        </span>
+        <PlusIcon className="h-[1.125rem] w-[1.125rem]" strokeWidth={2.5} />
       </button>
       </div>
 
