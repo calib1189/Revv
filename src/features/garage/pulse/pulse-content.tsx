@@ -22,6 +22,7 @@ import { greetingFor, type PulseIcon, type PulseRow } from "@/lib/garage/pulse";
 import type { PulseData } from "@/lib/garage/load-pulse";
 import type { CheckIn } from "@/features/garage/pulse/check-in-actions";
 import { ChestOpener } from "@/features/daily/chest-opener";
+import { SHARE_BONUS, SHARE_BONUS_PATH } from "@/lib/promo/share-bonus";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -354,7 +355,7 @@ function GarageSection({
 }
 
 function TodaySection({ today, onNavigate }: { today: PulseData["today"]; onNavigate: () => void }) {
-  const { battle, daily } = today;
+  const { battle, daily, shareBonus } = today;
   const rows: PulseRow[] = [];
   if (daily) {
     rows.push({
@@ -368,6 +369,16 @@ function TodaySection({ today, onNavigate }: { today: PulseData["today"]; onNavi
   }
   if (battle) {
     rows.push({ key: "battle", icon: "bolt", title: battle.title, detail: `Build Battle · ${battle.line}`, href: `/battle/${battle.id}`, isNew: battle.needsVote });
+  }
+  if (shareBonus) {
+    rows.push({
+      key: "share-bonus",
+      icon: "gift",
+      title: shareBonus === "pending" ? "We're checking your post" : `+${SHARE_BONUS.points} points for sharing SORZA`,
+      detail: shareBonus === "pending" ? "Share SORZA · Points soon" : "Post SORZA on your socials, send a screenshot",
+      href: SHARE_BONUS_PATH,
+      isNew: shareBonus === "open",
+    });
   }
   if (rows.length === 0) return null;
 

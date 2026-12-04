@@ -15,6 +15,10 @@ import { setUserBanned, setUserVerified, setUserFounder } from "@/lib/db/profile
 import { updateBusinessProfile } from "@/lib/db/business-profiles";
 import { createAuditLog } from "@/lib/db/audit-logs";
 import { sendPushToUser } from "@/lib/push/send";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { insertAdminGrant } from "@/lib/db/points";
+import { reviewShareProof } from "@/lib/db/share-proofs";
+import { SHARE_BONUS, SHARE_BONUS_PATH } from "@/lib/promo/share-bonus";
 
 export async function dismissReportAction(reportId: string): Promise<void> {
   const { supabase, userId } = await requireAdmin();
@@ -202,4 +206,40 @@ export async function setBusinessVerificationStatusAction(
   });
   revalidatePath("/admin/business-verifications");
   revalidatePath("/discover");
+}
+
+/** Approves or turns down a Share SORZA proof (0146). Approving pays the
+ * offer's points as an admin grant (once per person, by the ledger's
+ * unique key) and tells them; turning it down tells them to try again. */
+export async function reviewShareProofAction(proofId: string, status: "approved" | "rejected"): Promise<void> {
+  const { supabase, userId } = await requireAdmin();
+  const proof = await reviewShareProof(supabase, proofId, { status, reviewerId: userId });
+  if (!proof) return revalidatePath("/admin/share-proofs");
+
+  const paid = status === "approved" && (await insertAdminGrant(createServiceRoleClient(), proof.user_id, SHARE_BONUS.id, SHARE_BONUS.points));
+  await createAuditLog(supabase, {
+    actorId: userId,
+    action: status === "approved" ? "share_proof.approved" : "share_proof.rejected",
+    targetType: "share_proof",
+    targetId: proof.id,
+    metadata: { userId: proof.user_id, pointsPaid: paid ? SHARE_BONUS.points : 0 },
+  });
+  if (paid) {
+    await sendPushToUser(
+      proof.user_id,
+      { title: `+${SHARE_BONUS.points} points`, body: "Thanks for sharing SORZA. Your points are in.", url: SHARE_BONUS_PATH },
+      "updates",
+    ).catch(() => {});
+  } else if (status === "rejected") {
+    await sendPushToUser(
+      proof.user_id,
+      {
+        title: "We couldn't confirm your SORZA post",
+        body: "Send a screenshot that shows the post and your account name.",
+        url: SHARE_BONUS_PATH,
+      },
+      "updates",
+    ).catch(() => {});
+  }
+  revalidatePath("/admin/share-proofs");
 }

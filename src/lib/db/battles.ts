@@ -7,14 +7,18 @@ function untyped(supabase: SupabaseClient<Database>): SupabaseClient {
   return supabase as unknown as SupabaseClient;
 }
 
-/** A day's battle, or null if there isn't one (or 0131 hasn't run). */
-export async function getBattleByDate(
-  supabase: SupabaseClient<Database>,
-  dateKey: string,
-): Promise<Battle | null> {
-  const { data, error } = await supabase.from("build_battles").select("*").eq("battle_date", dateKey).maybeSingle();
+/** Which of its day's battles this is; 0 before 0145 adds the column. */
+export function battleSlot(battle: Battle): number {
+  return battle.slot ?? 0;
+}
+
+/** A day's battles in slot order: up to three (0145), none if there
+ * aren't any (or 0131 hasn't run). Sorted here rather than in the query
+ * so it still works before 0145 adds `slot`. */
+export async function getBattlesByDate(supabase: SupabaseClient<Database>, dateKey: string): Promise<Battle[]> {
+  const { data, error } = await supabase.from("build_battles").select("*").eq("battle_date", dateKey);
   if (error) throw error;
-  return data;
+  return [...data].sort((x, y) => battleSlot(x) - battleSlot(y));
 }
 
 export async function getBattleById(supabase: SupabaseClient<Database>, battleId: string): Promise<Battle | null> {
@@ -138,18 +142,31 @@ export async function insertBattleVote(
 
 // --- Server-only (service role): creating and settling battles. ---
 
-/** Inserts the day's battle unless one exists. True when this call
- * created it, so only one overlapping run sends the owners' alerts. */
+/** Inserts one of the day's battles unless its slot is taken. Returns
+ * it only when this call created it, so only one overlapping run sends
+ * the owners' alerts. Before 0145 there's no `slot` and a day holds one
+ * battle: slot 0 goes in the old way and the others are skipped. */
 export async function createBattle(
   service: SupabaseClient<Database>,
-  row: Database["public"]["Tables"]["build_battles"]["Insert"],
+  row: Database["public"]["Tables"]["build_battles"]["Insert"] & { slot: number },
 ): Promise<Battle | null> {
   const { data, error } = await service
     .from("build_battles")
-    .upsert(row, { onConflict: "battle_date", ignoreDuplicates: true })
+    .upsert(row, { onConflict: "battle_date,slot", ignoreDuplicates: true })
     .select("*");
-  if (error) throw error;
-  return data[0] ?? null;
+  if (!error) return data[0] ?? null;
+  // No slot column yet (42703, or PGRST204 from the API's schema cache),
+  // or no (battle_date, slot) constraint (42P10): 0145 hasn't run.
+  if (!["42703", "PGRST204", "42P10"].includes(error.code)) throw error;
+  if (row.slot !== 0) return null;
+  const { slot: _slot, ...single } = row;
+  void _slot;
+  const old = await service
+    .from("build_battles")
+    .upsert(single, { onConflict: "battle_date", ignoreDuplicates: true })
+    .select("*");
+  if (old.error) throw old.error;
+  return old.data[0] ?? null;
 }
 
 export async function listUnsettledEndedBattles(service: SupabaseClient<Database>): Promise<Battle[]> {

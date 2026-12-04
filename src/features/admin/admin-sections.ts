@@ -63,6 +63,14 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
         countKey: "businessVerifications",
       },
       {
+        href: "/admin/share-proofs",
+        label: "Share proofs",
+        description: "Posts about SORZA, for the share bonus",
+        icon: PersonPlusIcon,
+        color: "#ff375f",
+        countKey: "shareProofs",
+      },
+      {
         href: "/admin/ads",
         label: "Ads",
         description: "Paid ads waiting to go live",

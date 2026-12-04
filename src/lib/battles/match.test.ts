@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasTimeForBattle, pickMatchup, type BattleCandidate } from "./match";
+import { hasTimeForBattle, pickMatchup, pickMatchups, type BattleCandidate } from "./match";
 
 const car = (vehicleId: string, over: Partial<BattleCandidate> = {}): BattleCandidate => ({
   vehicleId,
@@ -84,5 +84,48 @@ describe("hasTimeForBattle", () => {
     expect(hasTimeForBattle(endsAt, new Date("2026-11-23T18:00:01Z"))).toBe(false);
     expect(hasTimeForBattle(endsAt, new Date("2026-11-23T18:00:00Z"))).toBe(true);
     expect(hasTimeForBattle(endsAt, new Date("2026-11-23T06:00:00Z"))).toBe(true);
+  });
+});
+
+describe("pickMatchups", () => {
+  const day = "2026-12-03";
+
+  it("makes up to three battles with no car or owner twice", () => {
+    const cars = Array.from({ length: 10 }, (_, i) => car(`c${i}`, { score: 70 + i }));
+    cars.push(car("twin", { ownerId: "owner-c0", score: 70.1 }));
+    const pairs = pickMatchups(cars, day, 3);
+    expect(pairs).toHaveLength(3);
+    const ids = pairs.flatMap((p) => [p.a.vehicleId, p.b.vehicleId]);
+    const owners = pairs.flatMap((p) => [p.a.ownerId, p.b.ownerId]);
+    expect(new Set(ids).size).toBe(6);
+    expect(new Set(owners).size).toBe(6);
+  });
+
+  it("makes fewer when there aren't enough cars", () => {
+    expect(pickMatchups([car("a"), car("b"), car("c")], day, 3)).toHaveLength(1);
+    expect(pickMatchups([car("a")], day, 3)).toEqual([]);
+    expect(pickMatchups([car("a"), car("b")], day, 0)).toEqual([]);
+  });
+
+  it("leaves out cars and owners already in the day's earlier battles", () => {
+    const pairs = pickMatchups([car("a"), car("b"), car("c"), car("d"), car("e", { ownerId: "x" })], day, 3, {
+      taken: { vehicleIds: ["a"], ownerIds: ["owner-a", "x"] },
+    });
+    const ids = pairs.flatMap((p) => [p.a.vehicleId, p.b.vehicleId]);
+    expect(ids).not.toContain("a");
+    expect(ids).not.toContain("e");
+    expect(pairs).toHaveLength(1);
+  });
+
+  it("gives each paid spot its own battle, first paid first", () => {
+    const cars = [
+      car("p1", { lastBattledOn: "2026-12-01" }),
+      car("p2", { lastBattledOn: "2026-12-02" }),
+      car("p3", { lastBattledOn: "2026-12-02" }),
+      car("p4", { lastBattledOn: "2026-12-02" }),
+      ...Array.from({ length: 6 }, (_, i) => car(`n${i}`)),
+    ];
+    const pairs = pickMatchups(cars, day, 3, { paidLeadIds: ["p2", "gone", "p1", "p3", "p4"] });
+    expect(pairs.map((p) => p.a.vehicleId)).toEqual(["p2", "p1", "p3"]);
   });
 });

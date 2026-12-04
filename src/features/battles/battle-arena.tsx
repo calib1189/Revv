@@ -128,6 +128,18 @@ function Side({
   );
 }
 
+/** Moving between a day's battles (BattleStack). */
+export interface BattleStackNav {
+  /** This battle's place in the day, from 0. */
+  index: number;
+  total: number;
+  /** Per battle: nothing left for this viewer to do in it. */
+  done: boolean[];
+  go: (index: number) => void;
+  /** The next battle still waiting on this viewer's vote, if any. */
+  next: number | null;
+}
+
 /** The Build Battle, full screen: the two cars split by one clean
  * diagonal, a quiet VS where they meet, the clock to the result up top.
  * The photos ease in from their sides and the line draws across once
@@ -137,12 +149,15 @@ export function BattleArena({
   isAuthenticated,
   viewerUsername = null,
   height,
+  stack = null,
 }: {
   view: BattleView;
   isAuthenticated: boolean;
   viewerUsername?: string | null;
   /** CSS height of the arena. */
   height: string;
+  /** One of several battles that day: bars to move between them. */
+  stack?: BattleStackNav | null;
 }) {
   const vote = useBattleVote(view, isAuthenticated);
   const [pa, pb] = view.result ? votePercents(view.result.a, view.result.b) : [0, 0];
@@ -180,6 +195,8 @@ export function BattleArena({
   else message = "Tap the better build.";
 
   const showShare = view.isOwner || vote.myVote !== null || view.ended;
+  // Voted in this one (or it's yours): on to the next still waiting.
+  const nextIndex = stack && (vote.myVote !== null || view.isOwner) ? stack.next : null;
   const votes = view.ended ? (view.result?.a ?? 0) + (view.result?.b ?? 0) : view.voteTotal + (vote.justVoted ? 1 : 0);
 
   return (
@@ -206,9 +223,32 @@ export function BattleArena({
         VS
       </span>
 
+      {/* the day's battles, story-style: tap one to see it */}
+      {stack && (
+        <div className="arena-hud absolute inset-x-0 top-0 z-[6] flex gap-1.5 px-4 pt-2" role="tablist" aria-label="Today's battles">
+          {stack.done.map((done, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === stack.index}
+              aria-label={`Battle ${i + 1} of ${stack.total}${done ? "" : ", not voted yet"}`}
+              onClick={() => stack.go(i)}
+              className="flex h-5 flex-1 items-center"
+            >
+              <span
+                className={`h-[3px] w-full rounded-full transition-colors duration-300 ${
+                  i === stack.index ? "bg-white" : done ? "bg-white/45" : "bg-white/20"
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* top: the title, then the clock (or, once it's over, the split) */}
-      <div className="arena-hud absolute inset-x-0 top-0 z-[5] flex items-center justify-between gap-3 px-5 pt-4">
-        <p className="micro-label text-white/85">Build Battle</p>
+      <div className={`arena-hud absolute inset-x-0 top-0 z-[5] flex items-center justify-between gap-3 px-5 ${stack ? "pt-7" : "pt-4"}`}>
+        <p className="micro-label text-white/85">{stack ? `Battle ${stack.index + 1} of ${stack.total}` : "Build Battle"}</p>
         {view.result ? (
           <div className="flex min-w-0 flex-1 items-center gap-2" aria-label={`${pa}% to ${pb}%`}>
             <span className="numeral text-[0.8125rem] font-semibold">{pa}%</span>
@@ -237,18 +277,30 @@ export function BattleArena({
         <p key={vote.myVote ?? "open"} className={`text-[0.875rem] text-white/90 ${vote.justVoted ? "animate-rise-in" : ""}`} role={vote.error ? "alert" : undefined}>
           {message}
         </p>
-        {showShare && (
-          <ShareBattleButton
-            onMedia
-            battleId={view.id}
-            refUsername={viewerUsername}
-            text={
-              view.isOwner && !view.ended
-                ? "My car is in today's SORZA Build Battle. Vote for it:"
-                : "Which build wins? Vote in today's SORZA Build Battle:"
-            }
-          />
-        )}
+        <div className="flex flex-shrink-0 items-center gap-2">
+          {/* your own car: sharing it still matters most */}
+          {showShare && (nextIndex === null || view.isOwner) && (
+            <ShareBattleButton
+              onMedia
+              battleId={view.id}
+              refUsername={viewerUsername}
+              text={
+                view.isOwner && !view.ended
+                  ? "My car is in today's SORZA Build Battle. Vote for it:"
+                  : "Which build wins? Vote in today's SORZA Build Battle:"
+              }
+            />
+          )}
+          {nextIndex !== null && stack && (
+            <button
+              type="button"
+              onClick={() => stack.go(nextIndex)}
+              className="pressable animate-rise-in flex h-10 items-center rounded-full bg-white px-4 text-[0.875rem] font-semibold text-black"
+            >
+              Next battle
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

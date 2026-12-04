@@ -8,11 +8,14 @@ import type { BattleView } from "@/lib/battles/load";
  * so the bottom needs only a little air. */
 export function BattleFeedSlide({
   view,
+  more = 0,
   isAuthenticated,
   viewerUsername,
   slideHeight,
 }: {
   view: BattleView;
+  /** Today's other battles still waiting on a vote. */
+  more?: number;
   isAuthenticated: boolean;
   viewerUsername: string | null;
   slideHeight: string;
@@ -26,7 +29,7 @@ export function BattleFeedSlide({
         paddingBottom: "0.75rem",
       }}
     >
-      <BattleCard view={view} isAuthenticated={isAuthenticated} viewerUsername={viewerUsername} className="h-full" tone="media" />
+      <BattleCard view={view} more={more} isAuthenticated={isAuthenticated} viewerUsername={viewerUsername} className="h-full" tone="media" />
     </div>
   );
 }

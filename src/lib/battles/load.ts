@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import {
-  getBattleByDate,
+  getBattlesByDate,
   getBattleById,
   getBattleCounts,
   getBattleVoteTotal,
@@ -122,24 +122,61 @@ export async function loadBattleView(
   };
 }
 
-/** Today's battle, or null (none set, or 0131 not applied yet). */
+/** Today's battles in slot order, up to three (none set, or 0131 not
+ * applied yet: empty). */
+export async function loadTodayBattles(
+  supabase: SupabaseClient<Database>,
+  viewerId: string | null,
+  now: Date = new Date(),
+): Promise<BattleView[]> {
+  return loadDayBattles(supabase, dailyDateKey(now), viewerId);
+}
+
+async function loadDayBattles(
+  supabase: SupabaseClient<Database>,
+  dateKey: string,
+  viewerId: string | null,
+): Promise<BattleView[]> {
+  const battles = await getBattlesByDate(supabase, dateKey).catch(() => [] as Battle[]);
+  const views = await Promise.all(battles.map((b) => loadBattleView(supabase, b, viewerId).catch(() => null)));
+  return views.filter((v): v is BattleView => v !== null);
+}
+
+/** Whether this viewer can still vote in it. */
+export function battleNeedsVote(view: BattleView): boolean {
+  return !view.ended && !view.isOwner && view.myVote === null;
+}
+
+/** The one of a day's battles to put in front of this viewer: the first
+ * they haven't voted in, else the one their own car is in, else the first. */
+export function nextBattleFor(views: BattleView[]): BattleView | null {
+  return views.find(battleNeedsVote) ?? views.find((v) => v.isOwner) ?? views[0] ?? null;
+}
+
+/** Today's battle for this viewer (nextBattleFor), or null. */
 export async function loadTodayBattle(
   supabase: SupabaseClient<Database>,
   viewerId: string | null,
   now: Date = new Date(),
 ): Promise<BattleView | null> {
-  const battle = await getBattleByDate(supabase, dailyDateKey(now)).catch(() => null);
-  return battle ? loadBattleView(supabase, battle, viewerId) : null;
+  return nextBattleFor(await loadTodayBattles(supabase, viewerId, now));
 }
 
-/** Yesterday's battle with its result, for the winner slide. */
+/** Yesterday's battle with its result, for the winner slide: the one the
+ * viewer's car was in, else one they voted in, else the most voted. */
 export async function loadYesterdayBattle(
   supabase: SupabaseClient<Database>,
   viewerId: string | null,
   now: Date = new Date(),
 ): Promise<BattleView | null> {
-  const battle = await getBattleByDate(supabase, addDays(dailyDateKey(now), -1)).catch(() => null);
-  return battle ? loadBattleView(supabase, battle, viewerId) : null;
+  const views = await loadDayBattles(supabase, addDays(dailyDateKey(now), -1), viewerId);
+  const votes = (v: BattleView) => (v.result ? v.result.a + v.result.b : 0);
+  return (
+    views.find((v) => v.isOwner) ??
+    views.find((v) => v.myVote !== null) ??
+    [...views].sort((x, y) => votes(y) - votes(x))[0] ??
+    null
+  );
 }
 
 /** Recent finished battles for the history list, newest first, skipping
@@ -147,7 +184,7 @@ export async function loadYesterdayBattle(
 export async function loadPastBattles(
   supabase: SupabaseClient<Database>,
   viewerId: string | null,
-  limit = 10,
+  limit = 12,
 ): Promise<BattleView[]> {
   const battles = await listRecentEndedBattles(supabase, limit).catch(() => [] as Battle[]);
   const views = await Promise.all(battles.map((b) => loadBattleView(supabase, b, viewerId).catch(() => null)));

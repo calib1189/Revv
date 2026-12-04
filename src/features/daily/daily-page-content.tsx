@@ -28,7 +28,7 @@ import { getPointsBalance } from "@/lib/db/points";
 import { loadReadyChest } from "@/lib/streak/ready-chest";
 import { rewardDailyActivity } from "@/lib/daily/rewards";
 import { getOrCreateRideRound } from "@/lib/daily/ride-server";
-import { getBattleByDate, getMyBattleVote } from "@/lib/db/battles";
+import { getBattlesByDate, getMyBattleVote } from "@/lib/db/battles";
 import type { Streak } from "@/lib/daily/streak";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
@@ -226,14 +226,15 @@ async function loadPersonalDaily(
   // Being here is opening the app: count the day for the streak and draw
   // its garage first (once a day; best-effort, never throws).
   await rewardDailyActivity(userId, today, "opened");
-  const [streakDays, points, round, readyChest, battle] = await Promise.all([
+  const [streakDays, points, round, readyChest, battles] = await Promise.all([
     listStreakDays(supabase, userId),
     getPointsBalance(supabase, userId).catch(() => 0),
     getOrCreateRideRound(userId, today).catch(() => [] as string[]),
     loadReadyChest(supabase, userId),
-    getBattleByDate(supabase, today).catch(() => null),
+    getBattlesByDate(supabase, today).catch(() => []),
   ]);
-  const battleVote = battle ? await getMyBattleVote(supabase, battle.id, userId).catch(() => null) : null;
+  // A vote in any of the day's battles counts.
+  const battleVotes = await Promise.all(battles.map((b) => getMyBattleVote(supabase, b.id, userId).catch(() => null)));
   const { data: myRideRatings } = round.length
     ? await supabase.from("peer_ratings").select("vehicle_id").eq("rater_id", userId).in("vehicle_id", round)
     : { data: [] as { vehicle_id: string }[] };
@@ -246,8 +247,8 @@ async function loadPersonalDaily(
     voted: live.voted,
     ratedRides: round.length > 0 && rated >= round.length,
     rideTotal: round.length,
-    battleOpen: battle !== null && Date.parse(battle.ends_at) > Date.now(),
-    battleVoted: Boolean(battleVote),
+    battleOpen: battles.some((b) => Date.parse(b.ends_at) > Date.now()),
+    battleVoted: battleVotes.some(Boolean),
   };
   const days = { ...streakDays, active: [...streakDays.active] };
   if (todayProgress.entered || todayProgress.voted || todayProgress.ratedRides || todayProgress.battleVoted) {

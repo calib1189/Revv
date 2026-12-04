@@ -19,6 +19,8 @@ import { ShopHome, type OwnedCrewOption } from "@/features/shop/shop-home";
 import { listMyShopOrders, type ShopOrder } from "@/lib/db/shop-orders";
 import { pointsPacksEnabled } from "@/lib/points/packs";
 import { storeWeek } from "@/lib/store/featured";
+import { loadShareBonusReminder } from "@/features/promo/load-share-bonus";
+import { ShareBonusCard } from "@/features/promo/share-bonus-card";
 
 export default async function StorePage() {
   const user = await getCurrentUser();
@@ -123,8 +125,15 @@ export default async function StorePage() {
     },
   }));
 
+  const shareBonus = await loadShareBonusReminder(supabase, user.id);
+
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+      {shareBonus && (
+        <div className="mb-5">
+          <ShareBonusCard reminder={shareBonus} />
+        </div>
+      )}
       {/* Keyed on the balance so bought points show the moment the page
           refreshes. Suspense: the wallet reads ?points=added. */}
       <Suspense fallback={null}>

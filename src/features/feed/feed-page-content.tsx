@@ -12,7 +12,7 @@ import type { SponsoredSlideData } from "@/features/feed/sponsored-slide";
 import { isNewViewer, loadJustRated, loadTopBuilds, type JustRatedSlideData } from "@/lib/feed/just-rated";
 import { loadFeedDrop } from "@/lib/merch/feed-drop";
 import { getProfileByUserId } from "@/lib/db/profiles";
-import { loadTodayBattle, loadYesterdayBattle } from "@/lib/battles/load";
+import { battleNeedsVote, loadTodayBattles, loadYesterdayBattle, nextBattleFor } from "@/lib/battles/load";
 import { BATTLE_SEEN_COOKIE, shouldLeadWithResult } from "@/lib/battles/seen";
 
 export async function FeedPageContent() {
@@ -44,7 +44,7 @@ export async function FeedPageContent() {
   const cardsPromise = rankedPromise.then(({ items }) =>
     composePostCards(supabase, items.map((item) => item.post), user?.id ?? null),
   );
-  const [{ items }, dailyTeaser, storyTray, justRated, drop, topBuilds, todayBattle, yesterdayBattle] = await Promise.all([
+  const [{ items }, dailyTeaser, storyTray, justRated, drop, topBuilds, todayBattles, yesterdayBattle] = await Promise.all([
     rankedPromise,
     loadDailyTeaser(user?.id ?? null),
     user ? loadStoryTray(supabase, user.id).catch(() => [] as TrayPerson[]) : Promise.resolve([] as TrayPerson[]),
@@ -60,13 +60,17 @@ export async function FeedPageContent() {
       .then((p) => ((user ? p !== null && isNewViewer(p.created_at) : true) ? loadTopBuilds(supabase) : []))
       .catch(() => [] as JustRatedSlideData[]),
     // Build Battle: extra too, and hidden until 0131 has run.
-    loadTodayBattle(supabase, user?.id ?? null).catch(() => null),
+    loadTodayBattles(supabase, user?.id ?? null).catch(() => []),
     loadYesterdayBattle(supabase, user?.id ?? null).catch(() => null),
   ]);
   const viewerUsername = await profilePromise.then((p) => p?.username ?? null).catch(() => null);
   const seenBattleId = (await cookies()).get(BATTLE_SEEN_COOKIE)?.value;
   const [cards, ad] = await Promise.all([cardsPromise, adPromise]);
   const cardsWithCursor = cards.map((card, i) => ({ ...card, rankCursor: items[i].cursor }));
+
+  // The one of today's battles to show: the next to vote in, else yours.
+  const todayBattle = nextBattleFor(todayBattles);
+  const battlesLeft = todayBattles.filter((b) => b.id !== todayBattle?.id && battleNeedsVote(b)).length;
 
   // Today's challenge leads the feed until you've taken part today.
   const daily = dailyTeaser && !dailyTeaser.tookPartToday ? dailyTeaser : null;
@@ -78,11 +82,12 @@ export async function FeedPageContent() {
       daily={daily}
       justRated={justRated.filter((j) => !topBuilds.some((t) => t.vehicleId === j.vehicleId))}
       topBuilds={topBuilds}
-      // Today's battle leads until you've voted; your own car's battle
-      // stays up so you can share it.
+      // Today's next battle leads until you've voted in them all; your own
+      // car's battle stays up so you can share it.
       battle={todayBattle && !todayBattle.ended && (!todayBattle.myVote || todayBattle.isOwner) ? todayBattle : null}
       // Yesterday's result: leads the feed until it's been watched here,
       // then sits a few posts in.
+      battlesLeft={battlesLeft}
       battleResult={yesterdayBattle?.result && yesterdayBattle.result.a + yesterdayBattle.result.b > 0 ? yesterdayBattle : null}
       battleResultFirst={shouldLeadWithResult(yesterdayBattle, seenBattleId)}
       viewerUsername={viewerUsername}

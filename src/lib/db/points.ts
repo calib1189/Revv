@@ -96,6 +96,42 @@ export async function insertAdminGrant(
   return data.length > 0;
 }
 
+/** Whether this person has had a given admin grant (a promo's id, e.g.
+ * the share bonus). Their own ledger rows are readable with their session. */
+export async function hasAdminGrant(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  sourceId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("points_ledger")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("source_type", "admin_grant")
+    .eq("source_id", sourceId)
+    .limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
+/** Server only (service role, since it reads other people's ledgers):
+ * which of these people have had a given admin grant. */
+export async function listAdminGrantRecipients(
+  service: SupabaseClient<Database>,
+  sourceId: string,
+  userIds: string[],
+): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const { data, error } = await service
+    .from("points_ledger")
+    .select("user_id")
+    .eq("source_type", "admin_grant")
+    .eq("source_id", sourceId)
+    .in("user_id", userIds);
+  if (error) throw error;
+  return new Set(data.map((row) => row.user_id));
+}
+
 /** Whether this owner has already had the TikTok share bonus for this
  * car (0141). Read with the owner's own session: they can read their
  * own ledger rows. */

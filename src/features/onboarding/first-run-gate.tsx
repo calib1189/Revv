@@ -16,6 +16,9 @@ import { DailyBoostPromo } from "@/features/daily/daily-boost-promo";
 import { PushPrompt } from "@/features/push/push-prompt";
 import { loadAnnouncementPopup } from "@/features/announcements/load-announcement";
 import { AnnouncementPopup } from "@/features/announcements/announcement-popup";
+import { ShareBonusPromo } from "@/features/promo/share-bonus-promo";
+import { isShareBonusLive, SHARE_BONUS } from "@/lib/promo/share-bonus";
+import { getLatestShareProof } from "@/lib/db/share-proofs";
 
 /** A free username built from what Google or Apple shared, or null. */
 async function suggestFreeUsername(supabase: SupabaseClient<Database>, user: User): Promise<string | null> {
@@ -38,7 +41,8 @@ async function suggestFreeUsername(supabase: SupabaseClient<Database>, user: Use
  *    and unrecognisable in the feed.
  * 2. After that, the first-time walkthrough.
  * 3. Once that's done, a running pop-up post from SORZA they haven't
- *    seen yet (0137); else a prize day's takeover (the Daily winner gets more
+ *    seen yet (0137); else, while it runs, the Share SORZA offer
+ *    (lib/promo/share-bonus) once; else a prize day's takeover (the Daily winner gets more
  *    points than usual) once that day, if they haven't entered; else a
  *    one-time announcement (the invite program) for accounts at least a
  *    day old; else, in the iPhone app with notifications off, the
@@ -70,6 +74,14 @@ export async function FirstRunGate({ user }: { user: User }) {
       <>
         <TutorialHost startStep={startStep} />
         <AnnouncementPopup data={popup} />
+      </>
+    );
+  }
+  if (startStep === null && profile && (await shouldShowShareBonus(supabase, profile.id, profile.created_at))) {
+    return (
+      <>
+        <TutorialHost startStep={startStep} />
+        <ShareBonusPromo />
       </>
     );
   }
@@ -108,6 +120,23 @@ async function shouldShowInvitePromo(
   if (!isAnnouncementAgeReady(createdAt, Date.now())) return false;
   return hasSeenAnnouncement(supabase, userId, INVITE_ANNOUNCEMENT).then(
     (seen) => !seen,
+    () => false,
+  );
+}
+
+/** While the offer runs, once per account a day or more old. False when
+ * it can't be read, so a failed read never shows it on every launch. */
+async function shouldShowShareBonus(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  createdAt: string,
+): Promise<boolean> {
+  const now = Date.now();
+  if (!isShareBonusLive(new Date(now)) || !isAnnouncementAgeReady(createdAt, now)) return false;
+  // Reading their proof also checks 0146 has run: until it has, the page
+  // can't take proof, so the pop-up waits.
+  return Promise.all([hasSeenAnnouncement(supabase, userId, SHARE_BONUS.id), getLatestShareProof(supabase, userId)]).then(
+    ([seen, proof]) => !seen && proof === null,
     () => false,
   );
 }

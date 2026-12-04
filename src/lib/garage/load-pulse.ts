@@ -12,7 +12,7 @@ import { listUpcomingMeetups } from "@/lib/db/meetups";
 import { getAttendeeCountsForMeetups, listMeetupIdsGoingTo } from "@/lib/db/meetup-attendees";
 import { getUnopenedStreakChest } from "@/lib/db/streak-chests";
 import { loadDailyTeaser } from "@/lib/daily/teaser";
-import { loadTodayBattle } from "@/lib/battles/load";
+import { battleNeedsVote, loadTodayBattles, nextBattleFor } from "@/lib/battles/load";
 import { loadRankMovement } from "@/lib/leaderboard/load-movement";
 import { computeRankPosition } from "@/lib/rating/rank-position";
 import { rankForScore, tierProgress, type RankTier } from "@/lib/rating/rank";
@@ -22,6 +22,8 @@ import { DAILY_TIME_ZONE, dailyDateKey } from "@/lib/daily/day";
 import { MY_ROW_HASH } from "@/lib/leaderboard/my-row";
 import { buildRow, crewRow, meetRow, pulseFirstName, ratingsRow, rankRow, type PulseRow } from "@/lib/garage/pulse";
 import type { RankMovement } from "@/lib/leaderboard/movement";
+import type { ShareBonusReminder } from "@/lib/promo/share-bonus";
+import { loadShareBonusReminder } from "@/features/promo/load-share-bonus";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -45,6 +47,8 @@ export interface PulseToday {
   chestReady: boolean;
   daily: { title: string; done: boolean } | null;
   battle: { id: string; title: string; line: string; needsVote: boolean } | null;
+  /** The Share SORZA offer, while there's something to do or wait on. */
+  shareBonus: ShareBonusReminder;
 }
 
 export interface PulseData {
@@ -162,14 +166,18 @@ export async function loadGaragePulse(
   })().catch(() => null);
 
   const todayPromise = (async (): Promise<PulseToday> => {
-    const [teaser, battle, chest] = await Promise.all([
+    const [teaser, battles, chest, shareBonus] = await Promise.all([
       loadDailyTeaser(userId).catch(() => null),
-      loadTodayBattle(supabase, userId).catch(() => null),
+      loadTodayBattles(supabase, userId).catch(() => []),
       getUnopenedStreakChest(supabase, userId).catch(() => null),
+      loadShareBonusReminder(supabase, userId, now),
     ]);
+    const battle = nextBattleFor(battles);
     const liveBattle = battle && !battle.ended ? battle : null;
     const myVote = liveBattle?.myVote ?? null;
     const pick = liveBattle && myVote ? (myVote === liveBattle.a.vehicleId ? liveBattle.a : liveBattle.b) : null;
+    // Today's battles still waiting on this person's vote.
+    const left = battles.filter(battleNeedsVote).length;
     return {
       streak: teaser?.streak ?? null,
       chestReady: Boolean(chest) || Boolean(teaser?.chestReady),
@@ -178,12 +186,22 @@ export async function loadGaragePulse(
         ? {
             id: liveBattle.id,
             title: `${liveBattle.a.title} vs ${liveBattle.b.title}`,
-            line: liveBattle.isOwner ? "Your car is in this one" : pick ? `You picked the ${pick.title}` : "Pick the better build",
-            needsVote: !liveBattle.isOwner && !liveBattle.myVote,
+            line:
+              left > 1
+                ? `${left} battles to vote on today`
+                : left === 1
+                  ? "Pick the better build"
+                  : liveBattle.isOwner
+                    ? "Your car is in this one"
+                    : pick
+                      ? `You picked the ${pick.title}`
+                      : "Pick the better build",
+            needsVote: left > 0,
           }
         : null,
+      shareBonus,
     };
-  })().catch((): PulseToday => ({ streak: null, chestReady: false, daily: null, battle: null }));
+  })().catch((): PulseToday => ({ streak: null, chestReady: false, daily: null, battle: null, shareBonus: null }));
 
   const heroImagePromise = hero.hero_media_id
     ? getMediaByIds(supabase, [hero.hero_media_id]).then((m) => (m[0] ? publicMediaUrl(supabase, m[0].storage_path) : null)).catch(() => null)

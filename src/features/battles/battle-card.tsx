@@ -25,12 +25,16 @@ function hoursLeft(endsAt: string): string {
  * slide and on the battle page; `className` sets its height. */
 export function BattleCard({
   view,
+  more = 0,
   isAuthenticated,
   viewerUsername = null,
   className = "h-[78dvh]",
   tone = "page",
 }: {
   view: BattleView;
+  /** Today's other battles still waiting on a vote: once this one's
+   * done, a way on to them. */
+  more?: number;
   isAuthenticated: boolean;
   /** The owner's share carries ?ref= so it counts as their invite. */
   viewerUsername?: string | null;
@@ -211,7 +215,16 @@ export function BattleCard({
         >
           {error ?? status}
         </p>
-        {(view.isOwner || myVote || view.ended) && (
+        {more > 0 && (myVote || view.isOwner) && !view.ended ? (
+          <Link
+            href="/battle"
+            className={`pressable animate-rise-in flex h-10 flex-shrink-0 items-center rounded-full px-4 text-[0.875rem] font-semibold ${
+              tone === "media" ? "bg-white text-black" : "bg-foreground text-background"
+            }`}
+          >
+            {more === 1 ? "1 more battle" : `${more} more battles`}
+          </Link>
+        ) : (view.isOwner || myVote || view.ended) && (
           <ShareBattleButton
             onMedia={tone === "media"}
             battleId={view.id}

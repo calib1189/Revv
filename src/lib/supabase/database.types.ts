@@ -801,6 +801,30 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["saves"]["Insert"]>;
         Relationships: never[];
       };
+      share_proofs: {
+        Row: {
+          id: string;
+          user_id: string;
+          media_id: string;
+          link: string | null;
+          status: "pending" | "approved" | "rejected";
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          media_id: string;
+          link?: string | null;
+          status?: "pending" | "approved" | "rejected";
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["share_proofs"]["Insert"]>;
+        Relationships: never[];
+      };
       post_views: {
         Row: {
           id: string;
@@ -1777,12 +1801,15 @@ export interface Database {
           vehicle_b_id: string;
           score_a: number;
           score_b: number;
+          /** Which of the day's battles (0, 1, 2); 0145. */
+          slot: number;
           settled_at: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           battle_date: string;
+          slot?: number;
           starts_at: string;
           ends_at: string;
           vehicle_a_id: string;

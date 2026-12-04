@@ -6,7 +6,8 @@ import {
   claimBattleSettlement,
   claimPriorityRefund,
   createBattle,
-  getBattleByDate,
+  battleSlot,
+  getBattlesByDate,
   listBattleVotes,
   listLastBattleDates,
   listOpenPriority,
@@ -21,21 +22,25 @@ import { sendPushToUser } from "@/lib/push/send";
 import { scoreGainLine, scoreGainSince } from "@/lib/rating/score-gain";
 import { notifyLeaderboardDisplacements } from "@/features/leaderboard/notify-displacements";
 import { vehicleDisplayName } from "@/lib/vehicles/display-name";
-import { hasTimeForBattle, pickMatchup } from "@/lib/battles/match";
+import { BATTLES_PER_DAY, hasTimeForBattle, pickMatchups } from "@/lib/battles/match";
 import { battleOutcome, battlePayouts, votePercents } from "@/lib/battles/result";
 
-/** The hourly job's Build Battle step (api/cron/daily). Sets today's
- * battle if there isn't one: approved cars with a score and a cover
- * photo, matched by lib/battles/match. Alerts both owners once. Returns
- * the battle, or null when there aren't two cars to pair. */
-export async function ensureTodayBattle(now: Date = new Date()): Promise<Battle | null> {
+/** The hourly job's Build Battle step (api/cron/daily). Fills today's
+ * battles up to BATTLES_PER_DAY: approved cars with a score and a cover
+ * photo, matched by lib/battles/match, no car or owner in two of a day's
+ * battles. Each new battle alerts its two owners once. Returns the day's
+ * battles (empty when there aren't two cars to pair). */
+export async function ensureTodayBattles(now: Date = new Date()): Promise<Battle[]> {
   const service = createServiceRoleClient();
   const dateKey = dailyDateKey(now);
-  const existing = await getBattleByDate(service, dateKey);
-  if (existing) return existing;
+  const existing = await getBattlesByDate(service, dateKey);
+  const openSlots = Array.from({ length: BATTLES_PER_DAY }, (_, i) => i).filter(
+    (slot) => !existing.some((b) => battleSlot(b) === slot),
+  );
+  if (openSlots.length === 0) return existing;
   const { startsAt, endsAt } = dayBounds(dateKey);
-  // Too late in the day for a fair vote: tomorrow's battle opens at midnight.
-  if (!hasTimeForBattle(endsAt, now)) return null;
+  // Too late in the day for a fair vote: tomorrow's battles open at midnight.
+  if (!hasTimeForBattle(endsAt, now)) return existing;
 
   const approvedIds = await listMainBoardVehicleIds(service);
   const builds = await listTopRatedBuilds(service, 1000, approvedIds);
@@ -59,58 +64,76 @@ export async function ensureTodayBattle(now: Date = new Date()): Promise<Battle 
       },
     ];
   });
-  // The first paid spot whose car can still battle leads today.
-  const paid = (await listOpenPriority(service)).find((p) => candidates.some((c) => c.vehicleId === p.vehicle_id));
-  const match = pickMatchup(candidates, dateKey, paid?.vehicle_id ?? null);
-  if (!match) return null;
-
-  const created = await createBattle(service, {
-    battle_date: dateKey,
-    starts_at: startsAt.toISOString(),
-    ends_at: endsAt.toISOString(),
-    vehicle_a_id: match.a.vehicleId,
-    vehicle_b_id: match.b.vehicleId,
-    score_a: match.a.score,
-    score_b: match.b.score,
+  const takenCars = existing.flatMap((b) => [b.vehicle_a_id, b.vehicle_b_id]);
+  const ownerOf = new Map(candidates.map((c) => [c.vehicleId, c.ownerId]));
+  const taken = {
+    vehicleIds: takenCars,
+    ownerIds: takenCars.flatMap((id) => {
+      const owner = ownerOf.get(id) ?? vehicleById.get(id)?.owner_id;
+      return owner ? [owner] : [];
+    }),
+  };
+  // Paid spots lead, first paid first, one per battle.
+  const paidSpots = await listOpenPriority(service);
+  const matches = pickMatchups(candidates, dateKey, openSlots.length, {
+    paidLeadIds: paidSpots.map((p) => p.vehicle_id),
+    taken,
   });
-  if (!created) return getBattleByDate(service, dateKey);
-  if (paid && created.vehicle_a_id === paid.vehicle_id) {
-    await assignPriority(service, paid.id, created.id).catch((err) => console.error("assignPriority failed:", err));
-  }
 
-  // Only the run that created it tells the owners.
   const nameOf = (id: string) => {
     const v = vehicleById.get(id);
     return v ? vehicleDisplayName(v) : "car";
   };
-  for (const [mine, theirs] of [
-    [match.a, match.b],
-    [match.b, match.a],
-  ] as const) {
-    try {
-      await service.from("notifications").insert({
-        user_id: mine.ownerId,
-        kind: "battle_entered",
-        actor_id: null,
-        target_type: "battle",
-        target_id: created.id,
-      });
-      if (await claimLogSlot(service, mine.ownerId, dateKey, "battle", 0)) {
-        await sendPushToUser(
-          mine.ownerId,
-          {
-            title: "Your car is in today's Build Battle",
-            body: `Your ${nameOf(mine.vehicleId)} is up against a ${nameOf(theirs.vehicleId)}. Share it and get your votes in.`,
-            url: `/battle/${created.id}`,
-          },
-          "daily_challenge",
-        );
+  const made: Battle[] = [];
+  for (const [i, match] of matches.entries()) {
+    const created = await createBattle(service, {
+      battle_date: dateKey,
+      slot: openSlots[i],
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      vehicle_a_id: match.a.vehicleId,
+      vehicle_b_id: match.b.vehicleId,
+      score_a: match.a.score,
+      score_b: match.b.score,
+    });
+    // Another run got this slot first (or, before 0145, a day holds one).
+    if (!created) break;
+    made.push(created);
+    const paid = paidSpots.find((p) => p.vehicle_id === created.vehicle_a_id);
+    if (paid) {
+      await assignPriority(service, paid.id, created.id).catch((err) => console.error("assignPriority failed:", err));
+    }
+
+    // Only the run that created it tells the owners.
+    for (const [mine, theirs] of [
+      [match.a, match.b],
+      [match.b, match.a],
+    ] as const) {
+      try {
+        await service.from("notifications").insert({
+          user_id: mine.ownerId,
+          kind: "battle_entered",
+          actor_id: null,
+          target_type: "battle",
+          target_id: created.id,
+        });
+        if (await claimLogSlot(service, mine.ownerId, dateKey, "battle", 0)) {
+          await sendPushToUser(
+            mine.ownerId,
+            {
+              title: "Your car is in today's Build Battle",
+              body: `Your ${nameOf(mine.vehicleId)} is up against a ${nameOf(theirs.vehicleId)}. Share it and get your votes in.`,
+              url: `/battle/${created.id}`,
+            },
+            "daily_challenge",
+          );
+        }
+      } catch (err) {
+        console.error("battle owner alert failed:", err);
       }
-    } catch (err) {
-      console.error("battle owner alert failed:", err);
     }
   }
-  return created;
+  return made.length > 0 ? getBattlesByDate(service, dateKey) : existing;
 }
 
 /** Settles every ended battle once: pays the winner's owner and everyone

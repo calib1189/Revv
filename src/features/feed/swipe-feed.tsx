@@ -45,6 +45,7 @@ export function SwipeFeed({
   justRated = [],
   topBuilds = [],
   battle = null,
+  battlesLeft = 0,
   battleResult = null,
   battleResultFirst = false,
   viewerUsername = null,
@@ -62,6 +63,8 @@ export function SwipeFeed({
   topBuilds?: JustRatedSlideData[];
   /** Today's Build Battle, leading the feed until you've voted. */
   battle?: BattleView | null;
+  /** Today's other battles still waiting on a vote. */
+  battlesLeft?: number;
   /** Yesterday's battle, when anyone voted in it: its result reveal. */
   battleResult?: BattleView | null;
   /** The result hasn't been watched on this device yet, so it leads. */
@@ -309,6 +312,7 @@ export function SwipeFeed({
           {battle && !battleDone && category === null && (
             <BattleFeedSlide
               view={battle}
+              more={battlesLeft}
               isAuthenticated={isAuthenticated}
               viewerUsername={viewerUsername}
               slideHeight={feedHeight}

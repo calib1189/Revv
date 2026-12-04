@@ -88,3 +88,44 @@ function pairFrom(pool: BattleCandidate[], dayKey: string) {
   }
   return null;
 }
+
+/** How many battles a Sorza day has (0145; slots 0..2). */
+export const BATTLES_PER_DAY = 3;
+
+/** The rest of a day's battles: up to `count` pairs, each from
+ * pickMatchup, with no car and no owner in two of the day's battles (one
+ * owner's win can't be paid twice a day, and it spreads the turns).
+ * `taken` is the cars and owners already in the day's earlier battles;
+ * `paidLeadIds` are cars whose owners skipped the line, first paid first,
+ * each leading a battle while there are slots. */
+export function pickMatchups(
+  candidates: BattleCandidate[],
+  dayKey: string,
+  count: number,
+  {
+    paidLeadIds = [],
+    taken = { vehicleIds: [], ownerIds: [] },
+  }: { paidLeadIds?: string[]; taken?: { vehicleIds: string[]; ownerIds: string[] } } = {},
+): { a: BattleCandidate; b: BattleCandidate }[] {
+  const usedCars = new Set(taken.vehicleIds);
+  const usedOwners = new Set(taken.ownerIds);
+  const paidQueue = [...paidLeadIds];
+  const pairs: { a: BattleCandidate; b: BattleCandidate }[] = [];
+
+  while (pairs.length < count) {
+    const pool = candidates.filter((c) => !usedCars.has(c.vehicleId) && !usedOwners.has(c.ownerId));
+    let lead: string | null = null;
+    while (paidQueue.length > 0 && lead === null) {
+      const id = paidQueue.shift()!;
+      if (pool.some((c) => c.vehicleId === id)) lead = id;
+    }
+    const pair = pickMatchup(pool, dayKey, lead);
+    if (!pair) break;
+    pairs.push(pair);
+    for (const c of [pair.a, pair.b]) {
+      usedCars.add(c.vehicleId);
+      usedOwners.add(c.ownerId);
+    }
+  }
+  return pairs;
+}
