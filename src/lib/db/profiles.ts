@@ -355,3 +355,21 @@ export async function updateProfileAvatar(
   if (error) throw error;
   return data;
 }
+
+/** Every account's id, names and ban flag, paged past PostgREST's row
+ * cap: the admin founder DM's audience. */
+export async function listAllProfilesBrief(
+  supabase: SupabaseClient<Database>,
+): Promise<Pick<Profile, "id" | "username" | "display_name" | "is_banned">[]> {
+  const all: Pick<Profile, "id" | "username" | "display_name" | "is_banned">[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, is_banned")
+      .order("created_at", { ascending: true })
+      .range(from, from + 999);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < 1000) return all;
+  }
+}

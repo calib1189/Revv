@@ -12,6 +12,7 @@ import {
   ReceiptIcon,
   ClockIcon,
   PersonPlusIcon,
+  ChatBubbleIcon,
 } from "@/components/ui/icons";
 import type { AdminQueueCounts } from "@/lib/admin/queue-counts";
 
@@ -96,6 +97,13 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
         label: "Users",
         description: "Verified badges, Founder title, bans",
         icon: UsersIcon,
+        color: "#0a84ff",
+      },
+      {
+        href: "/admin/founder-dm",
+        label: "Founder DM",
+        description: "Message everyone you haven't talked to yet",
+        icon: ChatBubbleIcon,
         color: "#0a84ff",
       },
       {

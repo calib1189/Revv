@@ -96,3 +96,22 @@ export async function getUnreadMessageCount(
   if (error) throw error;
   return count ?? 0;
 }
+
+/** Many text messages at once, in chunks. Server-only, with the
+ * service-role client (the admin founder DM), so the per-user message
+ * rate limit in RLS doesn't stop it partway. */
+export async function insertTextMessages(
+  service: SupabaseClient<Database>,
+  rows: { conversationId: string; senderId: string; body: string }[],
+): Promise<void> {
+  for (let i = 0; i < rows.length; i += 200) {
+    const { error } = await service.from("messages").insert(
+      rows.slice(i, i + 200).map((r) => ({
+        conversation_id: r.conversationId,
+        sender_id: r.senderId,
+        body: r.body,
+      })),
+    );
+    if (error) throw error;
+  }
+}

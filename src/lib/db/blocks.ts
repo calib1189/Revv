@@ -74,3 +74,17 @@ export async function listBlockedEitherDirection(
   if (error) throw error;
   return (data as string[] | null) ?? [];
 }
+
+/** Everyone on either side of a block with this user. Server-only, with
+ * the service-role client: RLS only shows a user their own blocks. */
+export async function listBlockedEitherWay(
+  service: SupabaseClient<Database>,
+  userId: string,
+): Promise<Set<string>> {
+  const { data, error } = await service
+    .from("blocks")
+    .select("blocker_id, blocked_id")
+    .or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`);
+  if (error) throw error;
+  return new Set(data.map((b) => (b.blocker_id === userId ? b.blocked_id : b.blocker_id)));
+}

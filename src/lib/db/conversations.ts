@@ -81,3 +81,53 @@ export function otherParticipant(
     ? conversation.user_b_id
     : conversation.user_a_id;
 }
+
+/** Everyone this user has actually talked to: the other side of each of
+ * their conversations that holds at least one message. Server-only, with
+ * the service-role client (the admin founder DM). */
+export async function listTalkedToUserIds(
+  service: SupabaseClient<Database>,
+  userId: string,
+): Promise<Set<string>> {
+  const conversations = await listConversationsForUser(service, userId);
+  if (conversations.length === 0) return new Set();
+  const withMessages = new Set<string>();
+  const ids = conversations.map((c) => c.id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await service
+      .from("messages")
+      .select("conversation_id")
+      .in("conversation_id", ids.slice(i, i + 200));
+    if (error) throw error;
+    for (const row of data) withMessages.add(row.conversation_id);
+  }
+  return new Set(
+    conversations.filter((c) => withMessages.has(c.id)).map((c) => otherParticipant(c, userId)),
+  );
+}
+
+/** One conversation between this user and each of the others, creating
+ * the missing ones; keyed by the other user. Server-only, with the
+ * service-role client: callers must already have ruled out blocks, which
+ * RLS would otherwise check. */
+export async function ensureConversationsWith(
+  service: SupabaseClient<Database>,
+  userId: string,
+  otherUserIds: string[],
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  for (let i = 0; i < otherUserIds.length; i += 200) {
+    const pairs = otherUserIds.slice(i, i + 200).map((other) => {
+      const [userAId, userBId] = orderPair(userId, other);
+      return { user_a_id: userAId, user_b_id: userBId };
+    });
+    const { error } = await service
+      .from("conversations")
+      .upsert(pairs, { onConflict: "user_a_id,user_b_id", ignoreDuplicates: true });
+    if (error) throw error;
+  }
+  for (const conversation of await listConversationsForUser(service, userId)) {
+    result.set(otherParticipant(conversation, userId), conversation.id);
+  }
+  return result;
+}
