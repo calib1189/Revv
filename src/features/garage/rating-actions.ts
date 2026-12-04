@@ -20,7 +20,9 @@ import {
   savePendingBuildRating,
   getPendingBuildRating,
   clearPendingBuildRating,
+  saveRatingInputHash,
 } from "@/lib/db/builds";
+import { ratingInputFingerprint, shouldHoldScore } from "@/lib/rating/score-hold";
 import { insertBuildRatingHistory } from "@/lib/db/build-rating-history";
 import { listBuildParts } from "@/lib/db/build-parts";
 import { buildRatingSummary } from "@/lib/rating/build-summary";
@@ -59,7 +61,29 @@ async function fetchRatingPhoto(url: string): Promise<RatingPhoto> {
 
 export interface GenerateRatingResult {
   data?: BuildRating;
+  /** The re-rate came back lower on an unchanged build, so `data` is the
+   * saved rating, which stands (lib/rating/score-hold). */
+  held?: boolean;
   error?: string;
+}
+
+/** The build's saved real rating as a BuildRating, or null if it has none. */
+function savedRating(build: Awaited<ReturnType<typeof getOrCreateActiveBuild>>): BuildRating | null {
+  if (
+    build.ai_rating_score == null ||
+    build.ai_rating_strengths == null ||
+    build.ai_rating_limiting_factors == null ||
+    build.ai_rating_subscores == null
+  ) {
+    return null;
+  }
+  return {
+    score: build.ai_rating_score,
+    strengths: build.ai_rating_strengths,
+    limitingFactors: build.ai_rating_limiting_factors,
+    subscores: build.ai_rating_subscores as unknown as BuildRatingSubscores,
+    isMock: false,
+  };
 }
 
 export async function generateBuildRatingAction(
@@ -165,10 +189,12 @@ async function rateBuild(
   }
 
   const summary = buildRatingSummary(vehicle, buildParts);
+  const kind = vehicleKind(vehicle.category);
+  const fingerprint = ratingInputFingerprint({ photoUrls, summary, kind });
   const provider = getRatingProvider();
 
   try {
-    const rating = await provider.rateBuild(photos, summary, vehicleKind(vehicle.category));
+    const rating = await provider.rateBuild(photos, summary, kind);
     // Recorded the moment a real result comes back, so the daily limit
     // is on the AI call itself.
     const build = await getOrCreateActiveBuild(supabase, vehicleId);
@@ -181,6 +207,25 @@ async function rateBuild(
       await savePendingBuildRating(createServiceRoleClient(), build.id, rating);
       return { data: rating };
     }
+    // Same photos, same mods, lower number: that's the AI's wobble on an
+    // unchanged build, so the saved score stands and the owner sees it
+    // hold (lib/rating/score-hold). Nothing is written; the saved rating
+    // is still the real SORZA rating of this exact build.
+    // ai_rating_input_hash is undefined until 0147 is applied, which
+    // reads as "unknown" and lets the new score count, as before.
+    const saved = savedRating(build);
+    if (
+      saved &&
+      shouldHoldScore({
+        savedScore: build.ai_rating_score,
+        savedFingerprint: build.ai_rating_input_hash ?? null,
+        newScore: rating.score,
+        fingerprint,
+      })
+    ) {
+      revalidatePath(`/garage/${vehicleId}`);
+      return { data: saved, held: true };
+    }
     // Saved straight away: the score is SORZA's judgment of the build,
     // not a guess about the car for the owner to correct, and a separate
     // Save step left most first scores unsaved (see CLAUDE.md invariant
@@ -188,6 +233,9 @@ async function rateBuild(
     // provider returned, never anything a client supplied (0088).
     const serviceRole = createServiceRoleClient();
     await updateBuildRating(serviceRole, build.id, rating);
+    await saveRatingInputHash(serviceRole, build.id, fingerprint).catch((err) =>
+      console.error("saveRatingInputHash failed (is 0147 applied?):", err),
+    );
     await insertBuildRatingHistory(serviceRole, build.id, rating).catch((err) =>
       console.error("insertBuildRatingHistory failed:", err),
     );

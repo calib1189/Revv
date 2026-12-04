@@ -302,6 +302,18 @@ export async function clearPendingBuildRating(supabase: SupabaseClient<Database>
   if (error) throw error;
 }
 
+/** Records what the saved rating was judged on (lib/rating/score-hold).
+ * A write of its own, best-effort, so ratings keep saving on a database
+ * that doesn't have 0147's column yet. Service role only (0147). */
+export async function saveRatingInputHash(
+  supabase: SupabaseClient<Database>,
+  id: string,
+  hash: string,
+): Promise<void> {
+  const { error } = await supabase.from("builds").update({ ai_rating_input_hash: hash }).eq("id", id);
+  if (error) throw error;
+}
+
 /** Marks the moment an AI rating call actually happened — independent of
  * ai_rating_rated_at (only set when a rating is confirmed). This is what
  * the 24h rate limit checks in generateBuildRatingAction: without it, a

@@ -106,6 +106,9 @@ export function RateBuildPanel({
   // resolves; the reveal component charges for as long as that takes.
   const [isRevealing, setIsRevealing] = useState(false);
   const [revealResult, setRevealResult] = useState<BuildRating | null>(null);
+  // A re-rate of an unchanged build that came back lower: the saved
+  // score stands, and the reveal says so.
+  const [held, setHeld] = useState(false);
   const [decalOffer, setDecalOffer] = useState<DecalOffer | null>(null);
   const [rerateOpen, setRerateOpen] = useState(false);
 
@@ -134,6 +137,7 @@ export function RateBuildPanel({
     setError(null);
     setPending(null);
     setRevealResult(null);
+    setHeld(false);
     setIsGenerating(true);
     setIsRevealing(true);
     try {
@@ -142,6 +146,7 @@ export function RateBuildPanel({
         setError(result.error);
         setIsRevealing(false);
       } else if (result.data) {
+        setHeld(result.held === true);
         setRevealResult(result.data);
       }
     } catch {
@@ -285,7 +290,7 @@ export function RateBuildPanel({
   if (currentScore != null) {
     return (
       <>
-        {isRevealing && <RatingReveal result={revealResult} onDone={handleRevealDone} decal={revealDecal} kind={kind} />}
+        {isRevealing && <RatingReveal result={revealResult} onDone={handleRevealDone} decal={revealDecal} kind={kind} landedLabel={held ? "Your score holds" : undefined} />}
         {decalSheet}
         <div className="glass-raised elev-2 rounded-[28px] p-5 sm:p-6">
           <RatingBreakdownTrigger
@@ -376,7 +381,7 @@ export function RateBuildPanel({
 
   return (
     <>
-      {isRevealing && <RatingReveal result={revealResult} onDone={handleRevealDone} decal={revealDecal} kind={kind} />}
+      {isRevealing && <RatingReveal result={revealResult} onDone={handleRevealDone} decal={revealDecal} kind={kind} landedLabel={held ? "Your score holds" : undefined} />}
       {decalSheet}
       <div className="glass-raised elev-2 flex flex-col items-center rounded-[28px] px-6 py-8 text-center">
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent/12 text-accent">
