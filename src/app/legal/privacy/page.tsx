@@ -29,7 +29,7 @@ export default function PrivacyPage() {
               address, and email, collected at checkout so the order can be printed and delivered
             </li>
             <li>
-              Purchases you make, such as points packs and printed products. Card details are
+              Purchases you make, such as SORZA Coin packs and printed products. Card details are
               handled entirely by Stripe or Apple; we never see them
             </li>
             <li>Garage data: vehicles, builds, parts, maintenance records you enter</li>

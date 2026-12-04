@@ -210,7 +210,7 @@ export async function DailyPageContent() {
 
       <p className="mt-12 px-1 text-[0.6875rem] leading-relaxed text-muted/80">
         A new challenge starts every day at midnight Central time. Winners are decided by community votes; ties
-        share the place. Prizes are points and badges inside SORZA only. Apple is not a sponsor of, and is not
+        share the place. Prizes are SORZA Coins and badges inside SORZA only. Apple is not a sponsor of, and is not
         involved in, Sorza Daily.
       </p>
     </div>

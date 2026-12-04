@@ -208,7 +208,7 @@ export async function createPointsCheckoutSession({
   return stripeRequest<{ url: string | null }>("/checkout/sessions", {
     mode: "payment",
     "line_items[0][price_data][currency]": "usd",
-    "line_items[0][price_data][product_data][name]": `${points.toLocaleString("en-US")} SORZA points`,
+    "line_items[0][price_data][product_data][name]": `${points.toLocaleString("en-US")} SORZA Coins`,
     "line_items[0][price_data][unit_amount]": String(priceCents),
     "line_items[0][quantity]": "1",
     ...(customerEmail ? { customer_email: customerEmail } : {}),

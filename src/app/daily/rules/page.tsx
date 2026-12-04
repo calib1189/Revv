@@ -24,7 +24,7 @@ export default function DailyRulesPage() {
         <section>
           <h2 className="mb-2 text-base font-semibold">1. No purchase necessary</h2>
           <p>
-            Entering and voting are free. Buying anything, including points or cosmetics, never improves your chances of
+            Entering and voting are free. Buying anything, including SORZA Coins or cosmetics, never improves your chances of
             winning.
           </p>
         </section>
@@ -70,7 +70,7 @@ export default function DailyRulesPage() {
         <section>
           <h2 className="mb-2 text-base font-semibold">6. Prizes</h2>
           <p>
-            The prize is the one shown on the challenge, plus the usual points. Prizes can&apos;t be swapped for cash
+            The prize is the one shown on the challenge, plus the usual SORZA Coins. Prizes can&apos;t be swapped for cash
             unless the sponsor offers that. SORZA contacts the winner in the app within 3 days of the challenge ending.
             If the winner doesn&apos;t reply within 14 days, the prize goes to the next place. Physical prizes ship to
             addresses in the United States. Winners are responsible for any taxes on their prize.

@@ -374,8 +374,8 @@ function TodaySection({ today, onNavigate }: { today: PulseData["today"]; onNavi
     rows.push({
       key: "share-bonus",
       icon: "gift",
-      title: shareBonus === "pending" ? "We're checking your post" : `+${SHARE_BONUS.points} points for sharing SORZA`,
-      detail: shareBonus === "pending" ? "Share SORZA · Points soon" : "Post SORZA on your socials, send a screenshot",
+      title: shareBonus === "pending" ? "We're checking your post" : `Share SORZA, get ${SHARE_BONUS.points} Coins`,
+      detail: shareBonus === "pending" ? "Share SORZA · Coins soon" : "Post SORZA on your socials, send a screenshot",
       href: SHARE_BONUS_PATH,
       isNew: shareBonus === "open",
     });

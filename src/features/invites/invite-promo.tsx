@@ -33,14 +33,14 @@ export function InvitePromo() {
   }, [pathname]);
 
   return (
-    <Sheet open={open} onClose={() => setOpen(false)} title="Invite friends, earn points">
+    <Sheet open={open} onClose={() => setOpen(false)} title="Invite friends, earn SORZA Coins">
       <div className="text-center">
         <p className="numeral text-[3.5rem] font-bold leading-none tracking-[-0.04em] text-accent">+{REFERRAL_POINTS}</p>
         <h3 className="mt-2 text-balance text-[1.5rem] font-bold leading-tight tracking-[-0.025em]">
-          points for every friend you bring to SORZA
+          SORZA Coins for every friend you bring
         </h3>
         <p className="mt-2 text-[0.9375rem] leading-snug text-muted">
-          They get {REFERRAL_POINTS} too, once they add their car. {REFERRAL_POINTS} points is a free instant re-rate.
+          They get {REFERRAL_POINTS} too, once they add their car. {REFERRAL_POINTS} Coins is a free instant re-rate.
         </p>
       </div>
 

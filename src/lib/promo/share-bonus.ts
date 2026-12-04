@@ -41,8 +41,8 @@ export function isShareBonusPushDue(now: Date): boolean {
 
 export function shareBonusPushPayload(): PushPayload {
   return {
-    title: `${SHARE_BONUS.points} points for posting about SORZA`,
-    body: "Post SORZA on your TikTok, Instagram or any social, send us a screenshot, and we'll add the points.",
+    title: `${SHARE_BONUS.points} Coins for posting about us`,
+    body: "Post SORZA on your TikTok, Instagram or any social, send us a screenshot, and we'll add the Coins.",
     url: SHARE_BONUS_PATH,
   };
 }

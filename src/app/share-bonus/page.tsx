@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Share SORZA" };
 const STEPS = [
   "Post about SORZA on TikTok, Instagram, YouTube, X, Facebook or Snapchat: your car's score, a battle, a video, anything.",
   "Take a screenshot that shows the post and your account name.",
-  "Send it below. We check it and add the points, usually within a day.",
+  "Send it below. We check it and add the Coins, usually within a day.",
 ];
 
 /** Post about SORZA anywhere, send proof, get points once an admin checks
@@ -40,7 +40,7 @@ export default async function ShareBonusPage() {
     <div className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
       <p className="numeral text-[3rem] font-bold leading-none tracking-[-0.04em] text-accent">+{SHARE_BONUS.points}</p>
       <h1 className="mt-2 text-balance text-[2rem] font-bold leading-tight tracking-[-0.03em]">
-        points for posting about SORZA
+        SORZA Coins for posting about us
       </h1>
       <p className="mt-2 text-[0.9375rem] text-muted">
         {live ? `Through ${endDate}. Once per person.` : "This offer has ended."}
@@ -48,12 +48,12 @@ export default async function ShareBonusPage() {
 
       <div className="mt-7 flex flex-col gap-6">
         {paid ? (
-          <Status icon={<CheckIcon className="h-5 w-5" />} tone="success" title={`${SHARE_BONUS.points} points added`}>
-            Thanks for sharing SORZA. They&apos;re in your points balance now.
+          <Status icon={<CheckIcon className="h-5 w-5" />} tone="success" title={`${SHARE_BONUS.points} Coins added`}>
+            Thanks for sharing SORZA. They&apos;re in your Coins balance now.
           </Status>
         ) : proof?.status === "pending" ? (
           <Status icon={<ClockIcon className="h-5 w-5" />} tone="muted" title="We're checking your post">
-            You&apos;ll get a notification when the points are added, usually within a day.
+            You&apos;ll get a notification when the Coins are added, usually within a day.
           </Status>
         ) : (
           <>

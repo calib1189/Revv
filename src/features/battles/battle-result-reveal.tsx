@@ -75,9 +75,9 @@ const VERDICT_COPY: Record<BattleVerdict["kind"], (v: { winner: BattleCar | null
   missed: ({ picked }) => ({ title: "Not this time", line: `You backed ${picked?.title ?? "the other car"}. New battle's up.` }),
   "owner-won": () => ({ title: "Your build won", line: "The crowd picked yours." }),
   "owner-lost": () => ({ title: "Your build lost this one", line: "Close it out next time. Every vote counts." }),
-  "no-winner": () => ({ title: "Dead heat", line: "No winner, so no points this round." }),
-  "no-vote": () => ({ title: "You sat this one out", line: `Vote in today's battle for +${BATTLE_POINTS.voted} points.` }),
-  "signed-out": () => ({ title: "Want in on the next one?", line: "Sign in to vote and earn points." }),
+  "no-winner": () => ({ title: "Dead heat", line: "No winner, so no Coins this round." }),
+  "no-vote": () => ({ title: "You sat this one out", line: `Vote in today's battle for +${BATTLE_POINTS.voted} Coins.` }),
+  "signed-out": () => ({ title: "Want in on the next one?", line: "Sign in to vote and earn SORZA Coins." }),
 };
 
 /**
@@ -365,7 +365,7 @@ export function BattleResultReveal({
                   className={`numeral flex-shrink-0 rounded-full px-3.5 py-1.5 text-[1.125rem] font-bold tracking-[-0.02em] ${
                     good ? "bg-accent text-white" : "bg-white/15 text-white"
                   }`}
-                  aria-label={`${verdict.points} points`}
+                  aria-label={`${verdict.points} Coins`}
                 >
                   +{shownPoints}
                 </span>

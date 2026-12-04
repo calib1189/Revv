@@ -29,7 +29,7 @@ describe("post bonus window", () => {
 
   it("promises the points it pays and opens the composer", () => {
     const payload = postBonusPushPayload();
-    expect(payload.body).toContain(`${POST_BONUS.points} points`);
+    expect(payload.body).toContain(`${POST_BONUS.points} Coins`);
     expect(payload.url).toBe("/feed/new");
   });
 });

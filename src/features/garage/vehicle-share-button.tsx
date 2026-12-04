@@ -249,7 +249,7 @@ export function TikTokShareButton({
     }
     const result = await claimTikTokSharePointsAction(vehicleId).catch(() => ({
       awarded: 0,
-      error: "Couldn't add your points. Try again.",
+      error: "Couldn't add your Coins. Try again.",
     }));
     if (result.error) {
       setNote({ text: result.error, tone: "danger" });
@@ -258,7 +258,7 @@ export function TikTokShareButton({
       setNote({
         text:
           result.awarded > 0
-            ? `+${result.awarded} points. ${direct ? "Your card is in TikTok, caption copied." : native ? "Your card is the newest photo in TikTok, caption copied." : "Caption copied, paste it into your post."}`
+            ? `+${result.awarded} Coins. ${direct ? "Your card is in TikTok, caption copied." : native ? "Your card is the newest photo in TikTok, caption copied." : "Caption copied, paste it into your post."}`
             : "Caption copied. Paste it into your TikTok post.",
         tone: result.awarded > 0 ? "accent" : "muted",
       });

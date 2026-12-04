@@ -10,7 +10,7 @@ type CopyStatus = "idle" | "copied" | "failed";
 /** Your invite link, with Share (the native sheet) and Copy. */
 export function InviteLinkCard({ url, username }: { url: string; username: string }) {
   const [status, setStatus] = useState<CopyStatus>("idle");
-  const text = `Join me on SORZA and get your ride rated out of 100. Sign up with my link, or enter @${username} as who invited you, and we both get ${REFERRAL_POINTS} points when you add your ride.`;
+  const text = `Join me on SORZA and get your ride rated out of 100. Sign up with my link, or enter @${username} as who invited you, and we both get ${REFERRAL_POINTS} Coins when you add your ride.`;
   const displayUrl = url.replace(/^https?:\/\//, "");
 
   async function copy() {
@@ -48,7 +48,7 @@ export function InviteLinkCard({ url, username }: { url: string; username: strin
       </div>
       <p className="mt-3 text-[0.8125rem] leading-snug text-muted">
         Friends who join through the app can enter <span className="font-semibold text-foreground">@{username}</span> when
-        it asks who invited them. You each get {REFERRAL_POINTS} points once they add their car.
+        it asks who invited them. You each get {REFERRAL_POINTS} Coins once they add their car.
       </p>
     </div>
   );

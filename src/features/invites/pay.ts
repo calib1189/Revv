@@ -25,7 +25,7 @@ export async function payReferralIfEarned(inviteeId: string): Promise<void> {
     await sendPushToUser(
       referral.referrer_id,
       {
-        title: `+${REFERRAL_POINTS} points`,
+        title: `+${REFERRAL_POINTS} Coins`,
         body: `@${invitee?.username ?? "Your friend"} added their car, so your invite paid off. They got ${REFERRAL_POINTS} too.`,
         url: "/invite",
       },

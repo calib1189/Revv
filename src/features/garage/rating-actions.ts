@@ -90,11 +90,11 @@ export async function generateBuildRatingAction(
   let chargeId: string | null = null;
   if (cost > 0) {
     if (options.pointsShown == null || cost > options.pointsShown) {
-      return { error: `Re-rating this build costs ${cost} points.` };
+      return { error: `Re-rating this build costs ${cost} Coins.` };
     }
     const balance = await getPointsBalance(supabase, user.id);
     if (balance < cost) {
-      return { error: `You need ${cost} points to re-rate. You have ${balance}.` };
+      return { error: `You need ${cost} Coins to re-rate. You have ${balance}.` };
     }
     chargeId = crypto.randomUUID();
     // Every paid re-rate is an 'instant_rerate' ledger row (0112), at

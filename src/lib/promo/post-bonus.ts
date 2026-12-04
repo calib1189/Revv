@@ -48,8 +48,8 @@ export function isPromoPushHour(localHour: number): boolean {
 
 export function postBonusPushPayload(): PushPayload {
   return {
-    title: `${POST_BONUS.points} points for one post`,
-    body: `Post a photo or video of your car before Tuesday night and we'll drop ${POST_BONUS.points} points in your account.`,
+    title: `${POST_BONUS.points} Coins for one post`,
+    body: `Post a photo or video of your car before Tuesday night and we'll drop ${POST_BONUS.points} Coins in your account.`,
     url: "/feed/new",
   };
 }

@@ -35,7 +35,7 @@ export default async function AdminShareProofsPage() {
       <h1 className="mb-2 text-2xl font-semibold tracking-tight">Share proofs</h1>
       <p className="mb-6 text-sm text-muted">
         Approve if the screenshot shows a real post about SORZA on their own account. Approving adds{" "}
-        {SHARE_BONUS.points} points and tells them; each person can only be paid once.
+        {SHARE_BONUS.points} Coins and tells them; each person can only be paid once.
       </p>
 
       {rows.length === 0 ? (

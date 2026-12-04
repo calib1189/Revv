@@ -11,6 +11,8 @@ import { getStoreItem, STORE_CATEGORY_LABELS, type StoreItem } from "@/lib/store
 import type { ChestTier } from "@/lib/streak/chest";
 import { hapticLanding, hapticSnap, hapticTierUp } from "@/lib/haptics";
 import { CheckIcon, GarageIcon, WheelIcon } from "@/components/ui/icons";
+import { PointsIcon } from "@/components/ui/points-icon";
+import { COINS_NAME } from "@/lib/points/name";
 import { GarageScene, hexToRgb, type GarageLayout } from "@/features/daily/garage-scene";
 
 /*
@@ -54,7 +56,7 @@ const PUSH_MS = 4300;
 const PRIZE_AT = 0.66;
 const PRIZE_FLOOR = 0.9;
 
-type Prize = { tier: ChestTier; points: number; item: StoreItem | null };
+type Prize = { tier: ChestTier; points: number; item: StoreItem | null; balance: number | null };
 type Stage = "intro" | "ready" | "opening" | "reveal" | "error";
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -86,18 +88,82 @@ function standsOnFloor(prize: Prize) {
 /** The prize, in the garage. Points and name colours hang in the light;
  * a background or ring is shown the way it looks in the app, on a panel
  * standing on the floor and lit like everything else in there. */
-function PrizeHero({ prize, color, username, avatarUrl }: { prize: Prize; color: string; username: string; avatarUrl: string | null }) {
-  const item = prize.item;
-  if (!item) {
-    return (
+/** Counts up to the amount once it's showing. */
+function useCountUp(target: number, running: boolean, ms = 900) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t = window.setTimeout(() => setValue(target), 0);
+      return () => window.clearTimeout(t);
+    }
+    let raf = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const p = clamp((now - start) / ms);
+      setValue(Math.round(target * easeOut(p)));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, running, ms]);
+  return value;
+}
+
+/** A Coins prize: the SORZA Coin hanging in the light. It spins
+ * as the door rises and comes to rest facing you as the door tops out;
+ * then it gives a small pop and the amount rises in under it, counting
+ * up. Kept spare on purpose: the coin, the number, the room's light. */
+function PointsHero({ points, color, revealed }: { points: number; color: string; revealed: boolean }) {
+  const shown = useCountUp(points, revealed);
+  return (
+    // Raised so the coin hangs just under the light and the number sits
+    // above the strip, clear of it and of the door.
+    <div className="flex -translate-y-[26px] flex-col items-center">
+      <div className="relative h-16 w-16">
+        <span
+          aria-hidden
+          className="points-halo absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ background: `radial-gradient(circle, ${rgba(color, 0.3)} 0%, ${rgba(color, 0.08)} 40%, transparent 70%)` }}
+        />
+        <div className="points-coin-float relative h-full w-full" data-revealed={revealed ? "1" : undefined}>
+          <div className={`h-full w-full ${revealed ? "points-coin-pop" : ""}`}>
+            <div className="points-coin-spin relative h-full w-full">
+              <span className="points-coin-face absolute inset-0">
+                <PointsIcon large className="h-full w-full" />
+              </span>
+              <span className="points-coin-face points-coin-back absolute inset-0">
+                <PointsIcon large className="h-full w-full" />
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
       <p
-        className="numeral text-[5rem] font-bold leading-none tracking-[-0.05em] text-white"
-        style={{ textShadow: `0 0 34px ${rgba(color, 0.55)}, 0 6px 24px rgba(0,0,0,0.6)` }}
+        className={`numeral mt-2 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] text-white transition-[opacity,transform] duration-500 ease-out ${revealed ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
+        style={{ textShadow: `0 0 24px ${rgba(color, 0.35)}` }}
       >
-        +{prize.points}
+        +{shown.toLocaleString("en-US")}
       </p>
-    );
-  }
+    </div>
+  );
+}
+
+function PrizeHero({
+  prize,
+  color,
+  username,
+  avatarUrl,
+  revealed = false,
+}: {
+  prize: Prize;
+  color: string;
+  username: string;
+  avatarUrl: string | null;
+  revealed?: boolean;
+}) {
+  const item = prize.item;
+  if (!item) return <PointsHero points={prize.points} color={color} revealed={revealed} />;
   if (item.category === "name_color") {
     return (
       <p className="max-w-[80vw] truncate px-2 text-[2.1rem] font-bold tracking-[-0.03em]" style={{ filter: "drop-shadow(0 6px 18px rgba(0,0,0,0.6))" }}>
@@ -182,7 +248,12 @@ export function GarageOverlay({
         setStage("error");
         return;
       }
-      const p = { tier: result.tier, points: result.points, item: result.itemId ? (getStoreItem(result.itemId) ?? null) : null };
+      const p = {
+        tier: result.tier,
+        points: result.points,
+        item: result.itemId ? (getStoreItem(result.itemId) ?? null) : null,
+        balance: result.balance ?? null,
+      };
       prizeRef.current = p;
       setPrize(p);
     });
@@ -363,7 +434,7 @@ export function GarageOverlay({
               className="absolute left-0 top-0"
               style={{ transform: `translate(${box.anchorX}px, ${box.top + box.height * PRIZE_AT}px) translate(-50%, -50%)` }}
             >
-              <PrizeHero prize={prize} color={color} username={username} avatarUrl={avatarUrl} />
+              <PrizeHero prize={prize} color={color} username={username} avatarUrl={avatarUrl} revealed={stage === "reveal"} />
             </div>
           )}
         </div>
@@ -416,10 +487,22 @@ export function GarageOverlay({
             </div>
           ) : (
             <div className="garage-copy-in" style={{ animationDelay: "200ms" }}>
-              <p className="text-[2rem] font-bold leading-tight tracking-[-0.035em]">
-                <span className="numeral">{prize.points}</span> points
+              <p className="flex items-center justify-center gap-2 text-[2rem] font-bold leading-tight tracking-[-0.035em]">
+                <PointsIcon className="h-8 w-8" />
+                <span>
+                  <span className="numeral">{prize.points.toLocaleString("en-US")}</span>{" "}
+                  {prize.points === 1 ? "SORZA Coin" : COINS_NAME}
+                </span>
               </p>
-              <p className="mt-1 text-[0.875rem] text-white/60">Added to your balance.</p>
+              <p className="mt-1 text-[0.875rem] text-white/60">
+                {prize.balance !== null ? (
+                  <>
+                    Added. You have <span className="numeral font-semibold text-white/85">{prize.balance.toLocaleString("en-US")}</span>.
+                  </>
+                ) : (
+                  "Added to your balance."
+                )}
+              </p>
             </div>
           )}
           {error && <p className="text-[0.8125rem] text-white/70">{error}</p>}
@@ -496,7 +579,7 @@ export function ChestOpener({
           <span className="relative mt-4 block text-[1.25rem] font-bold tracking-[-0.02em]">
             {streakDay ? `Day ${streakDay} garage` : "Today's garage"}
           </span>
-          <span className="relative mt-1 block text-[0.875rem] text-white/65">Points, or a cosmetic you can&apos;t buy</span>
+          <span className="relative mt-1 block text-[0.875rem] text-white/65">SORZA Coins, or a cosmetic you can&apos;t buy</span>
           <span className="relative mt-4 flex h-11 w-full items-center justify-center rounded-full bg-white text-[0.9375rem] font-semibold text-black">
             Open it
           </span>
@@ -512,7 +595,7 @@ export function ChestOpener({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[0.9375rem] font-semibold">Your garage is ready</span>
-            <span className="block text-[0.8125rem] text-white/65">Points or a streak-only cosmetic. Tap to open.</span>
+            <span className="block text-[0.8125rem] text-white/65">SORZA Coins or a streak-only cosmetic. Tap to open.</span>
           </span>
           <span className="flex-shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[0.8125rem] font-semibold text-black">Open</span>
         </button>

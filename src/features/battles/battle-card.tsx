@@ -176,7 +176,7 @@ export function BattleCard({
   } else if (view.isOwner) {
     status = "Your car is in this one. Share it to get votes.";
   } else if (myVote) {
-    status = `Locked in. ${points > 0 ? `+${points} points. ` : ""}Results tomorrow.`;
+    status = `Locked in. ${points > 0 ? `+${points} Coins. ` : ""}Results tomorrow.`;
   } else if (!isAuthenticated) {
     status = "Sign in to vote.";
   } else {

@@ -18,8 +18,8 @@ describe("winner points", () => {
   });
 
   it("says what the winner takes", () => {
-    expect(winnerTakes({ winner_points: 250 })).toBe("250 points");
-    expect(winnerTakes({ winner_points: 1500, prize: "a $50 gift card" })).toBe("a $50 gift card plus 1,500 points");
+    expect(winnerTakes({ winner_points: 250 })).toBe("250 Coins");
+    expect(winnerTakes({ winner_points: 1500, prize: "a $50 gift card" })).toBe("a $50 gift card plus 1,500 Coins");
   });
 
   it("reads the admin's field", () => {
@@ -36,12 +36,12 @@ describe("winner points", () => {
   it("leads the day's pushes with the points, only on a boosted day", () => {
     const day = { title: "Cleanest Engine Bay", winner_points: 250 };
     expect(boostedPushCopy("live", day)).toEqual({
-      title: "250 points up for grabs today",
-      body: "Today's Sorza Daily is Cleanest Engine Bay. Enter your ride now, get the votes, and take 250 points.",
+      title: "250 Coins up for grabs today",
+      body: "Today's Sorza Daily is Cleanest Engine Bay. Enter your ride now, get the votes, and take 250 Coins.",
     });
-    expect(boostedPushCopy("reminder", day)?.title).toBe("Last call for 250 points");
+    expect(boostedPushCopy("reminder", day)?.title).toBe("Last call for 250 Coins");
     expect(boostedPushCopy("results", { ...day, sponsor_name: "Lone Star Detailing", prize: "a free detail" })?.body).toBe(
-      "Yesterday's winner is crowned. Today it's Cleanest Engine Bay, presented by Lone Star Detailing, and the winner takes a free detail plus 250 points. Enter now.",
+      "Yesterday's winner is crowned. Today it's Cleanest Engine Bay, presented by Lone Star Detailing, and the winner takes a free detail plus 250 Coins. Enter now.",
     );
     expect(boostedPushCopy("live", { title: "Any", winner_points: null })).toBeNull();
   });

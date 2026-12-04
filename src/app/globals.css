@@ -611,10 +611,75 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 .garage-copy-in {
   animation: garage-copy-in 560ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
+/* The SORZA Points coin in the garage (chest-opener.tsx PointsHero).
+   It spins in step with the door (motor 350ms + travel 3300ms), slowing
+   to face you as the door tops out; then a small pop, and it floats. Two faces so the back never shows the S mirrored. */
+.points-coin-spin {
+  transform-style: preserve-3d;
+  animation: points-coin-spin 3650ms cubic-bezier(0.18, 0.7, 0.28, 1) both;
+}
+.points-coin-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.points-coin-back {
+  transform: rotateY(180deg);
+}
+@keyframes points-coin-spin {
+  from {
+    transform: perspective(700px) rotateY(0deg) scale(0.82);
+  }
+  to {
+    transform: perspective(700px) rotateY(1800deg) scale(1);
+  }
+}
+.points-coin-pop {
+  animation: points-coin-pop 520ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes points-coin-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.points-coin-float[data-revealed] {
+  animation: points-coin-float 3.2s ease-in-out 600ms infinite;
+}
+@keyframes points-coin-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.points-halo {
+  animation: points-halo 3.2s ease-in-out infinite;
+}
+@keyframes points-halo {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .garage-idle,
   .garage-icon-glow,
-  .garage-copy-in {
+  .garage-copy-in,
+  .points-coin-spin,
+  .points-coin-pop,
+  .points-coin-float[data-revealed],
+  .points-halo {
     animation: none;
   }
 }

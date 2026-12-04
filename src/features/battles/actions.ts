@@ -91,7 +91,7 @@ export async function skipBattleLineAction(vehicleId: string): Promise<SkipLineR
   if (state.kind === "ineligible") return { error: "Your car needs a score, a cover photo and approval to battle." };
   if (state.kind === "queued") return { error: "Your car is already in line." };
   if (state.kind === "cooldown") return { error: "You can skip the line once a week per car." };
-  if (!state.canAfford) return { error: `You need ${SKIP_LINE.price} points. You have ${balance}.` };
+  if (!state.canAfford) return { error: `You need ${SKIP_LINE.price} Coins. You have ${balance}.` };
 
   let spot;
   try {

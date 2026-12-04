@@ -45,7 +45,7 @@ export async function recordInvite(
       inviter.id,
       {
         title: "Your invite worked",
-        body: `@${invitee.username} joined SORZA from your invite. Once they add their car, you each get ${REFERRAL_POINTS} points.`,
+        body: `@${invitee.username} joined SORZA from your invite. Once they add their car, you each get ${REFERRAL_POINTS} Coins.`,
         url: `/u/${invitee.username}`,
       },
       "follows",

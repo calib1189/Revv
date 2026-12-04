@@ -37,7 +37,8 @@ import { getStoreItem } from "@/lib/store/catalog";
 import { getPointsBalance } from "@/lib/db/points";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { SettingsIcon, GemIcon, PersonPlusIcon } from "@/components/ui/icons";
+import { PointsIcon } from "@/components/ui/points-icon";
+import { SettingsIcon, PersonPlusIcon } from "@/components/ui/icons";
 import { VerifiedSeal } from "@/features/profile/verified-credential";
 import { AccountSwitcherButton } from "@/features/auth/account-switcher";
 import { listOtherAccounts } from "@/features/auth/other-accounts";
@@ -410,7 +411,7 @@ export default async function ProfilePage({
             </Link>
             <Link href="/store" className="min-w-0 flex-1">
               <Button variant="secondary" className={`${actionButtonClass} gap-1.5`}>
-                <GemIcon className="h-4 w-4 flex-shrink-0 text-accent" />
+                <PointsIcon className="h-[1.125rem] w-[1.125rem]" />
                 Shop
                 <span className="numeral text-[0.875rem] text-muted">{pointsBalance}</span>
               </Button>

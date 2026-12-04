@@ -42,10 +42,10 @@ export function PrizeStrip({ prize, points }: { prize: string | null; points: nu
       <div className="min-w-0 flex-1">
         <p className="micro-label text-accent">Winner gets</p>
         <p className="mt-0.5 text-[0.9375rem] font-semibold leading-snug text-white">
-          {prize ?? <span className="numeral">{points.toLocaleString()} points</span>}
+          {prize ?? <span className="numeral">{points.toLocaleString()} Coins</span>}
         </p>
         <p className="mt-0.5 text-[0.75rem] text-white/55">
-          {prize ? `Plus ${points.toLocaleString()} points. ` : "Most votes when the clock runs out wins. "}
+          {prize ? `Plus ${points.toLocaleString()} Coins. ` : "Most votes when the clock runs out wins. "}
           <Link href="/daily/rules" className="underline underline-offset-2">
             Official rules
           </Link>

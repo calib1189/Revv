@@ -443,27 +443,27 @@ function RerateSheet({
       <div className="flex flex-col gap-5">
         <p className="text-[0.9375rem] leading-relaxed text-muted">
           {wait
-            ? `Changed something or got better photos? See your new score now, or wait ${wait} and re-rate for ${RERATE_POINTS} points.`
-            : "Changed something or got better photos? Each re-rate costs points, and your new score replaces the old one."}
+            ? `Changed something or got better photos? See your new score now, or wait ${wait} and re-rate for ${RERATE_POINTS} Coins.`
+            : "Changed something or got better photos? Each re-rate costs SORZA Coins, and your new score replaces the old one."}
         </p>
         <div className="flex items-center justify-between rounded-[16px] bg-foreground/[0.05] px-4 py-3">
-          <span className="text-[0.875rem] text-muted">Your points</span>
+          <span className="text-[0.875rem] text-muted">Your Coins</span>
           <span className="numeral text-[0.9375rem] font-semibold">{balance.toLocaleString()}</span>
         </div>
         {canPay ? (
           <Button type="button" onClick={onPay} className="h-12 w-full text-[0.9375rem] font-semibold">
-            Re-rate for <span className="numeral mx-1">{cost}</span> points
+            Re-rate for <span className="numeral mx-1">{cost}</span> Coins
           </Button>
         ) : (
           <>
             <p className="text-center text-[0.8125rem] text-muted">
-              You need <span className="numeral">{cost - balance}</span> more points.
+              You need <span className="numeral">{cost - balance}</span> more Coins.
             </p>
             <Link
               href="/store"
               className="pressable flex h-12 w-full items-center justify-center rounded-full bg-accent text-[0.9375rem] font-semibold text-accent-foreground"
             >
-              Get points
+              Get SORZA Coins
             </Link>
           </>
         )}

@@ -805,7 +805,7 @@ function PublishOverlay({
         </p>
         {publish.stage === "done" && (publish.bonusPoints ?? 0) > 0 && (
           <p className="animate-rise-in numeral text-[1.375rem] font-bold tracking-[-0.02em] text-accent">
-            +{publish.bonusPoints} points
+            +{publish.bonusPoints} Coins
           </p>
         )}
       </div>

@@ -31,9 +31,9 @@ export async function claimTikTokSharePointsAction(vehicleId: string): Promise<T
   } catch (err) {
     // 23514: the ledger's source_type check, before 0141 has been applied.
     if ((err as { code?: string } | null)?.code === "23514") {
-      return { awarded: 0, error: "Points for TikTok posts aren't switched on yet." };
+      return { awarded: 0, error: "SORZA Coins for TikTok posts aren't switched on yet." };
     }
     console.error("claimTikTokSharePointsAction failed:", err);
-    return { awarded: 0, error: "Couldn't add your points. Try again." };
+    return { awarded: 0, error: "Couldn't add your Coins. Try again." };
   }
 }

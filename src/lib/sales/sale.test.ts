@@ -52,6 +52,6 @@ describe("salePush", () => {
   });
 
   it("reads naturally for points and an unknown buyer", () => {
-    expect(salePush(pointsSale({ points: 1200, provider: "apple" }), 999, null).body).toBe("Someone bought 1,200 points");
+    expect(salePush(pointsSale({ points: 1200, provider: "apple" }), 999, null).body).toBe("Someone bought 1,200 Coins");
   });
 });

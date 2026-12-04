@@ -227,7 +227,7 @@ export async function reviewShareProofAction(proofId: string, status: "approved"
   if (paid) {
     await sendPushToUser(
       proof.user_id,
-      { title: `+${SHARE_BONUS.points} points`, body: "Thanks for sharing SORZA. Your points are in.", url: SHARE_BONUS_PATH },
+      { title: `+${SHARE_BONUS.points} Coins`, body: "Thanks for sharing SORZA. Your Coins are in.", url: SHARE_BONUS_PATH },
       "updates",
     ).catch(() => {});
   } else if (status === "rejected") {

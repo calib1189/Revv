@@ -61,18 +61,18 @@ export function BattlePageBody({
           <p className="mb-2 text-[0.9375rem] font-semibold text-foreground">How it works</p>
           <p>
             Every day at midnight Central, three new matchups go up between approved builds. Vote in each for the better
-            one: +{BATTLE_POINTS.voted} points for voting and +{BATTLE_POINTS.calledIt} more if you call a winner, once a
+            one: +{BATTLE_POINTS.voted} Coins for voting and +{BATTLE_POINTS.calledIt} more if you call a winner, once a
             day each. Results show the next day.
           </p>
           <p className="mt-2">
-            The winning car&apos;s owner gets +{BATTLE_POINTS.win} points, or +{BATTLE_POINTS.upsetWin} for an upset: when
+            The winning car&apos;s owner gets +{BATTLE_POINTS.win} Coins, or +{BATTLE_POINTS.upsetWin} for an upset: when
             the crowd picks the car SORZA scored lower. Scores stay hidden until you vote, so you judge the build, not the
             number.
           </p>
           <p className="mt-2">
-            Want your car in sooner? Skip the line from your car&apos;s page for {SKIP_LINE.price} points. Your car leads one of
+            Want your car in sooner? Skip the line from your car&apos;s page for {SKIP_LINE.price} Coins. Your car leads one of
             the next battles against the closest score, and if it doesn&apos;t get one within {SKIP_LINE.expiresDays} days, the
-            points come back.
+            Coins come back.
           </p>
         </section>
 

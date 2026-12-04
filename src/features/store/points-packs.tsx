@@ -19,7 +19,8 @@ import {
 } from "@/features/store/points-actions";
 import { buyWithGoogle, playBillingAvailable, playPrices, unconsumedGooglePurchases } from "@/lib/native/play-billing";
 import { Sheet } from "@/components/ui/sheet";
-import { GemIcon, PlusIcon } from "@/components/ui/icons";
+import { PointsIcon } from "@/components/ui/points-icon";
+import { PlusIcon } from "@/components/ui/icons";
 
 type Message = { tone: "ok" | "error"; text: string };
 
@@ -55,7 +56,7 @@ export function PointsWallet({
   // server can check purchases with Google.
   const [androidReady, setAndroidReady] = useState(false);
   const [message, setMessage] = useState<Message | null>(
-    params.get("points") === "added" ? { tone: "ok", text: "Thanks! Your points show up in a moment." } : null,
+    params.get("points") === "added" ? { tone: "ok", text: "Thanks! Your Coins show up in a moment." } : null,
   );
   const [, startTransition] = useTransition();
 
@@ -111,13 +112,13 @@ export function PointsWallet({
           setMessage({ tone: "error", text: confirmed.error });
           return;
         }
-        setMessage({ tone: "ok", text: `+${confirmed.points.toLocaleString()} points added` });
+        setMessage({ tone: "ok", text: `+${confirmed.points.toLocaleString()} Coins added` });
         onOpenChange(false);
         startTransition(() => router.refresh());
       } else if (env === "app") {
         const result = await buyWithApple(pack.appleProductId, userId);
         if (result.status === "pending") {
-          setMessage({ tone: "ok", text: "Waiting for approval. The points arrive once it goes through." });
+          setMessage({ tone: "ok", text: "Waiting for approval. The Coins arrive once it goes through." });
           onOpenChange(false);
           return;
         }
@@ -127,7 +128,7 @@ export function PointsWallet({
           setMessage({ tone: "error", text: confirmed.error });
           return;
         }
-        setMessage({ tone: "ok", text: `+${confirmed.points.toLocaleString()} points added` });
+        setMessage({ tone: "ok", text: `+${confirmed.points.toLocaleString()} Coins added` });
         onOpenChange(false);
         void finishAppleTransaction(result.transactionId).catch(() => undefined);
         startTransition(() => router.refresh());
@@ -150,7 +151,7 @@ export function PointsWallet({
 
   const pill = (
     <>
-      <GemIcon className="h-4 w-4 text-accent" />
+      <PointsIcon className="h-[1.125rem] w-[1.125rem]" />
       <span className="numeral text-[0.9375rem] font-bold">{balance.toLocaleString("en-US")}</span>
     </>
   );
@@ -164,7 +165,7 @@ export function PointsWallet({
             <button
               type="button"
               onClick={() => onOpenChange(true)}
-              aria-label={`${balance.toLocaleString("en-US")} points. Get points`}
+              aria-label={`${balance.toLocaleString("en-US")} Coins. Get SORZA Coins`}
               className="pressable flex h-10 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.07] pl-3.5 pr-1 ring-1 ring-border"
             >
               {pill}
@@ -174,7 +175,7 @@ export function PointsWallet({
             </button>
           ) : (
             <span
-              aria-label={`${balance.toLocaleString("en-US")} points`}
+              aria-label={`${balance.toLocaleString("en-US")} Coins`}
               className="flex h-10 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.07] px-3.5 ring-1 ring-border"
             >
               {pill}
@@ -194,13 +195,13 @@ export function PointsWallet({
       </div>
 
       {canBuy && (
-        <Sheet open={open} onClose={() => onOpenChange(false)} title="Get points">
+        <Sheet open={open} onClose={() => onOpenChange(false)} title="Get SORZA Coins">
           {env === "old-app" ? (
-            <p className="py-2 text-[0.9375rem] leading-relaxed text-muted">Update SORZA from the App Store to buy points in the app.</p>
+            <p className="py-2 text-[0.9375rem] leading-relaxed text-muted">Update SORZA from the App Store to buy SORZA Coins in the app.</p>
           ) : (
             <div className="flex flex-col gap-3">
               <p className="text-[0.8125rem] leading-relaxed text-muted">
-                Points buy cosmetics. Everything in the store can also be earned free from Daily, achievements and
+                SORZA Coins buy cosmetics. Everything in the store can also be earned free from Daily, achievements and
                 challenges.
               </p>
               <ul className="flex flex-col gap-2">
@@ -215,11 +216,11 @@ export function PointsWallet({
                         className="pressable flex w-full items-center gap-3 rounded-[18px] bg-foreground/[0.05] px-4 py-3 text-left ring-1 ring-border disabled:opacity-60"
                       >
                         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
-                          <GemIcon className="h-4 w-4" />
+                          <PointsIcon className="h-5 w-5" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="numeral block text-[1.0625rem] font-bold leading-tight">
-                            {pack.points.toLocaleString()} points
+                            {pack.points.toLocaleString()} Coins
                           </span>
                           {pack.bonus && <span className="block text-[0.75rem] font-semibold text-accent">{pack.bonus}</span>}
                         </span>

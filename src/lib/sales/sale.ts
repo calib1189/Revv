@@ -41,7 +41,7 @@ export const SALE_KIND_LABELS: Record<SaleKind, string> = {
 export function pointsSale(row: { points: number; provider: string }): SaleItem {
   return {
     kind: "points",
-    title: `${row.points.toLocaleString("en-US")} points`,
+    title: `${row.points.toLocaleString("en-US")} Coins`,
     detail: row.provider === "apple" ? "App Store" : row.provider === "google" ? "Google Play" : "Web checkout",
   };
 }

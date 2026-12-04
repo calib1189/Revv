@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CheckIcon, ChevronRightIcon, FlameIcon, GemIcon, StarIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronRightIcon, FlameIcon, StarIcon } from "@/components/ui/icons";
+import { PointsIcon } from "@/components/ui/points-icon";
 import { ChestOpener } from "@/features/daily/chest-opener";
 import { PushNudge } from "@/features/push/push-nudge";
 import { StreakRestoreCard } from "@/features/daily/streak-restore-card";
@@ -65,9 +66,9 @@ export function DailyProgress({
         <Link
           href="/store"
           className="pressable numeral flex flex-shrink-0 items-center gap-1 self-start rounded-full bg-foreground/[0.06] py-1.5 pl-2.5 pr-2 text-[0.8125rem] font-semibold"
-          aria-label={`${points} points`}
+          aria-label={`${points} Coins`}
         >
-          <GemIcon className="h-3.5 w-3.5 text-accent" />
+          <PointsIcon className="h-4 w-4" />
           {points.toLocaleString()}
           <ChevronRightIcon className="h-3 w-3 text-muted" />
         </Link>

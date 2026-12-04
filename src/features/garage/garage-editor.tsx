@@ -5,7 +5,8 @@ import Image from "next/image";
 import { listStoreItemsByCategory, type StoreItem } from "@/lib/store/catalog";
 import { purchaseItemAction } from "@/features/store/actions";
 import { equipVehicleBackdropAction } from "@/features/garage/actions";
-import { GemIcon, CheckIcon, WheelIcon } from "@/components/ui/icons";
+import { CheckIcon, WheelIcon } from "@/components/ui/icons";
+import { PointsIcon } from "@/components/ui/points-icon";
 
 export interface EditorVehicle {
   id: string;
@@ -168,11 +169,11 @@ function BackdropCard({
             type="button"
             disabled={isPending || !canAfford}
             onClick={onBuy}
-            aria-label={`Buy ${item.name} for ${item.price} points`}
+            aria-label={`Buy ${item.name} for ${item.price} Coins`}
             className={`${capsule} text-accent`}
             style={{ background: "var(--segment-track)" }}
           >
-            <GemIcon className="h-3.5 w-3.5" />
+            <PointsIcon className="h-4 w-4" />
             <span className="numeral">{item.price}</span>
           </button>
         )}
@@ -259,9 +260,9 @@ export function GarageEditor({
         <div
           className="mb-1 flex flex-shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5"
           style={{ background: "var(--segment-track)" }}
-          aria-label={`${balance.toLocaleString("en-US")} points`}
+          aria-label={`${balance.toLocaleString("en-US")} Coins`}
         >
-          <GemIcon className="h-4 w-4 text-accent" />
+          <PointsIcon className="h-[1.125rem] w-[1.125rem]" />
           <span className="numeral text-[1.0625rem] leading-none">{balance.toLocaleString("en-US")}</span>
         </div>
       </header>

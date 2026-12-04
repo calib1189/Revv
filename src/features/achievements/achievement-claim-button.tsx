@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { GemIcon, CheckIcon } from "@/components/ui/icons";
+import { CheckIcon } from "@/components/ui/icons";
+import { PointsIcon } from "@/components/ui/points-icon";
 import { claimAchievementPointsAction } from "@/features/achievements/actions";
 
 /** The one interactive piece inside an otherwise-presentational
@@ -43,7 +44,7 @@ export function AchievementClaimButton({
         disabled={isPending}
         className="flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground transition-transform active:scale-95 disabled:opacity-60"
       >
-        <GemIcon className="h-3 w-3" />
+        <PointsIcon className="h-3.5 w-3.5" />
         Claim {points}
       </button>
       {error && <p className="text-[10px] text-danger">{error}</p>}

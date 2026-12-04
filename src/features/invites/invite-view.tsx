@@ -41,7 +41,7 @@ export function InviteView({
     <div className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
       <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Invite friends</h1>
       <p className="mt-1 text-[0.9375rem] text-muted">
-        <span className="font-semibold text-foreground">+{REFERRAL_POINTS} points</span> for every friend who joins and adds their car. They get {REFERRAL_POINTS} too.
+        <span className="font-semibold text-foreground">+{REFERRAL_POINTS} Coins</span> for every friend who joins and adds their car. They get {REFERRAL_POINTS} too.
       </p>
 
       <div className="mt-6 flex flex-col gap-8">

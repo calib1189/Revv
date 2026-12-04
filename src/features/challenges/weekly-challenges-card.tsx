@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CheckIcon, GemIcon } from "@/components/ui/icons";
+import { CheckIcon } from "@/components/ui/icons";
+import { PointsIcon } from "@/components/ui/points-icon";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { CHALLENGES } from "@/lib/challenges/catalog";
 import { CHALLENGE_COMPLETION_POINTS } from "@/lib/points/values";
@@ -106,7 +107,7 @@ export function WeeklyChallengesCard({ progress }: { progress: ProgressWithClaim
                   disabled={pendingId === challenge.id}
                   className="pressable flex flex-shrink-0 items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[0.8125rem] font-semibold text-accent-foreground disabled:opacity-60"
                 >
-                  <GemIcon className="h-3.5 w-3.5" />
+                  <PointsIcon className="h-4 w-4" />
                   {CHALLENGE_COMPLETION_POINTS}
                 </button>
               ) : claimed ? (

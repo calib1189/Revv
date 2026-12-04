@@ -30,14 +30,14 @@ export function ShareBonusPromo() {
   }, [pathname]);
 
   return (
-    <Sheet open={open} onClose={() => setOpen(false)} title="Share SORZA, get points">
+    <Sheet open={open} onClose={() => setOpen(false)} title="Share SORZA, get SORZA Coins">
       <div className="text-center">
         <p className="numeral text-[3.5rem] font-bold leading-none tracking-[-0.04em] text-accent">+{SHARE_BONUS.points}</p>
         <h3 className="mt-2 text-balance text-[1.5rem] font-bold leading-tight tracking-[-0.025em]">
-          points for posting about SORZA on your socials
+          SORZA Coins for posting about us on your socials
         </h3>
         <p className="mt-2 text-[0.9375rem] leading-snug text-muted">
-          Post your score, a battle or a video, send us a screenshot, and we&apos;ll add the points once we check it.
+          Post your score, a battle or a video, send us a screenshot, and we&apos;ll add the Coins once we check it.
         </p>
       </div>
 

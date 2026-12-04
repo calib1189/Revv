@@ -12,7 +12,7 @@ export function ShareBonusCard({ reminder }: { reminder: Exclude<ShareBonusRemin
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] font-semibold leading-snug">
-          {reminder === "pending" ? "We're checking your post" : "Post about SORZA, get points"}
+          {reminder === "pending" ? "We're checking your post" : "Post about us, get SORZA Coins"}
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted">
           {reminder === "pending" ? "You'll get a notification when they're added" : "Already posted? Send your screenshot"}

@@ -16,9 +16,9 @@ describe("isCustomChallenge", () => {
 describe("announceCopy", () => {
   it("leads with the points when there's no prize", () => {
     const copy = announceCopy({ ...base, created_by: "admin", winner_points: 200 });
-    expect(copy.title).toBe("200 points to whoever wins today");
+    expect(copy.title).toBe("200 Coins to whoever wins today");
     expect(copy.body).toContain("Best Build On Sorza");
-    expect(copy.body).toContain("200 points");
+    expect(copy.body).toContain("200 Coins");
     expect(copy.body).toContain("midnight");
   });
 
@@ -26,11 +26,11 @@ describe("announceCopy", () => {
     const copy = announceCopy({ ...base, prize: "a $50 gift card", winner_points: 500, sponsor_name: "Acme Wheels" });
     expect(copy.title).toBe("Win a $50 gift card today");
     expect(copy.body).toContain("presented by Acme Wheels");
-    expect(copy.body).toContain("a $50 gift card plus 500 points");
+    expect(copy.body).toContain("a $50 gift card plus 500 Coins");
   });
 
   it("uses the usual points on a custom day that didn't change them", () => {
-    expect(announceCopy({ ...base, created_by: "admin" }).title).toBe("25 points to whoever wins today");
+    expect(announceCopy({ ...base, created_by: "admin" }).title).toBe("25 Coins to whoever wins today");
   });
 });
 

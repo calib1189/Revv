@@ -499,10 +499,10 @@ function FeatureRows({ rows }: { rows: FeatureRow[] }) {
 
 const DAILY_ROWS: FeatureRow[] = [
   { Icon: PulseIcon, title: "Your Pulse", body: "Your score, your rank and who rated your car since yesterday. It opens by itself each day." },
-  { Icon: GarageIcon, title: "A garage to open", body: "Open SORZA every day to keep your streak and open a garage: points, and now and then a cosmetic." },
+  { Icon: GarageIcon, title: "A garage to open", body: "Open SORZA every day to keep your streak and open a garage: SORZA Coins, and now and then a cosmetic." },
   { Icon: StarIcon, title: "Sorza Daily", body: "A new challenge every day. Enter your ride or vote on the entries." },
   { Icon: BoltIcon, title: "Build Battles", body: "Two builds head to head. Pick the better one, and wins add to your score." },
-  { Icon: GemIcon, title: "Points and the Store", body: "Spend your points on cosmetics for your profile or an instant re-rate." },
+  { Icon: GemIcon, title: "SORZA Coins and the Store", body: "Spend your Coins on cosmetics for your profile or an instant re-rate." },
 ];
 
 export function DailyDemo() {

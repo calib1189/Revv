@@ -32,7 +32,7 @@ export async function restoreStreakAction(): Promise<RestoreStreakResult> {
   if (!offer) return { error: "There's no streak to restore right now." };
 
   const balance = await getPointsBalance(supabase, user.id);
-  if (balance < offer.cost) return { error: `Restoring takes ${offer.cost} points. You have ${balance}.` };
+  if (balance < offer.cost) return { error: `Restoring takes ${offer.cost} Coins. You have ${balance}.` };
 
   const service = createServiceRoleClient();
   const { error: chargeError } = await service.from("points_ledger").upsert(

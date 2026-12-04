@@ -190,7 +190,7 @@ export function BattleArena({
         ? "A dead heat. No winner this time."
         : "Nobody voted in this one.";
   } else if (view.isOwner) message = "Your car is in this one. Share it to get votes.";
-  else if (vote.myVote) message = `Locked in.${vote.points > 0 ? ` +${vote.points} points.` : ""} Results tomorrow.`;
+  else if (vote.myVote) message = `Locked in.${vote.points > 0 ? ` +${vote.points} Coins.` : ""} Results tomorrow.`;
   else if (!isAuthenticated) message = "Sign in to vote.";
   else message = "Tap the better build.";
 

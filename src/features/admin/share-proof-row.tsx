@@ -48,7 +48,7 @@ export function ShareProofRow({ data }: { data: ShareProofRowData }) {
           @{data.username}
         </Link>
         <span>Sent {formatDateTime(data.submittedAt)}</span>
-        {data.alreadyPaid && <span className="text-danger">Already got the points</span>}
+        {data.alreadyPaid && <span className="text-danger">Already got the Coins</span>}
       </div>
 
       {data.link ? (

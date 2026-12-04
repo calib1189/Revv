@@ -29,7 +29,7 @@ export function isCustomChallenge(challenge: ChallengeFields): boolean {
 /** What the push says: the prize (or the points) first, then what to do,
  * then the deadline. */
 export function announceCopy(challenge: ChallengeFields): { title: string; body: string } {
-  const points = `${winnerPoints(challenge).toLocaleString("en-US")} points`;
+  const points = `${winnerPoints(challenge).toLocaleString("en-US")} Coins`;
   const by = challenge.sponsor_name ? `, presented by ${challenge.sponsor_name}` : "";
   return {
     title: challenge.prize ? `Win ${challenge.prize} today` : `${points} to whoever wins today`,

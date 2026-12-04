@@ -25,10 +25,10 @@ type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
 export async function startPointsCheckoutAction(packId: string): Promise<Result<{ url: string }>> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Log in to buy points." };
-  if (!pointsPacksEnabled(await isAdmin(user.id))) return { ok: false, error: "Buying points isn't switched on yet." };
+  if (!pointsPacksEnabled(await isAdmin(user.id))) return { ok: false, error: "Buying SORZA Coins isn't switched on yet." };
   const pack = packById(packId);
   if (!pack) return { ok: false, error: "That pack isn't available." };
-  if (!process.env.STRIPE_SECRET_KEY) return { ok: false, error: "Buying points isn't switched on yet." };
+  if (!process.env.STRIPE_SECRET_KEY) return { ok: false, error: "Buying SORZA Coins isn't switched on yet." };
   try {
     const session = await createPointsCheckoutSession({
       userId: user.id,
@@ -78,7 +78,7 @@ export async function confirmApplePurchaseAction(transactionId: string): Promise
     return { ok: true, points: check.pack.points };
   } catch (err) {
     console.error("Apple purchase not credited:", err);
-    return { ok: false, error: "Couldn't add your points yet. They'll be added the next time you open the store." };
+    return { ok: false, error: "Couldn't add your Coins yet. They'll be added the next time you open the store." };
   }
 }
 
@@ -110,7 +110,7 @@ export async function confirmGooglePurchaseAction(
       console.error("Google purchase refused:", check.reason, productId);
       return {
         ok: false,
-        error: check.reason === "pending" ? "Your payment is still pending. Points are added once it goes through." : "That purchase couldn't be added to this account.",
+        error: check.reason === "pending" ? "Your payment is still pending. Coins are added once it goes through." : "That purchase couldn't be added to this account.",
       };
     }
     const amountCents = check.test ? 0 : check.pack.priceCents;
@@ -133,6 +133,6 @@ export async function confirmGooglePurchaseAction(
     return { ok: true, points: check.pack.points };
   } catch (err) {
     console.error("Google purchase not credited:", err);
-    return { ok: false, error: "Couldn't add your points yet. They'll be added the next time you open the store." };
+    return { ok: false, error: "Couldn't add your Coins yet. They'll be added the next time you open the store." };
   }
 }

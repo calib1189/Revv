@@ -61,13 +61,13 @@ export function StreakRestoreCard({ offer, balance }: { offer: RepairOffer; bala
       {short ? (
         <div className="flex items-center gap-3">
           <p className="numeral min-w-0 flex-1 text-[0.8125rem] text-muted">
-            Takes {offer.cost} points. You have {balance}.
+            Takes {offer.cost} Coins. You have {balance}.
           </p>
           <Link
             href="/store"
             className="pressable flex h-10 flex-shrink-0 items-center rounded-full bg-accent px-4 text-[0.875rem] font-semibold text-white"
           >
-            Get points
+            Get SORZA Coins
           </Link>
         </div>
       ) : (

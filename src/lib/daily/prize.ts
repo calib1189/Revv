@@ -18,7 +18,7 @@ export function isBoostedDay(challenge: WithWinnerPoints): boolean {
 
 /** "250 points", or "a $50 gift card plus 250 points" with a prize. */
 export function winnerTakes(challenge: WithWinnerPoints): string {
-  const points = `${winnerPoints(challenge).toLocaleString("en-US")} points`;
+  const points = `${winnerPoints(challenge).toLocaleString("en-US")} Coins`;
   return challenge.prize ? `${challenge.prize} plus ${points}` : points;
 }
 
@@ -42,7 +42,7 @@ export function boostedPushCopy(
   challenge: WithWinnerPoints & { title: string; sponsor_name?: string | null },
 ): { title: string; body: string } | null {
   if (!isBoostedDay(challenge)) return null;
-  const points = `${winnerPoints(challenge).toLocaleString("en-US")} points`;
+  const points = `${winnerPoints(challenge).toLocaleString("en-US")} Coins`;
   const by = challenge.sponsor_name ? `, presented by ${challenge.sponsor_name}` : "";
   const takes = winnerTakes(challenge);
   switch (moment) {

@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Sheet } from "@/components/ui/sheet";
+import { PointsIcon } from "@/components/ui/points-icon";
 import { HEADER_HEIGHT } from "@/components/shell/tab-pager-shell";
 import { PointsWallet } from "@/features/store/points-packs";
 import { LookPreview, StyledName, type Look, type LookScope } from "@/features/store/look-preview";
@@ -332,7 +333,7 @@ export function ShopHome({
         <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <Shortcut label="Orders" dot={activeOrders > 0} onClick={() => setOrdersOpen(true)} icon={<ShoppingBagIcon className="h-4 w-4" />} />
           <Shortcut label="My items" onClick={() => goTo("owned")} icon={<CheckIcon className="h-4 w-4" />} />
-          {packsEnabled && <Shortcut label="Get points" onClick={() => setWalletOpen(true)} icon={<GemIcon className="h-4 w-4" />} />}
+          {packsEnabled && <Shortcut label="Get SORZA Coins" onClick={() => setWalletOpen(true)} icon={<PointsIcon className="h-[1.125rem] w-[1.125rem]" />} />}
           <Shortcut label="Earn free" href="/daily" icon={<StarIcon className="h-4 w-4" />} />
         </div>
       </header>
@@ -734,7 +735,7 @@ function ProductCard({
       </span>
     ) : (
       <span className="numeral flex items-center gap-1 text-[1.0625rem] font-extrabold">
-        <GemIcon className="h-3.5 w-3.5 text-accent" />
+        <PointsIcon className="h-4 w-4" />
         {item.price.toLocaleString()}
       </span>
     );
@@ -860,7 +861,7 @@ function ItemDetail({
         </div>
         {!owned && !item.streakOnly && (
           <p className="numeral flex flex-shrink-0 items-center gap-1.5 text-[1.375rem] font-bold">
-            <GemIcon className="h-4 w-4 text-accent" />
+            <PointsIcon className="h-[1.125rem] w-[1.125rem]" />
             {item.price.toLocaleString()}
           </p>
         )}
@@ -895,18 +896,18 @@ function ItemDetail({
           onClick={onBuy}
           className="pressable flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[0.9375rem] font-semibold text-accent-foreground disabled:opacity-60"
         >
-          Buy for <GemIcon className="h-4 w-4" /> <span className="numeral">{item.price.toLocaleString()}</span>
+          Buy for <PointsIcon className="h-[1.125rem] w-[1.125rem]" /> <span className="numeral">{item.price.toLocaleString()}</span>
         </button>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="numeral text-center text-[0.875rem] font-semibold">You need {short.toLocaleString()} more points</p>
+          <p className="numeral text-center text-[0.875rem] font-semibold">You need {short.toLocaleString()} more Coins</p>
           {packsEnabled ? (
             <button type="button" onClick={onGetPoints} className="pressable flex h-12 w-full items-center justify-center rounded-full bg-accent text-[0.9375rem] font-semibold text-accent-foreground">
-              Get points
+              Get SORZA Coins
             </button>
           ) : (
             <Link href="/daily" className="pressable flex h-12 w-full items-center justify-center rounded-full bg-foreground/[0.08] text-[0.9375rem] font-semibold">
-              Earn points in Sorza Daily
+              Earn SORZA Coins in Sorza Daily
             </Link>
           )}
         </div>
