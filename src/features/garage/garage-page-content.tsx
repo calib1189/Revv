@@ -10,7 +10,7 @@ import { VehicleBay } from "@/features/garage/vehicle-bay";
 import { GarageStatPanel } from "@/features/garage/garage-stat-panel";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { BrushIcon, PlusIcon, WheelIcon, StarIcon, GemIcon, WrenchIcon } from "@/components/ui/icons";
+import { BrushIcon, PlusIcon, WheelIcon, StarIcon, GemIcon, WrenchIcon, StorefrontIcon } from "@/components/ui/icons";
 import { GarageShowroom } from "@/features/garage/garage-showroom";
 import { formatCompactNumber } from "@/lib/format/compact-number";
 import { checkAndUnlockAchievements } from "@/lib/achievements/unlock";
@@ -233,7 +233,7 @@ export async function GaragePageContent({
             <QuickAction href="/garage/customize" label="Customize" tint="#bf5af2" icon={<BrushIcon />} />
             <QuickAction href="/tools/fitment" label="Fitment" tint="#30b0c7" icon={<WheelIcon />} />
             <QuickAction href="/leaderboard" label="Rankings" tint="#ff9f0a" icon={<StarIcon />} />
-            <QuickAction href="/store" label="Store" tint="#ff375f" icon={<GemIcon />} />
+            <QuickAction href="/store" label="Shop" tint="#ff375f" icon={<StorefrontIcon />} />
           </nav>
 
           <section className="mb-10">

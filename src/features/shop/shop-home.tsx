@@ -60,7 +60,7 @@ const SECTIONS: { id: Section; label: string }[] = [
 /** Each area's cosmetics, in the order their groups are shown. */
 const AREA_CATEGORIES: Record<"profile" | "car" | "crew", StoreCategory[]> = {
   profile: ["name_color", "profile_background", "showcase_frame"],
-  car: ["vehicle_name_color"],
+  car: ["garage_backdrop", "vehicle_name_color"],
   crew: ["crew_name_color", "crew_banner", "crew_frame"],
 };
 
@@ -69,6 +69,7 @@ const GROUP_INFO: Partial<Record<StoreCategory, { title: string; note: string }>
   name_color: { title: "Name colors", note: "Your name, everywhere it shows" },
   profile_background: { title: "Backgrounds", note: "Behind the top of your profile" },
   showcase_frame: { title: "Showcase frames", note: "Round your pinned achievement" },
+  garage_backdrop: { title: "Garage backdrops", note: "Behind your cars in the garage" },
   vehicle_name_color: { title: "Nameplate colors", note: "Your car's name on its page" },
   crew_name_color: { title: "Crew name colors", note: "Your crew's name" },
   crew_banner: { title: "Crew banners", note: "Edges your crew's card" },
@@ -92,12 +93,12 @@ interface Group {
 
 /** Every cosmetic sold here (garage backdrops are bought per car in the
  * Garage Editor, so they're not). */
-const COSMETIC_CATEGORIES: StoreCategory[] = ["name_color", "vehicle_name_color", "profile_background", "showcase_frame", "crew_name_color", "crew_banner", "crew_frame"];
+const COSMETIC_CATEGORIES: StoreCategory[] = ["name_color", "vehicle_name_color", "garage_backdrop", "profile_background", "showcase_frame", "crew_name_color", "crew_banner", "crew_frame"];
 const CREW_CATEGORIES = new Set<StoreCategory>(["crew_name_color", "crew_banner", "crew_frame"]);
 
 const LOOK_SLOTS: Record<Scope, { text: StoreCategory; background?: StoreCategory; ring?: StoreCategory }> = {
   profile: { text: "name_color", background: "profile_background", ring: "showcase_frame" },
-  garage: { text: "vehicle_name_color" },
+  garage: { text: "vehicle_name_color", background: "garage_backdrop" },
   crew: { text: "crew_name_color", background: "crew_banner", ring: "crew_frame" },
 };
 
@@ -636,6 +637,7 @@ export function ShopHome({
             packsEnabled={packsEnabled}
             onBuy={() => buy(cosmetic)}
             onEquip={() => equip(cosmetic)}
+            perCarHref={cosmetic.category === "garage_backdrop" ? "/garage/customize" : undefined}
             onGetPoints={() => {
               setCosmeticOpen(false);
               setWalletOpen(true);
@@ -913,6 +915,7 @@ function ItemDetail({
   packsEnabled,
   onBuy,
   onEquip,
+  perCarHref,
   onGetPoints,
 }: {
   item: StoreItem;
@@ -927,6 +930,9 @@ function ItemDetail({
   packsEnabled: boolean;
   onBuy: () => void;
   onEquip: () => void;
+  /** Worn per car rather than account-wide: owning it leads to where
+   * you choose the car. */
+  perCarHref?: string;
   onGetPoints: () => void;
 }) {
   const rarity = rarityFor(item.price, item.founderOnly, item.streakOnly);
@@ -954,7 +960,11 @@ function ItemDetail({
           </p>
         )}
       </div>
-      {owned ? (
+      {owned && perCarHref ? (
+        <Link href={perCarHref} className="pressable flex h-12 w-full items-center justify-center rounded-full bg-accent text-[0.9375rem] font-semibold text-accent-foreground">
+          Put it on a car
+        </Link>
+      ) : owned ? (
         <button
           type="button"
           disabled={pending}

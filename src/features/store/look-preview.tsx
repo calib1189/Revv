@@ -118,21 +118,35 @@ function ProfilePreview({ label, look, media, lg }: { label: string; look: Look;
 }
 
 function GaragePreview({ label, look, photoUrl, lg }: { label: string; look: Look; photoUrl: string | null; lg: boolean }) {
+  const backdrop = look.background;
   return (
     <div className="absolute inset-0 overflow-hidden bg-neutral-950">
-      {photoUrl ? (
-        <Image src={photoUrl} alt="" fill sizes={lg ? "512px" : "240px"} className="object-cover" />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(90%_80%_at_50%_100%,rgba(255,255,255,0.07),transparent_65%)]">
-          <WheelIcon className="h-16 w-16 text-white/[0.08]" />
-        </div>
+      {/* With a backdrop, the car sits on it as a framed photo, as on
+          the garage's car card. */}
+      {backdrop && (
+        <div className={`absolute inset-0 ${backdrop.effectClassName ?? ""}`} style={{ backgroundImage: backdrop.value }} />
       )}
-      {/* Same top scrim and nameplate as the garage's car card. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-gradient-to-b from-black/65 via-black/20 to-transparent" />
-      <div className={`absolute inset-x-0 top-0 ${lg ? "p-5" : "p-3"}`}>
-        <StyledName item={look.text} className={`block truncate font-bold tracking-[-0.02em] ${lg ? "text-[1.625rem]" : "text-[1.0625rem]"}`}>
-          {label}
-        </StyledName>
+      <div
+        className={
+          backdrop
+            ? `absolute overflow-hidden shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)] ${lg ? "inset-x-4 bottom-10 top-4 rounded-[18px]" : "inset-x-2.5 bottom-6 top-2.5 rounded-[12px]"}`
+            : "absolute inset-0"
+        }
+      >
+        {photoUrl ? (
+          <Image src={photoUrl} alt="" fill sizes={lg ? "512px" : "240px"} className="object-cover" />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-neutral-900 bg-[radial-gradient(90%_80%_at_50%_100%,rgba(255,255,255,0.07),transparent_65%)]">
+            <WheelIcon className="h-16 w-16 text-white/[0.08]" />
+          </div>
+        )}
+        {/* Same top scrim and nameplate as the garage's car card. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-gradient-to-b from-black/65 via-black/20 to-transparent" />
+        <div className={`absolute inset-x-0 top-0 ${lg ? "p-5" : "p-3"}`}>
+          <StyledName item={look.text} className={`block truncate font-bold tracking-[-0.02em] ${lg ? "text-[1.625rem]" : "text-[1.0625rem]"}`}>
+            {label}
+          </StyledName>
+        </div>
       </div>
     </div>
   );
