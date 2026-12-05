@@ -1,6 +1,5 @@
 import type { StoreCategory, StoreItem } from "@/lib/store/catalog";
-import { StyledName } from "@/features/store/look-preview";
-import { WheelIcon } from "@/components/ui/icons";
+import { LookPreview, type Look, type LookScope, type PreviewMedia } from "@/features/store/look-preview";
 
 /** Which of the three visual treatments a category's items use — every
  * shop's categories fall into one of these, whether it's a profile
@@ -17,31 +16,23 @@ export const CATEGORY_KIND: Record<StoreCategory, "text" | "background" | "ring"
   crew_frame: "ring",
 };
 
-const STAGE = "absolute inset-0 flex items-center justify-center bg-[#0c0c0f] bg-[radial-gradient(80%_70%_at_50%_0%,rgba(255,255,255,0.06),transparent_70%)]";
+const CREW_CATEGORIES = new Set<StoreCategory>(["crew_name_color", "crew_banner", "crew_frame"]);
 
-/** The item itself, shown as itself: the name in that color, the
- * background as a panel, the frame around a showcase. Name colors sit on
- * a fixed near-black stage in both themes, since several (silver,
- * chrome, white) vanish on a light card. */
-export function ItemTile({ item, previewLabel }: { item: StoreItem; previewLabel: string }) {
+/** Where a cosmetic is worn: the profile, the car, or the crew. */
+export function scopeOf(category: StoreCategory): LookScope {
+  if (CREW_CATEGORIES.has(category)) return "crew";
+  if (category === "vehicle_name_color" || category === "garage_backdrop") return "garage";
+  return "profile";
+}
+
+/** Just this one item, in its slot, with nothing else worn. */
+export function soloLook(item: StoreItem): Look {
   const kind = CATEGORY_KIND[item.category];
-  if (kind === "background") {
-    return <div className={`absolute inset-0 ${item.effectClassName ?? ""}`} style={{ backgroundImage: item.value }} />;
-  }
-  if (kind === "text") {
-    return (
-      <div className={`${STAGE} px-3`}>
-        <StyledName item={item} className="truncate text-[1.125rem] font-bold tracking-[-0.02em]">
-          {previewLabel}
-        </StyledName>
-      </div>
-    );
-  }
-  return (
-    <div className={STAGE}>
-      <span className={`relative flex h-12 w-16 items-center justify-center rounded-[12px] bg-gradient-to-br from-neutral-600 to-neutral-900 ${item.value}`}>
-        <WheelIcon className="h-5 w-5 text-white/70" />
-      </span>
-    </div>
-  );
+  return { text: kind === "text" ? item : null, background: kind === "background" ? item : null, ring: kind === "ring" ? item : null };
+}
+
+/** The item on the viewer's own profile, car or crew, by itself, so every
+ * tile in the grid reads the same way and compares fairly. */
+export function ItemTile({ item, previewLabel, media }: { item: StoreItem; previewLabel: string; media: PreviewMedia }) {
+  return <LookPreview scope={scopeOf(item.category)} label={previewLabel} look={soloLook(item)} media={media} />;
 }

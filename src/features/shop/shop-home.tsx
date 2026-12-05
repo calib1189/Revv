@@ -7,8 +7,8 @@ import { Sheet } from "@/components/ui/sheet";
 import { PointsIcon } from "@/components/ui/points-icon";
 import { HEADER_HEIGHT } from "@/components/shell/tab-pager-shell";
 import { PointsWallet } from "@/features/store/points-packs";
-import { LookPreview, StyledName, type Look, type LookScope } from "@/features/store/look-preview";
-import { ItemTile, CATEGORY_KIND } from "@/features/store/item-tile";
+import { LookPreview, StyledName, type Look, type LookScope, type PreviewMedia } from "@/features/store/look-preview";
+import { ItemTile, CATEGORY_KIND, scopeOf } from "@/features/store/item-tile";
 import { purchaseItemAction, equipItemAction } from "@/features/store/actions";
 import { equipCrewItemAction } from "@/features/crews/actions";
 import { DecalSheet, type DecalOffer } from "@/features/decals/decal-sheet";
@@ -44,6 +44,8 @@ export interface OwnedCrewOption {
   id: string;
   name: string;
   equipped: Equipped;
+  logoUrl: string | null;
+  photoUrl: string | null;
 }
 
 const SECTIONS: { id: Section; label: string }[] = [
@@ -68,13 +70,6 @@ const SECTION_CATEGORIES: Partial<Record<Section, StoreCategory[]>> = {
  * Garage Editor, so they're not). */
 const COSMETIC_CATEGORIES: StoreCategory[] = ["name_color", "vehicle_name_color", "profile_background", "showcase_frame", "crew_name_color", "crew_banner", "crew_frame"];
 const CREW_CATEGORIES = new Set<StoreCategory>(["crew_name_color", "crew_banner", "crew_frame"]);
-
-/** Which look a cosmetic changes, for its try-on preview. */
-function scopeOf(category: StoreCategory): Scope {
-  if (CREW_CATEGORIES.has(category)) return "crew";
-  if (category === "vehicle_name_color" || category === "garage_backdrop") return "garage";
-  return "profile";
-}
 
 const LOOK_SLOTS: Record<Scope, { text: StoreCategory; background?: StoreCategory; ring?: StoreCategory }> = {
   profile: { text: "name_color", background: "profile_background", ring: "showcase_frame" },
@@ -112,6 +107,7 @@ export function ShopHome({
   profileEquipped,
   garagePreviewLabel,
   garageEquipped,
+  previewMedia,
   crews,
   isFounder = false,
   packsEnabled,
@@ -129,6 +125,8 @@ export function ShopHome({
   profileEquipped: Equipped;
   garagePreviewLabel: string;
   garageEquipped: Equipped;
+  /** The viewer's avatar, car photo and pinned achievement, for the previews. */
+  previewMedia: Pick<PreviewMedia, "avatarUrl" | "carPhotoUrl" | "showcaseAchievementId">;
   crews: OwnedCrewOption[];
   isFounder?: boolean;
   packsEnabled: boolean;
@@ -172,6 +170,7 @@ export function ShopHome({
   const tabsRef = useRef<HTMLDivElement>(null);
 
   const selectedCrew = crews.find((c) => c.id === selectedCrewId) ?? null;
+  const media: PreviewMedia = { ...previewMedia, crewLogoUrl: selectedCrew?.logoUrl ?? null, crewPhotoUrl: selectedCrew?.photoUrl ?? null };
   const labels: Record<Scope, string> = { profile: profilePreviewLabel, garage: garagePreviewLabel, crew: selectedCrew?.name ?? "Your Crew" };
   const featured = featuredItem(["name_color", "profile_background", "showcase_frame"], week);
   const activeOrders = orders.filter((o) => o.status !== "problem").length;
@@ -419,7 +418,7 @@ export function ShopHome({
               onClick={() => open({ kind: "cosmetic", key: featured.id, item: featured })}
             >
               <span className="absolute inset-0">
-                <ItemTile item={featured} previewLabel={labels[scopeOf(featured.category)]} />
+                <ItemTile item={featured} previewLabel={labels[scopeOf(featured.category)]} media={media} />
               </span>
             </MiniTile>
           </Promo>
@@ -508,6 +507,7 @@ export function ShopHome({
                   equipped={p.kind === "cosmetic" && equipped[p.item.category] === p.item.id}
                   featured={p.kind === "cosmetic" && p.item.id === featured?.id}
                   previewLabel={p.kind === "cosmetic" ? labels[scopeOf(p.item.category)] : ""}
+                  media={media}
                   decalPriceCents={decalPriceCents}
                   onOpen={() => open(p)}
                 />
@@ -540,6 +540,7 @@ export function ShopHome({
             scope={scopeOf(cosmetic.category)}
             label={labels[scopeOf(cosmetic.category)]}
             look={lookFor(scopeOf(cosmetic.category), cosmetic)}
+            media={media}
             owned={owned.has(cosmetic.id)}
             equipped={equipped[cosmetic.category] === cosmetic.id}
             balance={balance}
@@ -650,6 +651,7 @@ function ProductCard({
   equipped,
   featured,
   previewLabel,
+  media: previewMedia,
   decalPriceCents,
   onOpen,
 }: {
@@ -658,6 +660,7 @@ function ProductCard({
   equipped: boolean;
   featured: boolean;
   previewLabel: string;
+  media: PreviewMedia;
   decalPriceCents: number;
   onOpen: () => void;
 }) {
@@ -709,13 +712,13 @@ function ProductCard({
     badge = shipping;
   } else {
     const item = product.item;
-    const kind = CATEGORY_KIND[item.category];
-    aspect = kind === "background" ? "aspect-[4/5]" : "aspect-square";
+    // Every cosmetic is shown worn (look-preview), at one shape.
+    aspect = "aspect-[4/5]";
     title = item.name;
     const rarity = rarityFor(item.price, item.founderOnly, item.streakOnly);
     media = (
       <span className="absolute inset-0">
-        <ItemTile item={item} previewLabel={previewLabel} />
+        <ItemTile item={item} previewLabel={previewLabel} media={previewMedia} />
       </span>
     );
     badge = (
@@ -822,6 +825,7 @@ function ItemDetail({
   scope,
   label,
   look,
+  media,
   owned,
   equipped,
   balance,
@@ -835,6 +839,7 @@ function ItemDetail({
   scope: Scope;
   label: string;
   look: Look;
+  media: PreviewMedia;
   owned: boolean;
   equipped: boolean;
   balance: number;
@@ -849,7 +854,10 @@ function ItemDetail({
   const kind = CATEGORY_KIND[item.category];
   return (
     <div className="flex flex-col gap-4 pb-1">
-      <LookPreview scope={scope} label={label} look={look} />
+      {/* Tried on with everything else they already wear. */}
+      <div className={`relative w-full overflow-hidden rounded-[22px] ring-1 ring-white/[0.06] ${scope === "profile" ? "h-[232px]" : "aspect-[16/10]"}`}>
+        <LookPreview scope={scope} label={label} look={look} media={media} size="lg" />
+      </div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[1.375rem] font-bold leading-tight tracking-[-0.02em]">

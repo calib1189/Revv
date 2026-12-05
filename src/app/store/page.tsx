@@ -115,9 +115,27 @@ export default async function StorePage() {
     }
   }
 
+  // The viewer's own pictures for the cosmetic previews (look-preview):
+  // their avatar, their first car's photo, and each crew's logo and photo.
+  // Best-effort: without them the previews fall back to initials.
+  const previewIds = [
+    profile?.avatar_media_id,
+    firstVehicle?.hero_media_id,
+    ...ownedCrews.flatMap((c) => [c.logo_media_id, c.banner_media_id]),
+  ].filter((id): id is string => Boolean(id));
+  const previewUrlById = new Map<string, string>();
+  try {
+    for (const m of await getMediaByIds(supabase, previewIds)) previewUrlById.set(m.id, publicMediaUrl(supabase, m.storage_path));
+  } catch (err) {
+    console.error("Store preview media lookup failed:", err);
+  }
+  const previewUrl = (id: string | null | undefined) => (id ? (previewUrlById.get(id) ?? null) : null);
+
   const crews: OwnedCrewOption[] = ownedCrews.map((crew) => ({
     id: crew.id,
     name: crew.name,
+    logoUrl: previewUrl(crew.logo_media_id),
+    photoUrl: previewUrl(crew.banner_media_id),
     equipped: {
       crew_name_color: crew.equipped_crew_name_color,
       crew_banner: crew.equipped_crew_banner,
@@ -153,6 +171,11 @@ export default async function StorePage() {
           garagePreviewLabel={garagePreviewLabel}
           garageEquipped={{
             vehicle_name_color: profile?.equipped_vehicle_name_color ?? null,
+          }}
+          previewMedia={{
+            avatarUrl: previewUrl(profile?.avatar_media_id),
+            carPhotoUrl: previewUrl(firstVehicle?.hero_media_id),
+            showcaseAchievementId: profile?.showcased_achievement_ids?.[0] ?? null,
           }}
           crews={crews}
           decals={showDecals ? decals : []}
