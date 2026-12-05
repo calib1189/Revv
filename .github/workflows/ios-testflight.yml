@@ -304,6 +304,83 @@ jobs:
             echo "::error title=Upload::This step hit its own 20-minute timeout and was killed while actually talking to Apple's servers — this is the network-upload half specifically, confirming the hang is not in local signing. The most likely causes are outside this repo: an Apple-side processing slowdown, or a network stall between this specific GitHub runner and Apple. Retrying is reasonable; if it hangs again the same way, uploading the exported .ipa from a real Mac (or the Transporter app) would tell us whether it is this pipeline or the Apple account/App Store Connect record itself."
           fi
 
+      # Archive signs with an Apple Development certificate, and on a fresh
+      # runner -allowProvisioningUpdates creates a new one every run. Its
+      # private key dies with the runner, so it can never be used again,
+      # but it still counts toward the account's certificate limit: run #15
+      # (2026-12-05) failed with "Your account has reached the maximum
+      # number of certificates" after 13 of these piled up. This revokes
+      # only the development certificates whose serial numbers are in THIS
+      # runner's keychain, i.e. the ones this run created. The Distribution
+      # Managed certificate and anyone's own certificates are never touched.
+      # continue-on-error: a cleanup hiccup must not mark a good upload as
+      # failed; it prints a warning instead.
+      - name: Revoke this run's development certificate
+        if: always()
+        continue-on-error: true
+        run: |
+          ruby <<'RUBY'
+          require "openssl"
+          require "json"
+          require "net/http"
+          require "base64"
+
+          key_id = ENV.fetch("ASC_KEY_ID")
+          issuer = ENV.fetch("ASC_ISSUER_ID")
+          key_path = File.join(Dir.home, ".appstoreconnect/private_keys/AuthKey_#{key_id}.p8")
+          unless File.exist?(key_path)
+            puts "No API key on disk; nothing to clean up."
+            exit 0
+          end
+
+          pems = `security find-certificate -a -c "Apple Development" -p 2>/dev/null`
+          serials = pems.scan(/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/m).map do |pem|
+            OpenSSL::X509::Certificate.new(pem).serial.to_s(16).upcase.sub(/\A0+/, "")
+          end
+          if serials.empty?
+            puts "No Apple Development certificate in this runner's keychain."
+            exit 0
+          end
+
+          b64 = ->(s) { Base64.urlsafe_encode64(s, padding: false) }
+          key = OpenSSL::PKey.read(File.read(key_path))
+          now = Time.now.to_i
+          signing_input = [
+            b64.(JSON.generate(alg: "ES256", kid: key_id, typ: "JWT")),
+            b64.(JSON.generate(iss: issuer, iat: now, exp: now + 600, aud: "appstoreconnect-v1")),
+          ].join(".")
+          der = key.sign(OpenSSL::Digest::SHA256.new, signing_input)
+          raw = OpenSSL::ASN1.decode(der).value.map { |i| i.value.to_s(2).rjust(32, "\x00".b)[-32, 32] }.join
+          token = "#{signing_input}.#{b64.(raw)}"
+
+          api = ->(req) do
+            req["Authorization"] = "Bearer #{token}"
+            Net::HTTP.start("api.appstoreconnect.apple.com", 443, use_ssl: true) { |h| h.request(req) }
+          end
+
+          res = api.(Net::HTTP::Get.new("/v1/certificates?filter%5BcertificateType%5D=DEVELOPMENT&limit=200"))
+          unless res.is_a?(Net::HTTPSuccess)
+            puts "::warning title=Certificate cleanup::Listing certificates failed (#{res.code}). Revoke old 'Created via API' development certificates by hand at developer.apple.com."
+            exit 0
+          end
+
+          ours = JSON.parse(res.body)["data"].select do |c|
+            serials.include?(c.dig("attributes", "serialNumber").to_s.upcase.sub(/\A0+/, ""))
+          end
+          if ours.empty?
+            puts "This run's certificate isn't on the account (already gone); nothing to revoke."
+            exit 0
+          end
+          ours.each do |c|
+            del = api.(Net::HTTP::Delete.new("/v1/certificates/#{c["id"]}"))
+            if del.is_a?(Net::HTTPSuccess)
+              puts "Revoked this run's development certificate #{c["id"]}."
+            else
+              puts "::warning title=Certificate cleanup::Could not revoke #{c["id"]} (#{del.code})."
+            end
+          end
+          RUBY
+
       - name: Remove API key
         if: always()
         run: rm -rf "$HOME/.appstoreconnect"
