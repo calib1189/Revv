@@ -194,6 +194,16 @@ export async function LeaderboardPageContent({
     ? entries.findIndex((e) => e.ownerUsername === viewerProfile.username)
     : -1;
   const viewerEntry = viewerIndex >= 0 ? entries[viewerIndex] : null;
+  // On the main board, their place among cars like theirs too. Everyone
+  // above them overall is on this board, so counting here is exact.
+  const viewerInCategory =
+    viewerEntry && !initialCategory && scope === "global"
+      ? {
+          rank: entries.slice(0, viewerIndex + 1).filter((e) => e.category === viewerEntry.category).length,
+          label: VEHICLE_CATEGORY_LABELS[viewerEntry.category],
+          href: categoryHref(viewerEntry.category, scope),
+        }
+      : null;
 
   // The board's ambient colour is whoever currently leads it — the page
   // literally changes mood the day someone new takes No. 1.
@@ -261,6 +271,7 @@ export async function LeaderboardPageContent({
             entry={viewerEntry}
             total={entries.length}
             aheadScore={viewerIndex > 0 ? entries[viewerIndex - 1].score : null}
+            inCategory={viewerInCategory}
           />
         )}
       </div>

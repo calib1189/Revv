@@ -21,8 +21,8 @@ function reply(parts: object[], finishReason = "STOP") {
   });
 }
 
-function rate() {
-  const provider = new GeminiRatingProvider("test-key");
+function rate(passes = 1) {
+  const provider = new GeminiRatingProvider("test-key", passes);
   return provider.rateBuild([{ bytes: new Uint8Array([1, 2, 3]).buffer, mimeType: "image/jpeg" }], "2020 Test Car");
 }
 
@@ -71,6 +71,26 @@ describe("GeminiRatingProvider", () => {
 
     await expect(rate()).rejects.toThrow("400");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rates three times at once and keeps the middle", async () => {
+    const at = (score: number, buildStyle: string) => reply([{ text: JSON.stringify({ ...JSON.parse(answer.text), score, buildStyle }) }]);
+    const fetchMock = vi.fn().mockResolvedValueOnce(at(80, "looks")).mockResolvedValueOnce(at(90, "looks")).mockResolvedValueOnce(at(84, "speed"));
+    vi.stubGlobal("fetch", fetchMock);
+    const rating = await rate(3);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(rating.subscores).toMatchObject({ holistic: 84, style: "looks", runs: 3 });
+  });
+
+  it("still rates when one of the passes fails", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply([answer]))
+      .mockResolvedValueOnce(new Response("bad", { status: 400 }))
+      .mockResolvedValueOnce(reply([answer]));
+    vi.stubGlobal("fetch", fetchMock);
+    const rating = await rate(3);
+    expect(rating.subscores).toMatchObject({ holistic: 88.4, runs: 2 });
   });
 
   it("says why when the answer was cut off", async () => {

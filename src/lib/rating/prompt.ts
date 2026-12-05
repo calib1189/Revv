@@ -88,17 +88,24 @@ function styleRule(noun: string): string {
     "earns nothing by itself: score the quality, finish and scope of the work " +
     "exactly as strictly as for any other build, on the same scale. A stance " +
     "build's tuck, poke, low ride height and camber are judged as fitment, on " +
-    "how cleanly they're done, never as a performance problem. `performance` " +
-    "still scores only the go-fast work actually there, but for a build whose " +
-    "style isn't about speed, a modest `performance` score must not pull the " +
-    "headline score down. `limitingFactors` names what would take the build " +
-    "further in its own style, never a different kind of build: don't name a " +
-    "stock engine or missing power as holding back a build whose style isn't " +
-    "about speed (its engine bay's looks are fair game). Set `speedFocused` " +
-    "to true if going fast or going anywhere is part of what this build is " +
-    "for (track, drift, drag, sleeper, off-road, or any build with real " +
-    "performance work), and false for a build about looks (stance, show, VIP, " +
-    "OEM+, a cruiser).\n\n"
+    "how cleanly they're done, never as a performance problem. Each facet " +
+    "still scores only the work actually there.\n\n" +
+    "Set `buildStyle` to the one group the build belongs to: \"looks\" " +
+    "(stance, static or bagged, VIP, show, OEM+, a cruiser, an audio build), " +
+    "\"speed\" (track, drift, drag, sleeper, or any build centred on real " +
+    "performance work), \"offroad\" (lifted, off-road, overland, crawling), " +
+    "\"exotic\" (a supercar, hypercar or high-end exotic kept close to " +
+    "factory), \"classic\" (a classic kept original or restored to " +
+    "factory), or \"general\" (a daily or a build with no clear style). " +
+    "Each group has one facet that matters less to it: `performance` for " +
+    "looks, `appearance` for speed and offroad, `modifications` for exotic " +
+    "and classic. Weakness there pulls the headline score down only a " +
+    "little, far less than for a build it matters to, but it still counts, " +
+    "and strength there counts in full. General builds have no such facet. " +
+    "`limitingFactors` names what would take the build further in its own " +
+    "style, never a different kind of build, and doesn't make the facet " +
+    "that matters less to its style the main thing holding it back (a looks " +
+    "build's engine bay's looks are still fair game).\n\n"
   );
 }
 

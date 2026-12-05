@@ -27,6 +27,36 @@ const CATEGORY_WEIGHTS: Record<keyof BuildRatingSubscores, number> = {
   interior: 0.1,
 };
 
+/** Which rating rules a score was given under: the prompt, the weights
+ * and the per-style facets. Saved with every rating so scores from
+ * different rules are never mixed up; prompt.test.ts fails until this
+ * is changed whenever the prompt is. */
+export const RATING_VERSION = "2026-12-05";
+
+/** The kind of build the model judged it as (prompt.ts). */
+export const BUILD_STYLES = ["looks", "speed", "offroad", "exotic", "classic", "general"] as const;
+export type BuildStyle = (typeof BUILD_STYLES)[number];
+
+export function isBuildStyle(value: unknown): value is BuildStyle {
+  return typeof value === "string" && (BUILD_STYLES as readonly string[]).includes(value);
+}
+
+/** The one facet that matters less to each kind of build: a show car's
+ * engine, a drag car's or trail rig's paint, a stock supercar's or an
+ * original classic's lack of mods. Every style but a plain daily gets
+ * one, so no kind of build is the only one with a perk. */
+export const LESSER_FACET: Record<BuildStyle, keyof BuildRatingSubscores | null> = {
+  looks: "performance",
+  speed: "appearance",
+  offroad: "appearance",
+  exotic: "modifications",
+  classic: "modifications",
+  general: null,
+};
+
+/** How much of its weight that facet keeps when it's the weak spot. */
+const LESSER_FACET_SHARE = 0.5;
+
 function clamp(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
@@ -34,23 +64,26 @@ function clamp(value: number): number {
 function categoryAverage(
   subscores: BuildRatingSubscores,
   keys: (keyof BuildRatingSubscores)[],
+  overrides: Partial<Record<keyof BuildRatingSubscores, number>> = {},
 ): number {
-  const weight = keys.reduce((sum, key) => sum + CATEGORY_WEIGHTS[key], 0);
-  return keys.reduce((sum, key) => sum + clamp(subscores[key]) * CATEGORY_WEIGHTS[key], 0) / weight;
+  const weightOf = (key: keyof BuildRatingSubscores) => overrides[key] ?? CATEGORY_WEIGHTS[key];
+  const weight = keys.reduce((sum, key) => sum + weightOf(key), 0);
+  return keys.reduce((sum, key) => sum + clamp(subscores[key]) * weightOf(key), 0) / weight;
 }
 
 export function blendRatingScore(
   holistic: number,
   subscores: BuildRatingSubscores,
-  /** `speedFocused: false` is a build whose style isn't about going fast
-   * (stance, show, VIP...). Its performance score can raise the result
-   * but never lower it: a stance car isn't worse for a stock engine. */
-  { speedFocused = true }: { speedFocused?: boolean } = {},
+  /** The build's style. Its lesser facet (LESSER_FACET), when it's the
+   * weak spot, counts at half weight: it still costs something, just
+   * less. Strength there counts in full. */
+  { style = "general" }: { style?: BuildStyle } = {},
 ): number {
   const all = Object.keys(CATEGORY_WEIGHTS) as (keyof BuildRatingSubscores)[];
   let categories = categoryAverage(subscores, all);
-  if (!speedFocused) {
-    categories = Math.max(categories, categoryAverage(subscores, all.filter((k) => k !== "performance")));
+  const lesser = LESSER_FACET[style];
+  if (lesser) {
+    categories = Math.max(categories, categoryAverage(subscores, all, { [lesser]: CATEGORY_WEIGHTS[lesser] * LESSER_FACET_SHARE }));
   }
   const blended = clamp(holistic) * HOLISTIC_WEIGHT + categories * (1 - HOLISTIC_WEIGHT);
   return Math.round(clamp(blended) * 100) / 100;

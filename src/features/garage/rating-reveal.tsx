@@ -24,7 +24,8 @@ import { DecalArt, rankGlow } from "@/features/decals/decal-sheet";
 import { formatUsd } from "@/lib/points/packs";
 import { hapticTierUp, hapticLanding } from "@/lib/haptics";
 import type { BuildRating, BuildRatingSubscores } from "@/lib/providers/rating-provider";
-import { SUBSCORE_ORDER, subscoreLabels } from "@/lib/rating/subscore-labels";
+import { BUILD_STYLE_COPY, SUBSCORE_ORDER, subscoreLabels } from "@/lib/rating/subscore-labels";
+import { isBuildStyle, LESSER_FACET } from "@/lib/rating/blend-score";
 import type { VehicleKind } from "@/lib/vehicles/category";
 
 type Stage = "climbing" | "anticipating" | "correcting" | "landing" | "landed" | "settled";
@@ -355,6 +356,9 @@ export function RatingReveal({
   const [whole, fraction] = displayedValue.toFixed(2).split(".");
   const progress = landed ? tierProgress(displayedValue) : null;
   const subscores = settled && result && hasSubscores(result.subscores) ? result.subscores : null;
+  // What it was judged as, and the category that counts less for it.
+  const style = subscores && isBuildStyle(result?.subscores.style) ? result.subscores.style : null;
+  const lesser = style ? LESSER_FACET[style] : null;
 
   // The comet tail: longer the faster the number is moving.
   const tailGradientId = `reveal-tail-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -625,6 +629,12 @@ export function RatingReveal({
           <div className="mt-8 flex w-full max-w-sm flex-col gap-6">
             {subscores && (
               <ul className="reveal-rise flex flex-col gap-3.5 rounded-[22px] bg-white/[0.04] p-5 ring-1 ring-inset ring-white/[0.07]">
+                {style && (
+                  <li className="flex items-baseline justify-between text-[0.75rem]">
+                    <span className="micro-label text-white/45">Judged as</span>
+                    <span className="font-semibold text-white/85">{BUILD_STYLE_COPY[style].label}</span>
+                  </li>
+                )}
                 {SUBSCORE_ORDER.map((key, i) => {
                   const label = subscoreLabels(kind)[key];
                   const value = Math.max(0, Math.min(100, subscores[key]));
@@ -632,7 +642,10 @@ export function RatingReveal({
                   return (
                     <li key={key} className="reveal-rise" style={delay}>
                       <div className="flex items-baseline justify-between text-[0.8125rem]">
-                        <span className="text-white/70">{label}</span>
+                        <span className="text-white/70">
+                          {label}
+                          {key === lesser && <span className="text-white/40"> · counts less</span>}
+                        </span>
                         <span className="numeral text-white/90">{Math.round(value)}</span>
                       </div>
                       <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-white/[0.08]">

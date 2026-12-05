@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { ratingPrompt } from "./prompt";
+import { RATING_VERSION } from "./blend-score";
 
 // The car prompt as it was before bikes and trucks got their own wording.
 // Cars are rated exactly as before apart from the judge-by-its-own-style
@@ -50,7 +52,7 @@ const CAR_PROMPT_BEFORE =
 
 describe("ratingPrompt", () => {
   it("leaves the car prompt as it was apart from the style paragraph", () => {
-    const withoutStyle = (p: string) => p.replace(/Judge the build on its own terms\.[^\n]*\n\n/, "");
+    const withoutStyle = (p: string) => p.replace(/Judge the build on its own terms\.[^\n]*\n\nSet `buildStyle`[^\n]*\n\n/, "");
     expect(withoutStyle(ratingPrompt("car"))).toBe(CAR_PROMPT_BEFORE);
     expect(ratingPrompt()).toBe(ratingPrompt("car"));
   });
@@ -61,7 +63,8 @@ describe("ratingPrompt", () => {
       expect(p).toContain("Judge the build on its own terms.");
       expect(p).toContain("never mark a build down");
       expect(p).toContain("it adds no bonus");
-      expect(p).toContain("`speedFocused`");
+      expect(p).toContain("`buildStyle`");
+      expect(p).toContain("matters less to it");
     }
     expect(ratingPrompt("car")).toContain("are judged as fitment, on");
   });
@@ -94,5 +97,15 @@ describe("ratingPrompt", () => {
         expect(ratingPrompt(kind)).toContain(`\`${key}\``);
       }
     }
+  });
+
+  it("can't change without a new rating version", () => {
+    // Scores from different instructions aren't comparable, so each
+    // rating saves the version it was given under. If this fails, the
+    // prompt changed: bump RATING_VERSION in blend-score.ts, then
+    // update both values here together.
+    const all = (["car", "bike", "truck", "atv"] as const).map((k) => ratingPrompt(k)).join("\n---\n");
+    const fingerprint = createHash("sha256").update(all).digest("hex").slice(0, 16);
+    expect({ version: RATING_VERSION, fingerprint }).toEqual({ version: "2026-12-05", fingerprint: "5f22bddfa86a5b00" });
   });
 });

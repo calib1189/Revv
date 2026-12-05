@@ -6,8 +6,9 @@ import { CloseIcon } from "@/components/ui/icons";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { RatingSparkline } from "@/features/garage/rating-sparkline";
 import { formatDateOnly } from "@/lib/format/date";
-import type { BuildRatingSubscores } from "@/lib/providers/rating-provider";
-import { SUBSCORE_ORDER, subscoreLabels } from "@/lib/rating/subscore-labels";
+import type { BuildRatingSubscores, RatingBasis } from "@/lib/providers/rating-provider";
+import { BUILD_STYLE_COPY, SUBSCORE_ORDER, subscoreLabels } from "@/lib/rating/subscore-labels";
+import { isBuildStyle, LESSER_FACET } from "@/lib/rating/blend-score";
 import type { VehicleKind } from "@/lib/vehicles/category";
 
 export interface RatingHistoryPoint {
@@ -47,7 +48,7 @@ export function RatingBreakdownTrigger({
   /** A bike's interior score reads as Cockpit. */
   kind?: VehicleKind;
   score: number;
-  subscores: BuildRatingSubscores | null;
+  subscores: (BuildRatingSubscores & RatingBasis) | null;
   topPercent: number | null;
   /** Oldest first. Fewer than 2 points isn't a trend, so the chart only
    * renders once there's an actual second data point to compare against. */
@@ -58,6 +59,9 @@ export function RatingBreakdownTrigger({
   const tier = rankForScore(score);
   const validSubscores = hasCompleteSubscores(subscores) ? subscores : null;
   const labels = subscoreLabels(kind);
+  // What the build was judged as, saved with ratings since Dec 2026.
+  const style = validSubscores && isBuildStyle(subscores?.style) ? subscores.style : null;
+  const lesser = style ? LESSER_FACET[style] : null;
 
   return (
     <>
@@ -101,12 +105,27 @@ export function RatingBreakdownTrigger({
               </div>
             </div>
 
+            {style && (
+              <div className="mb-3 px-1">
+                <p className="micro-label text-muted">Judged as</p>
+                <p className="mt-0.5 text-[0.9375rem] font-semibold">{BUILD_STYLE_COPY[style].label}</p>
+                <p className="mt-0.5 text-[0.8125rem] text-muted">
+                  {lesser
+                    ? `On ${BUILD_STYLE_COPY[style].plural}, a low ${labels[lesser]} score costs less.`
+                    : "Every category counts the same."}
+                </p>
+              </div>
+            )}
+
             {validSubscores ? (
               <div className="glass-inset flex flex-col gap-4 rounded-[20px] p-4">
                 {SUBSCORE_KEYS.map((key) => (
                   <div key={key}>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[0.875rem] font-medium">{labels[key]}</span>
+                      <span className="text-[0.875rem] font-medium">
+                        {labels[key]}
+                        {key === lesser && <span className="font-normal text-muted"> · counts less</span>}
+                      </span>
                       <span className="numeral text-[0.875rem]">{validSubscores[key].toFixed(0)}</span>
                     </div>
                     <div className="h-[6px] w-full overflow-hidden rounded-full bg-foreground/10">

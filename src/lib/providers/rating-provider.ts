@@ -1,4 +1,5 @@
 import type { VehicleKind } from "@/lib/vehicles/category";
+import type { BuildStyle } from "@/lib/rating/blend-score";
 
 export interface BuildRatingSubscores {
   /** All 0-100. Each is the AI's independent read of that one facet.
@@ -18,8 +19,22 @@ export interface BuildRating {
   strengths: string;
   /** What's specifically holding it back from a higher score, 1-2 sentences. */
   limitingFactors: string;
-  subscores: BuildRatingSubscores;
+  subscores: BuildRatingSubscores & RatingBasis;
   isMock: boolean;
+}
+
+/** Saved with the five facets (in the same JSON) on ratings since
+ * Dec 2026: what the score was worked out from beyond them, so it can be
+ * worked out again if the weights change. Older ratings don't have it. */
+export interface RatingBasis {
+  /** The kind of build it was judged as. */
+  style?: BuildStyle;
+  /** The model's own overall score, before blending. */
+  holistic?: number;
+  /** The rating rules it was given under (RATING_VERSION). */
+  version?: string;
+  /** How many passes of the model it's the middle of (rating/consensus). */
+  runs?: number;
 }
 
 export interface RatingPhoto {

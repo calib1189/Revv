@@ -55,21 +55,44 @@ describe("blendRatingScore", () => {
     expect(Math.round(s * 100) / 100).toBe(s);
   });
 
-  it("leaves performance out for a build whose style isn't about speed", () => {
-    // A stanced show car: great wheels and looks, stock engine.
-    const stance = { appearance: 88.5, performance: 45, wheelsFitment: 94, interior: 60, modifications: 85 };
-    // categories without performance: (88.5*.25 + 94*.2 + 60*.1 + 85*.25) / .8 = 85.22
-    // 85*.65 + 85.22*.35 = 85.08
-    expect(blendRatingScore(85, stance, { speedFocused: false })).toBe(85.08);
-    // Performance counts by default and for speed builds.
-    expect(blendRatingScore(85, stance)).toBe(blendRatingScore(85, stance, { speedFocused: true }));
-    expect(blendRatingScore(85, stance)).toBeLessThan(85.08);
-    // Real engine work on a show car still earns credit: performance can
-    // raise such a score, never lower it.
-    expect(blendRatingScore(85, { ...stance, performance: 99 }, { speedFocused: false })).toBe(
-      blendRatingScore(85, { ...stance, performance: 99 }),
-    );
-    expect(blendRatingScore(85, { ...stance, performance: 99 })).toBeGreaterThan(85.08);
+  // Great looks and wheels, stock engine, few mods: the build each
+  // style's perk is tested on.
+  const stance = { appearance: 88.5, performance: 45, wheelsFitment: 94, interior: 60, modifications: 85 };
+
+  it("counts performance at half weight for a looks build", () => {
+    // performance at half weight: (88.5*.25 + 45*.1 + 94*.2 + 60*.1 + 85*.25) / .9 = 80.75
+    // 85*.65 + 80.75*.35 = 83.51
+    expect(blendRatingScore(85, stance, { style: "looks" })).toBe(83.51);
+    // Still counts: a weak engine costs a show car something, just less
+    // than it costs any other build (82.26), and more than leaving it
+    // out would (85.08).
+    expect(blendRatingScore(85, stance)).toBe(82.26);
+    expect(blendRatingScore(85, stance, { style: "general" })).toBe(82.26);
+  });
+
+  it("gives every style its own perk, never just one", () => {
+    // A drag car: real power, rough paint.
+    const drag = { appearance: 55, performance: 94, wheelsFitment: 80, interior: 60, modifications: 88 };
+    expect(blendRatingScore(85, drag, { style: "speed" })).toBeGreaterThan(blendRatingScore(85, drag));
+    // A trail-worn rig: appearance matters less off-road too.
+    expect(blendRatingScore(85, drag, { style: "offroad" })).toBe(blendRatingScore(85, drag, { style: "speed" }));
+    // A stock supercar: stunning, barely modified.
+    const exotic = { appearance: 94.5, performance: 85, wheelsFitment: 88.2, interior: 75, modifications: 60 };
+    expect(blendRatingScore(84, exotic, { style: "exotic" })).toBeGreaterThan(blendRatingScore(84, exotic));
+    expect(blendRatingScore(84, exotic, { style: "classic" })).toBe(blendRatingScore(84, exotic, { style: "exotic" }));
+    // Each perk is about its own facet only: a drag car gets nothing
+    // for being called a looks build, whose facet isn't its weak spot.
+    expect(blendRatingScore(85, drag, { style: "looks" })).toBe(blendRatingScore(85, drag));
+  });
+
+  it("only ever softens a weak spot: strength there counts in full", () => {
+    // Real engine work on a show car still earns full credit.
+    const strong = { ...stance, performance: 99 };
+    expect(blendRatingScore(85, strong, { style: "looks" })).toBe(blendRatingScore(85, strong));
+    expect(blendRatingScore(85, strong)).toBeGreaterThan(83.51);
+    // A heavily modified exotic isn't held back by its perk either.
+    const built = { appearance: 90, performance: 90, wheelsFitment: 90, interior: 90, modifications: 99 };
+    expect(blendRatingScore(90, built, { style: "exotic" })).toBe(blendRatingScore(90, built));
   });
 
   it("is deterministic", () => {

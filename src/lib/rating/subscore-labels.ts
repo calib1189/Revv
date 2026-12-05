@@ -1,5 +1,6 @@
 import type { BuildRatingSubscores } from "@/lib/providers/rating-provider";
 import type { VehicleKind } from "@/lib/vehicles/category";
+import type { BuildStyle } from "@/lib/rating/blend-score";
 
 /** The five rating categories, in display order. */
 export const SUBSCORE_ORDER: (keyof BuildRatingSubscores)[] = [
@@ -24,3 +25,14 @@ export function subscoreLabels(kind: VehicleKind = "car"): Record<keyof BuildRat
     modifications: "Modifications",
   };
 }
+
+/** How a build's style reads in its breakdown: what it was judged as,
+ * and who the category that counts less is for (blend-score LESSER_FACET). */
+export const BUILD_STYLE_COPY: Record<BuildStyle, { label: string; plural: string }> = {
+  looks: { label: "Show & stance", plural: "show and stance builds" },
+  speed: { label: "Speed build", plural: "speed builds" },
+  offroad: { label: "Off-road", plural: "off-road builds" },
+  exotic: { label: "Exotic", plural: "exotics" },
+  classic: { label: "Original classic", plural: "original classics" },
+  general: { label: "All-rounder", plural: "" },
+};
