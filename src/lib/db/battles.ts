@@ -49,6 +49,7 @@ export async function listRecentEndedBattles(supabase: SupabaseClient<Database>,
     .select("*")
     .lte("ends_at", new Date().toISOString())
     .order("battle_date", { ascending: false })
+    .order("slot", { ascending: true })
     .limit(limit);
   if (error) throw error;
   return data;

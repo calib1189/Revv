@@ -1,26 +1,23 @@
-/** Remembers, per browser, the last battle result someone has watched,
- * so it leads the feed and the battle page until then and steps aside
- * after. A cookie rather than local storage because the server places
- * the slide before the page is sent. */
+/** Remembers, per browser, the last day of battle results someone has
+ * watched through, so they lead the feed and the battle page until then
+ * and step aside after. A cookie rather than local storage because the
+ * server places the slide before the page is sent. */
 export const BATTLE_SEEN_COOKIE = "sorza_battle_seen";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
 
-export function markBattleResultSeen(battleId: string) {
+/** The day's results (its date key) have been watched to the last one. */
+export function markBattleResultsSeen(dateKey: string) {
   try {
-    document.cookie = `${BATTLE_SEEN_COOKIE}=${encodeURIComponent(battleId)}; path=/; max-age=${MAX_AGE_SECONDS}; samesite=lax`;
+    document.cookie = `${BATTLE_SEEN_COOKIE}=${encodeURIComponent(dateKey)}; path=/; max-age=${MAX_AGE_SECONDS}; samesite=lax`;
   } catch {
-    // Cookies blocked: the result just keeps leading, which is harmless.
+    // Cookies blocked: the results just keep leading, which is harmless.
   }
 }
 
-/** Whether this battle's result should lead: it has one (somebody voted)
- * and this browser hasn't watched it yet. */
-export function shouldLeadWithResult(
-  battle: { id: string; result: { a: number; b: number } | null } | null,
-  seenBattleId: string | undefined,
-): boolean {
-  if (!battle?.result || battle.result.a + battle.result.b === 0) return false;
-  return seenBattleId !== battle.id;
+/** Whether a day's results should lead: there are some, and this browser
+ * hasn't watched them through yet. */
+export function shouldLeadWithResults(results: { dateKey: string }[], seenDateKey: string | undefined): boolean {
+  return results.length > 0 && seenDateKey !== results[0].dateKey;
 }
 
 /** Battles voted in on this device during this visit. The server already

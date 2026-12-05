@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { battleOutcome, battlePayouts, votePercents } from "./result";
+import { battleOutcome, battlePayouts, orderResults, votePercents } from "./result";
 import { BATTLE_POINTS } from "@/lib/points/values";
 
 const battle = { vehicleAId: "a", vehicleBId: "b", scoreA: 88.4, scoreB: 82.1 };
@@ -50,5 +50,27 @@ describe("battlePayouts", () => {
 
   it("pays nothing on a tie", () => {
     expect(battlePayouts(battleOutcome(battle, { a: 1, b: 1 }), votes, owners)).toEqual([]);
+  });
+});
+
+describe("orderResults", () => {
+  const v = (id: string, a: number, b: number, extra: { isOwner?: boolean; myVote?: string | null } = {}) => ({
+    id,
+    result: { a, b },
+    isOwner: extra.isOwner ?? false,
+    myVote: extra.myVote ?? null,
+  });
+
+  it("puts your car's battle first, then ones you voted in, then the rest by votes", () => {
+    const out = orderResults([v("x", 2, 1), v("y", 10, 9), v("voted", 1, 0, { myVote: "car" }), v("mine", 1, 1, { isOwner: true })]);
+    expect(out.map((o) => o.id)).toEqual(["mine", "voted", "y", "x"]);
+  });
+
+  it("leaves out battles nobody voted in", () => {
+    expect(orderResults([v("empty", 0, 0), { ...v("none", 0, 0), result: null }, v("one", 0, 1)]).map((o) => o.id)).toEqual(["one"]);
+  });
+
+  it("keeps slot order between equals", () => {
+    expect(orderResults([v("s0", 2, 2), v("s1", 3, 1), v("s2", 1, 3)]).map((o) => o.id)).toEqual(["s0", "s1", "s2"]);
   });
 });

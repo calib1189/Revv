@@ -8,7 +8,6 @@ import { ChevronRightIcon } from "@/components/ui/icons";
 import { hapticLanding, hapticSnap } from "@/lib/haptics";
 import { votePercents } from "@/lib/battles/result";
 import { battleVerdict, type BattleVerdict } from "@/lib/battles/verdict";
-import { markBattleResultSeen } from "@/lib/battles/seen";
 import { voteSequence, voteTickTimes, type VoteSide } from "@/lib/battles/vote-sequence";
 import { BATTLE_POINTS } from "@/lib/points/values";
 import type { BattleCar, BattleView } from "@/lib/battles/load";
@@ -97,6 +96,9 @@ export function BattleResultReveal({
   insetBottom = "0px",
   onNext,
   nextLabel = "Next battle",
+  onSeen,
+  progress,
+  showPastLink = true,
 }: {
   view: BattleView;
   isAuthenticated: boolean;
@@ -107,6 +109,12 @@ export function BattleResultReveal({
   insetBottom?: string;
   onNext: () => void;
   nextLabel?: string;
+  /** Called once the result itself is on screen. */
+  onSeen?: () => void;
+  /** Where this is in a day's run of results, shown as segments up top. */
+  progress?: { index: number; total: number };
+  /** A way on to every past result (off on the past results page itself). */
+  showPastLink?: boolean;
 }) {
   const rootRef = useRef<HTMLElement>(null);
   const [phase, setPhase] = useState<Phase>("wait");
@@ -172,10 +180,11 @@ export function BattleResultReveal({
   // tie stamped): not on the first frame, which let a quick scroll past
   // hide a result nobody had read, and not only at the very end, which
   // brought it back to the top of the feed on every visit.
+  const isSeen = reached("crown");
   useEffect(() => {
-    if (reached("crown")) markBattleResultSeen(view.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reached() reads phase
-  }, [phase, view.id]);
+    // Saying so twice is harmless (it only sets a cookie).
+    if (isSeen) onSeen?.();
+  }, [isSeen, onSeen]);
 
   useEffect(() => {
     if (phase === "crown") hapticLanding();
@@ -256,15 +265,39 @@ export function BattleResultReveal({
         }}
       />
 
-      {/* top: what this is */}
+      {/* top: where this is in the day's results, what it is, and the way to the rest */}
       <div
-        className="absolute inset-x-0 z-[6] flex items-center justify-between gap-3 px-5 transition-[opacity,transform] duration-500"
-        style={{ top: `calc(${insetTop} + 1rem)`, opacity: reached("split") ? 1 : 0, transform: reached("split") ? "none" : "translateY(-6px)" }}
+        className="absolute inset-x-0 z-[6] flex flex-col gap-3 px-5 transition-[opacity,transform] duration-500"
+        style={{ top: `calc(${insetTop} + 0.75rem)`, opacity: reached("split") ? 1 : 0, transform: reached("split") ? "none" : "translateY(-6px)" }}
       >
-        <p className="micro-label text-white/85">Build Battle results</p>
-        <p className="numeral text-[0.75rem] text-white/70">
-          {result.a + result.b} {result.a + result.b === 1 ? "vote" : "votes"}
-        </p>
+        {progress && progress.total > 1 && (
+          <div className="flex gap-1" aria-hidden>
+            {Array.from({ length: progress.total }, (_, i) => (
+              <span key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25">
+                <span
+                  className="block h-full rounded-full bg-white transition-[width] duration-[900ms] ease-[var(--ease-ios)]"
+                  style={{ width: i < progress.index || (i === progress.index && reached("crown")) ? "100%" : i === progress.index ? "35%" : "0%" }}
+                />
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <p className="micro-label text-white/85">
+            {progress && progress.total > 1 ? `Result ${progress.index + 1} of ${progress.total}` : "Build Battle result"}
+            <span className="numeral ml-2 font-normal normal-case tracking-normal text-white/60">
+              {result.a + result.b} {result.a + result.b === 1 ? "vote" : "votes"}
+            </span>
+          </p>
+          {showPastLink && (
+            <Link
+              href="/battle/results"
+              className="pressable flex-shrink-0 rounded-full bg-black/35 px-3 py-1.5 text-[0.75rem] font-semibold text-white/90 backdrop-blur-md"
+            >
+              Past results
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* the tally, on the seam while the votes come in */}

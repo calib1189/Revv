@@ -1,18 +1,21 @@
 import Link from "next/link";
-import { BattleArena } from "@/features/battles/battle-arena";
 import { BattleStack } from "@/features/battles/battle-stack";
 import { BATTLE_POINTS } from "@/lib/points/values";
 import { SKIP_LINE } from "@/lib/battles/skip-line";
 import type { BattleView } from "@/lib/battles/load";
 import { PastBattles } from "@/features/battles/past-battles";
 
+/** Everything under the app's header (and above the tab bar, signed in). */
+export function battleScreenHeight(isAuthenticated: boolean): string {
+  return `max(560px, calc(100dvh - 3.5rem - env(safe-area-inset-top)${isAuthenticated ? " - var(--bottom-nav-h)" : ""}))`;
+}
+
 /** The battle page: today's battles as a full-screen versus screen,
- * one at a time, the rules in one short block under it, and yesterday's
- * result. */
+ * one at a time, the rules in one short block under it, and the recent
+ * results by day. */
 export function BattlePageBody({
   today,
   startId,
-  previous,
   past = [],
   isAuthenticated,
   viewerUsername,
@@ -21,14 +24,12 @@ export function BattlePageBody({
   today: BattleView[];
   /** Which of them to open on. */
   startId: string | null;
-  previous: BattleView | null;
-  /** Earlier finished battles, newest first (today's page only). */
+  /** Finished battles, newest first. */
   past?: BattleView[];
   isAuthenticated: boolean;
   viewerUsername: string | null;
 }) {
-  // Everything under the app's header (and above the tab bar, signed in).
-  const fullHeight = `max(560px, calc(100dvh - 3.5rem - env(safe-area-inset-top)${isAuthenticated ? " - var(--bottom-nav-h)" : ""}))`;
+  const fullHeight = battleScreenHeight(isAuthenticated);
   return (
     <div className="flex w-full flex-1 flex-col">
       {today.length > 0 ? (
@@ -76,16 +77,7 @@ export function BattlePageBody({
           </p>
         </section>
 
-        {previous && (
-          <section className="flex flex-col gap-3">
-            <h2 className="px-1 text-[1.125rem] font-bold">Yesterday&apos;s battle</h2>
-            <div className="-mx-4 overflow-hidden sm:mx-0 sm:rounded-[22px]">
-              <BattleArena view={previous} isAuthenticated={isAuthenticated} viewerUsername={viewerUsername} height="560px" />
-            </div>
-          </section>
-        )}
-
-        <PastBattles battles={past} />
+        <PastBattles battles={past} seeAll />
       </div>
     </div>
   );

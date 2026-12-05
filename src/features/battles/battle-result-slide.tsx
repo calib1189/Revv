@@ -3,21 +3,22 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { HEADER_HEIGHT } from "@/components/shell/tab-pager-shell";
-import { BattleResultReveal } from "@/features/battles/battle-result-reveal";
+import { BattleResultSequence } from "@/features/battles/battle-result-sequence";
 import type { BattleView } from "@/lib/battles/load";
 
 /** Marks today's battle slide in the feed, so "Next battle" can scroll to it. */
 export const BATTLE_SLIDE_ATTR = "data-battle-slide";
 
-/** Yesterday's Build Battle result as a feed slide: the reveal plays when
- * it's scrolled to, and "Next battle" goes on to today's battle, in the
- * feed when it's there, or its page when it isn't (already voted). */
+/** Yesterday's Build Battle results as a feed slide: each reveal plays in
+ * turn once it's scrolled to, and the last one's "Next battle" goes on to
+ * today's battle, in the feed when it's there, or its page when it isn't
+ * (already voted). */
 export function BattleResultSlide({
-  view,
+  views,
   isAuthenticated,
   slideHeight,
 }: {
-  view: BattleView;
+  views: BattleView[];
   isAuthenticated: boolean;
   slideHeight: string;
 }) {
@@ -33,13 +34,14 @@ export function BattleResultSlide({
 
   return (
     <div ref={ref} className={`relative ${slideHeight} w-full flex-shrink-0 snap-start overflow-hidden bg-black`}>
-      <BattleResultReveal
-        view={view}
+      <BattleResultSequence
+        views={views}
         isAuthenticated={isAuthenticated}
         height="100%"
         insetTop={`calc(${HEADER_HEIGHT} + 2.75rem)`}
         insetBottom="var(--bottom-nav-h)"
-        onNext={next}
+        onDone={next}
+        doneLabel="Next battle"
       />
     </div>
   );

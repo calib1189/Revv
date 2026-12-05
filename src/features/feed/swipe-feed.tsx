@@ -46,7 +46,7 @@ export function SwipeFeed({
   topBuilds = [],
   battle = null,
   battlesLeft = 0,
-  battleResult = null,
+  battleResults = [],
   battleResultFirst = false,
   viewerUsername = null,
   drop = null,
@@ -65,9 +65,9 @@ export function SwipeFeed({
   battle?: BattleView | null;
   /** Today's other battles still waiting on a vote. */
   battlesLeft?: number;
-  /** Yesterday's battle, when anyone voted in it: its result reveal. */
-  battleResult?: BattleView | null;
-  /** The result hasn't been watched on this device yet, so it leads. */
+  /** Yesterday's battles that anyone voted in: their result reveals, in order. */
+  battleResults?: BattleView[];
+  /** The results haven't been watched through on this device yet, so they lead. */
   battleResultFirst?: boolean;
   viewerUsername?: string | null;
   /** A live limited tee drop, as one slide deep in the feed (drop-slide). */
@@ -305,8 +305,8 @@ export function SwipeFeed({
         >
           {category === null &&
             topBuilds.map((b) => <JustRatedSlide key={`top-${b.vehicleId}`} data={b} slideHeight={feedHeight} />)}
-          {battleResult && battleResultFirst && category === null && (
-            <BattleResultSlide view={battleResult} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
+          {battleResults.length > 0 && battleResultFirst && category === null && (
+            <BattleResultSlide views={battleResults} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
           )}
           {daily && category === null && <DailyFeedSlide teaser={daily} slideHeight={feedHeight} />}
           {battle && !battleDone && category === null && (
@@ -328,8 +328,8 @@ export function SwipeFeed({
                 <SponsoredSlide data={ad} slideHeight={feedHeight} />
               )}
               {drop && category === null && index === DROP_INDEX && <DropSlide drop={drop} slideHeight={feedHeight} />}
-              {battleResult && !battleResultFirst && category === null && index === BATTLE_RESULT_INDEX && (
-                <BattleResultSlide view={battleResult} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
+              {battleResults.length > 0 && !battleResultFirst && category === null && index === BATTLE_RESULT_INDEX && (
+                <BattleResultSlide views={battleResults} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
               )}
               {category === null && justRatedAt(index) && (
                 <JustRatedSlide data={justRatedAt(index)!} slideHeight={feedHeight} />
@@ -344,8 +344,8 @@ export function SwipeFeed({
             justRated
               .filter((_, k) => (JUST_RATED_INDEXES[k] ?? Infinity) >= posts.length)
               .map((data) => <JustRatedSlide key={data.vehicleId} data={data} slideHeight={feedHeight} />)}
-          {battleResult && !battleResultFirst && category === null && !hasMore && posts.length <= BATTLE_RESULT_INDEX && (
-            <BattleResultSlide view={battleResult} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
+          {battleResults.length > 0 && !battleResultFirst && category === null && !hasMore && posts.length <= BATTLE_RESULT_INDEX && (
+            <BattleResultSlide views={battleResults} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
           )}
           {hasMore && <div ref={sentinelRef} className="h-1" />}
         </div>

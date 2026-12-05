@@ -16,7 +16,7 @@ import { getProfilesByIds } from "@/lib/db/profiles";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { getPointsBalance } from "@/lib/db/points";
 import { addDays, dailyDateKey } from "@/lib/daily/day";
-import { battleOutcome } from "@/lib/battles/result";
+import { battleOutcome, orderResults } from "@/lib/battles/result";
 import { canBattle, skipLineState, type SkipLineState } from "@/lib/battles/skip-line";
 
 export interface BattleCar {
@@ -162,29 +162,24 @@ export async function loadTodayBattle(
   return nextBattleFor(await loadTodayBattles(supabase, viewerId, now));
 }
 
-/** Yesterday's battle with its result, for the winner slide: the one the
- * viewer's car was in, else one they voted in, else the most voted. */
-export async function loadYesterdayBattle(
+/** Yesterday's battles that have a result (somebody voted), in the order
+ * they're revealed (orderResults). */
+export async function loadYesterdayBattles(
   supabase: SupabaseClient<Database>,
   viewerId: string | null,
   now: Date = new Date(),
-): Promise<BattleView | null> {
+): Promise<BattleView[]> {
   const views = await loadDayBattles(supabase, addDays(dailyDateKey(now), -1), viewerId);
-  const votes = (v: BattleView) => (v.result ? v.result.a + v.result.b : 0);
-  return (
-    views.find((v) => v.isOwner) ??
-    views.find((v) => v.myVote !== null) ??
-    [...views].sort((x, y) => votes(y) - votes(x))[0] ??
-    null
-  );
+  return orderResults(views);
 }
+
 
 /** Recent finished battles for the history list, newest first, skipping
  * ones nobody voted in (they have no result to show). */
 export async function loadPastBattles(
   supabase: SupabaseClient<Database>,
   viewerId: string | null,
-  limit = 12,
+  limit = 30,
 ): Promise<BattleView[]> {
   const battles = await listRecentEndedBattles(supabase, limit).catch(() => [] as Battle[]);
   const views = await Promise.all(battles.map((b) => loadBattleView(supabase, b, viewerId).catch(() => null)));

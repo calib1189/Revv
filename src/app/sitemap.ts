@@ -21,6 +21,7 @@ const STATIC_ROUTES = [
   "/daily",
   "/daily/results",
   "/battle",
+  "/battle/results",
   "/sponsor",
   "/legal/terms",
   "/legal/privacy",

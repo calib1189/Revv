@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BattleResultReveal } from "@/features/battles/battle-result-reveal";
+import { BattleResultSequence } from "@/features/battles/battle-result-sequence";
 import { useHideBottomNav } from "@/lib/ui/use-hide-bottom-nav";
 import type { BattleView } from "@/lib/battles/load";
 
 const LEAVE_MS = 500;
 
-/** On the battle page, the first visit after a battle ends opens on its
- * result, full screen, before today's matchup. "Next battle" lifts it
- * away to reveal today's. */
-export function BattleResultGate({ view, isAuthenticated }: { view: BattleView; isAuthenticated: boolean }) {
+/** On the battle page, the first visit after a day's battles end opens on
+ * their results, full screen, one after another, before today's
+ * matchups. The last one's button lifts it away to reveal today's. */
+export function BattleResultGate({ views, isAuthenticated }: { views: BattleView[]; isAuthenticated: boolean }) {
   const [state, setState] = useState<"open" | "leaving" | "gone">("open");
   useHideBottomNav(state === "open");
   useEffect(() => {
@@ -26,14 +26,14 @@ export function BattleResultGate({ view, isAuthenticated }: { view: BattleView; 
         state === "leaving" ? "pointer-events-none -translate-y-6 opacity-0" : "animate-fade-in"
       }`}
     >
-      <BattleResultReveal
-        view={view}
+      <BattleResultSequence
+        views={views}
         isAuthenticated={isAuthenticated}
         height="100dvh"
         insetTop="env(safe-area-inset-top)"
         insetBottom="env(safe-area-inset-bottom)"
-        onNext={() => setState("leaving")}
-        nextLabel="Today's battle"
+        onDone={() => setState("leaving")}
+        doneLabel="Today's battles"
       />
     </div>
   );

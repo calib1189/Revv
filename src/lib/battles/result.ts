@@ -71,3 +71,21 @@ export function battlePayouts(
       .map((v) => ({ userId: v.voterId, key: "battle_called" as const, amount: BATTLE_POINTS.calledIt })),
   ];
 }
+
+function resultVotes(v: { result: { a: number; b: number } | null }): number {
+  return v.result ? v.result.a + v.result.b : 0;
+}
+
+/** A day's results to reveal, the ones that matter to this viewer first:
+ * their own car's, then the ones they voted in, then the rest by votes.
+ * Battles nobody voted in have nothing to reveal and are left out. */
+export function orderResults<
+  T extends { result: { a: number; b: number } | null; isOwner: boolean; myVote: string | null },
+>(views: T[]): T[] {
+  const rank = (v: T) => (v.isOwner ? 0 : v.myVote !== null ? 1 : 2);
+  return views
+    .filter((v) => resultVotes(v) > 0)
+    .map((v, i) => ({ v, i }))
+    .sort((x, y) => rank(x.v) - rank(y.v) || resultVotes(y.v) - resultVotes(x.v) || x.i - y.i)
+    .map(({ v }) => v);
+}

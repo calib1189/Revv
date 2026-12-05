@@ -12,8 +12,8 @@ import type { SponsoredSlideData } from "@/features/feed/sponsored-slide";
 import { isNewViewer, loadJustRated, loadTopBuilds, type JustRatedSlideData } from "@/lib/feed/just-rated";
 import { loadFeedDrop } from "@/lib/merch/feed-drop";
 import { getProfileByUserId } from "@/lib/db/profiles";
-import { battleNeedsVote, loadTodayBattles, loadYesterdayBattle, nextBattleFor } from "@/lib/battles/load";
-import { BATTLE_SEEN_COOKIE, shouldLeadWithResult } from "@/lib/battles/seen";
+import { battleNeedsVote, loadTodayBattles, loadYesterdayBattles, nextBattleFor } from "@/lib/battles/load";
+import { BATTLE_SEEN_COOKIE, shouldLeadWithResults } from "@/lib/battles/seen";
 
 export async function FeedPageContent() {
   const supabase = await createClient();
@@ -44,7 +44,7 @@ export async function FeedPageContent() {
   const cardsPromise = rankedPromise.then(({ items }) =>
     composePostCards(supabase, items.map((item) => item.post), user?.id ?? null),
   );
-  const [{ items }, dailyTeaser, storyTray, justRated, drop, topBuilds, todayBattles, yesterdayBattle] = await Promise.all([
+  const [{ items }, dailyTeaser, storyTray, justRated, drop, topBuilds, todayBattles, yesterdayBattles] = await Promise.all([
     rankedPromise,
     loadDailyTeaser(user?.id ?? null),
     user ? loadStoryTray(supabase, user.id).catch(() => [] as TrayPerson[]) : Promise.resolve([] as TrayPerson[]),
@@ -61,10 +61,10 @@ export async function FeedPageContent() {
       .catch(() => [] as JustRatedSlideData[]),
     // Build Battle: extra too, and hidden until 0131 has run.
     loadTodayBattles(supabase, user?.id ?? null).catch(() => []),
-    loadYesterdayBattle(supabase, user?.id ?? null).catch(() => null),
+    loadYesterdayBattles(supabase, user?.id ?? null).catch(() => []),
   ]);
   const viewerUsername = await profilePromise.then((p) => p?.username ?? null).catch(() => null);
-  const seenBattleId = (await cookies()).get(BATTLE_SEEN_COOKIE)?.value;
+  const seenBattleDay = (await cookies()).get(BATTLE_SEEN_COOKIE)?.value;
   const [cards, ad] = await Promise.all([cardsPromise, adPromise]);
   const cardsWithCursor = cards.map((card, i) => ({ ...card, rankCursor: items[i].cursor }));
 
@@ -85,11 +85,11 @@ export async function FeedPageContent() {
       // Today's next battle leads until you've voted in them all; your own
       // car's battle stays up so you can share it.
       battle={todayBattle && !todayBattle.ended && (!todayBattle.myVote || todayBattle.isOwner) ? todayBattle : null}
-      // Yesterday's result: leads the feed until it's been watched here,
-      // then sits a few posts in.
       battlesLeft={battlesLeft}
-      battleResult={yesterdayBattle?.result && yesterdayBattle.result.a + yesterdayBattle.result.b > 0 ? yesterdayBattle : null}
-      battleResultFirst={shouldLeadWithResult(yesterdayBattle, seenBattleId)}
+      // Yesterday's results, all of them: they lead the feed until they've
+      // been watched through here, then sit a few posts in.
+      battleResults={yesterdayBattles}
+      battleResultFirst={shouldLeadWithResults(yesterdayBattles, seenBattleDay)}
       viewerUsername={viewerUsername}
       drop={drop}
       isAuthenticated={Boolean(user)}
