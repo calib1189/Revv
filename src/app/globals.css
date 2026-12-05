@@ -1815,13 +1815,18 @@ a.place-flash.pressable {
      supplies the motion. Slower and a narrower sweep than the first
      pass — these frame a header someone's name and bio sit inside, so
      the motion should be ambient, not attention-grabbing. */
+  /* Three rows of streaks, each tile a different size so the rows never
+     line up, each panning exactly whole tiles per loop so it never jumps. */
   .bg-velocity-anim {
-    animation: bg-velocity-move 2.5s linear infinite;
+    background-size: 340px 67px, 220px 89px, 470px 113px, 100% 100%, 100% 100%;
+    background-repeat: repeat, repeat, repeat, no-repeat, no-repeat;
+    background-position: 0 0, 90px 13px, 30px 29px, 0 0, 0 0;
+    animation: bg-velocity-move 1.6s linear infinite;
   }
 
   @keyframes bg-velocity-move {
-    0% { background-position: 0 0; }
-    100% { background-position: -86px 0; }
+    0% { background-position: 0 0, 90px 13px, 30px 29px, 0 0, 0 0; }
+    100% { background-position: -340px 0, -130px 13px, -910px 29px, 0 0, 0 0; }
   }
 
   .bg-chrome-flow-anim {
@@ -2139,19 +2144,24 @@ a.place-flash.pressable {
   }
 
   .bg-kerb {
-    background-size: 100% 14px, 100% 2px, 100% 100%, 100% 100%;
-    background-position: 0 0, 0 14px, 0 0, 0 0;
-    background-repeat: no-repeat;
+    background-size: 4px 4px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   }
 
+  /* The needle winds up through the gears into the red, bounces on the
+     limiter (the zone flaring with it), then drops back to idle. */
   .bg-redline-anim {
-    animation: bg-redline-kf 4s ease-in-out infinite;
+    animation: bg-redline-kf 4.5s ease-in-out infinite;
   }
 
   @keyframes bg-redline-kf {
-    0%, 60%, 100% { filter: brightness(1); }
-    66%, 76% { filter: brightness(1.3); }
-    71% { filter: brightness(1.05); }
+    0% { --rl-a: -78deg; filter: brightness(1); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+    52% { --rl-a: 60deg; filter: brightness(1.25); }
+    57% { --rl-a: 50deg; filter: brightness(1.05); }
+    62% { --rl-a: 61deg; filter: brightness(1.3); }
+    67% { --rl-a: 51deg; filter: brightness(1.05); }
+    72% { --rl-a: 60deg; filter: brightness(1.25); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+    100% { --rl-a: -78deg; filter: brightness(1); }
   }
 
   .bg-candy-anim {
@@ -2165,28 +2175,24 @@ a.place-flash.pressable {
     100% { background-position: -30% 0, 0 0, 1px 2px, 0 0; }
   }
 
+  /* The lamps hum: a slow, barely-there swell, like sodium lights do. */
   .bg-nightmeet-anim {
-    background-size: 140% 140%;
-    animation: bg-nightmeet-move 20s ease-in-out infinite alternate;
+    animation: bg-nightmeet-hum 6s ease-in-out infinite alternate;
   }
 
-  @keyframes bg-nightmeet-move {
-    0% { background-position: 0% 0%; }
-    100% { background-position: 100% 60%; }
+  @keyframes bg-nightmeet-hum {
+    0% { filter: brightness(0.94); }
+    100% { filter: brightness(1.08); }
   }
 
-  /* Glowing lamps in a row overhead, with their wash on the wall below
-     moving at the same speed. */
+  /* The tunnel's ribs rush outward from the exit, one rib-gap a loop. */
   .bg-tunnel-anim {
-    background-size: 72px 14px, 72px 60px, 100% 100%, 100% 100%;
-    background-position: 0 12%, 0 26%, 0 0, 0 0;
-    background-repeat: repeat-x, repeat-x, no-repeat, no-repeat;
-    animation: bg-tunnel-move 0.9s linear infinite;
+    animation: bg-tunnel-move 0.55s linear infinite;
   }
 
   @keyframes bg-tunnel-move {
-    0% { background-position: 0 12%, 0 26%, 0 0, 0 0; }
-    100% { background-position: -72px 12%, -72px 26%, 0 0, 0 0; }
+    0% { --tun-r: 0px; }
+    100% { --tun-r: 42px; }
   }
 
   /* Two layers of long thin streaks at different sizes and speeds, so
@@ -2908,3 +2914,16 @@ a.place-flash.pressable {
   }
 }
 
+/* Animatable custom properties the moving backgrounds draw with
+   (lib/store/catalog.ts reads them with a fallback, so they still
+   render, holding still, wherever these aren't animated). */
+@property --tun-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --rl-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 52deg;
+}

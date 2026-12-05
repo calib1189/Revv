@@ -293,8 +293,11 @@ const PROFILE_ITEMS: StoreItem[] = [
     category: "profile_background",
     name: "Velocity",
     price: 880,
+    // Night traffic at speed: headlights, orange marker lights and
+    // taillights stretched into long thin streaks, each row at its own
+    // pace (bg-velocity-anim sizes and pans the three streak layers).
     value:
-      "repeating-linear-gradient(115deg, #18181b 0px, #18181b 40px, #ff8800 40px, #ff8800 46px, #18181b 46px, #18181b 86px)",
+      "radial-gradient(46% 4% at 50% 50%, rgba(255,236,210,0.9), transparent), radial-gradient(42% 5% at 50% 50%, rgba(255,146,40,0.75), transparent), radial-gradient(40% 4% at 50% 50%, rgba(255,58,48,0.7), transparent), radial-gradient(90% 40% at 50% 28%, rgba(255,130,30,0.14), transparent 70%), linear-gradient(180deg, #0b0b0e, #16141a 55%, #0a0a0c)",
     effectClassName: "bg-velocity-anim",
   },
   {
@@ -430,9 +433,10 @@ const PROFILE_ITEMS: StoreItem[] = [
     category: "profile_background",
     name: "Track Day",
     price: 560,
-    // A red-and-white kerb along the top edge over asphalt.
+    // Trackside: grass, a red-and-white kerb crossing at an angle, the
+    // white edge line and grainy asphalt (bg-kerb sizes the grain).
     value:
-      "repeating-linear-gradient(120deg, #dc2626 0 18px, #f4f4f5 18px 36px), linear-gradient(#f4f4f5, #f4f4f5), radial-gradient(90% 60% at 50% 0%, rgba(255,255,255,0.08), transparent 70%), linear-gradient(180deg, #2a2a2e, #18181b)",
+      "radial-gradient(rgba(255,255,255,0.06) 0.6px, transparent 1px), linear-gradient(174deg, transparent 0 40%, rgba(0,0,0,0.28) 47%, transparent 54%), linear-gradient(174deg, transparent 0 25.5%, rgba(244,244,245,0.9) 25.5% 26.6%, transparent 26.6%), linear-gradient(174deg, transparent 0 22%, #1d1d20 22%), linear-gradient(174deg, transparent 0 13.6%, rgba(255,255,255,0.35) 13.6% 14.4%, transparent 14.4% 20.6%, rgba(0,0,0,0.35) 20.6% 22%), linear-gradient(174deg, #12301e 0 13.6%, transparent 13.6%), repeating-linear-gradient(84deg, #e0291f 0 26px, #f4f4f5 26px 52px)",
     effectClassName: "bg-kerb",
   },
   {
@@ -440,10 +444,11 @@ const PROFILE_ITEMS: StoreItem[] = [
     category: "profile_background",
     name: "Redline",
     price: 720,
-    // A tach face: the tick arc with the red zone glowing at the top of
-    // the sweep, flaring when the needle hits it.
+    // A tach face: the tick arc with its red zone, and the needle
+    // (bg-redline-anim sweeps it through --rl-a, bouncing off the limiter;
+    // without it, it rests in the red).
     value:
-      "radial-gradient(55% 60% at 88% 8%, rgba(255,42,42,0.55), transparent 70%), radial-gradient(circle at 50% 135%, #0d0b0c 0 58%, transparent 58.3% 64%, #0d0b0c 64.3%), repeating-conic-gradient(from 0deg at 50% 135%, rgba(255,255,255,0.32) 0deg 0.5deg, transparent 0.5deg 4deg), linear-gradient(#0d0b0c, #0d0b0c)",
+      "radial-gradient(circle at 50% 86%, transparent 0 52%, #0c0a0a 52.4%), radial-gradient(34% 28% at 78% 30%, rgba(255,40,40,0.28), transparent 70%), radial-gradient(circle at 50% 86%, #71717a 0 1.4%, #18181b 1.6% 2.8%, transparent 3%), conic-gradient(from var(--rl-a, 52deg) at 50% 86%, transparent 0deg 359deg, #ff3b30 359deg 360deg), conic-gradient(from var(--rl-a, 52deg) at 50% 86%, #ff3b30 0deg 0.4deg, transparent 0.4deg 360deg), radial-gradient(circle at 50% 86%, #0f0c0c 0 44%, transparent 44.3%), repeating-conic-gradient(from -84deg at 50% 86%, rgba(255,255,255,0.7) 0deg 0.8deg, transparent 0.8deg 12deg), repeating-conic-gradient(from -84deg at 50% 86%, rgba(255,255,255,0.28) 0deg 0.5deg, transparent 0.5deg 3deg), conic-gradient(from 0deg at 50% 86%, transparent 0deg 48deg, rgba(255,48,40,0.8) 48deg 84deg, transparent 84deg 360deg), radial-gradient(circle at 50% 86%, #1f1415, #0c0a0a 60%)",
     effectClassName: "bg-redline-anim",
   },
   {
@@ -461,10 +466,11 @@ const PROFILE_ITEMS: StoreItem[] = [
     category: "profile_background",
     name: "Night Meet",
     price: 840,
-    // A lot after dark: sodium lamps, someone's pink underglow, a blue
-    // headlight, drifting slowly as cars roll in.
+    // A lot after dark: two sodium lamps throwing their cones down, their
+    // pools on the asphalt, a pair of taillights and a pair of headlights
+    // across the lot.
     value:
-      "radial-gradient(38% 32% at 20% 38%, rgba(255,159,64,0.68), transparent 70%), radial-gradient(34% 30% at 78% 30%, rgba(236,72,153,0.58), transparent 70%), radial-gradient(26% 22% at 52% 55%, rgba(56,189,248,0.48), transparent 70%), linear-gradient(180deg, #07070c, #12101c 60%, #1a1220)",
+      "radial-gradient(circle at 24% 12%, #fff4dc 0 2px, rgba(255,196,120,0.7) 3px, transparent 14px), radial-gradient(circle at 76% 9%, #fff4dc 0 2px, rgba(255,196,120,0.7) 3px, transparent 14px), conic-gradient(from 158deg at 24% 12%, transparent 0deg, rgba(255,186,100,0.2) 10deg 34deg, transparent 44deg), conic-gradient(from 158deg at 76% 9%, transparent 0deg, rgba(255,186,100,0.18) 10deg 34deg, transparent 44deg), radial-gradient(18% 8% at 24% 64%, rgba(255,186,100,0.24), transparent 70%), radial-gradient(18% 8% at 76% 62%, rgba(255,186,100,0.2), transparent 70%), radial-gradient(circle at 38% 50%, rgba(255,48,48,0.95) 0 1.5px, transparent 4px), radial-gradient(circle at 42% 50%, rgba(255,48,48,0.95) 0 1.5px, transparent 4px), radial-gradient(circle at 60% 48%, rgba(186,220,255,0.95) 0 1.5px, transparent 5px), radial-gradient(circle at 65% 48%, rgba(186,220,255,0.95) 0 1.5px, transparent 5px), linear-gradient(180deg, #06070c, #0d0f18 50%, #121019)",
     effectClassName: "bg-nightmeet-anim",
   },
   {
@@ -472,9 +478,11 @@ const PROFILE_ITEMS: StoreItem[] = [
     category: "profile_background",
     name: "Tunnel Run",
     price: 1040,
-    // Sodium lights streaking overhead, flat out through a tunnel.
+    // Flat out through a tunnel, seen head on: the light strips running
+    // into the bright exit, the ribs rushing past (bg-tunnel-anim moves
+    // them through --tun-r; without it they hold still).
     value:
-      "radial-gradient(28% 34% at 50% 50%, #fff1d6 0 35%, rgba(255,179,71,0.85) 55%, transparent 100%), radial-gradient(40% 50% at 50% 50%, rgba(255,170,60,0.28), transparent 100%), radial-gradient(120% 45% at 50% 14%, rgba(255,140,40,0.42), transparent 70%), linear-gradient(180deg, #24160a, #0f0a07 55%, #050403)",
+      "radial-gradient(circle at 50% 38%, #fff3dc 0 1%, rgba(255,190,100,0.6) 3%, transparent 12%), radial-gradient(circle at 50% 38%, #0b0806 0 5%, transparent 22%), repeating-radial-gradient(circle at 50% 38%, transparent 0 var(--tun-r, 0px), rgba(255,172,72,0.09) var(--tun-r, 0px) calc(var(--tun-r, 0px) + 3px), transparent calc(var(--tun-r, 0px) + 3px) 44px), conic-gradient(from 0deg at 50% 38%, transparent 0deg 30deg, rgba(255,196,110,0.75) 30deg 31.4deg, transparent 31.4deg 56deg, rgba(255,176,80,0.45) 56deg 57deg, transparent 57deg 170deg, rgba(255,255,255,0.22) 170deg 170.8deg, transparent 170.8deg 189.2deg, rgba(255,255,255,0.22) 189.2deg 190deg, transparent 190deg 303deg, rgba(255,176,80,0.45) 303deg 304deg, transparent 304deg 328.6deg, rgba(255,196,110,0.75) 328.6deg 330deg, transparent 330deg 360deg), linear-gradient(180deg, transparent 0 46%, rgba(4,3,3,0.55) 60%), radial-gradient(circle at 50% 38%, #4a2c10, #1c1108 34%, #070504 78%)",
     effectClassName: "bg-tunnel-anim",
   },
   {

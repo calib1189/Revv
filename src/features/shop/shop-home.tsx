@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Sheet } from "@/components/ui/sheet";
@@ -27,18 +27,16 @@ import type { ShopOrder } from "@/lib/db/shop-orders";
 import {
   CheckIcon,
   CloseIcon,
-  FlagIcon,
   GemIcon,
   SearchIcon,
   FlameIcon,
   ShoppingBagIcon,
   StarIcon,
-  WheelIcon,
 } from "@/components/ui/icons";
 
 type Equipped = Partial<Record<StoreCategory, string | null>>;
 type Scope = LookScope;
-type Section = "all" | "tees" | "car" | "name" | "background" | "frame" | "crew" | "owned";
+type Section = "all" | "tees" | "profile" | "car" | "crew" | "owned";
 
 export interface OwnedCrewOption {
   id: string;
@@ -48,23 +46,49 @@ export interface OwnedCrewOption {
   photoUrl: string | null;
 }
 
+/** The shop's tabs: by where a thing shows up, short enough to all fit
+ * across a phone. */
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "all", label: "All" },
   { id: "tees", label: "Tees" },
-  { id: "car", label: "For your car" },
-  { id: "name", label: "Name colors" },
-  { id: "background", label: "Backgrounds" },
-  { id: "frame", label: "Frames" },
+  { id: "profile", label: "Profile" },
+  { id: "car", label: "Car" },
   { id: "crew", label: "Crew" },
   { id: "owned", label: "Owned" },
 ];
 
-const SECTION_CATEGORIES: Partial<Record<Section, StoreCategory[]>> = {
-  name: ["name_color", "vehicle_name_color"],
-  background: ["profile_background"],
-  frame: ["showcase_frame"],
+/** Each area's cosmetics, in the order their groups are shown. */
+const AREA_CATEGORIES: Record<"profile" | "car" | "crew", StoreCategory[]> = {
+  profile: ["name_color", "profile_background", "showcase_frame"],
+  car: ["vehicle_name_color"],
   crew: ["crew_name_color", "crew_banner", "crew_frame"],
 };
+
+/** A group's heading: what it is, and where it shows. */
+const GROUP_INFO: Partial<Record<StoreCategory, { title: string; note: string }>> = {
+  name_color: { title: "Name colors", note: "Your name, everywhere it shows" },
+  profile_background: { title: "Backgrounds", note: "Behind the top of your profile" },
+  showcase_frame: { title: "Showcase frames", note: "Round your pinned achievement" },
+  vehicle_name_color: { title: "Nameplate colors", note: "Your car's name on its page" },
+  crew_name_color: { title: "Crew name colors", note: "Your crew's name" },
+  crew_banner: { title: "Crew banners", note: "Edges your crew's card" },
+  crew_frame: { title: "Crew badge frames", note: "Round your crew's logo" },
+};
+
+/** Which tab a category lives under. */
+function areaOf(category: StoreCategory): Section {
+  return (Object.keys(AREA_CATEGORIES) as ("profile" | "car" | "crew")[]).find((a) => AREA_CATEGORIES[a].includes(category)) ?? "profile";
+}
+
+/** One headed group of products: a shelf on All, a grid in a tab. */
+interface Group {
+  id: string;
+  title: string;
+  note?: string;
+  products: Product[];
+  /** The tab its "See all" opens. */
+  area: Section;
+}
 
 /** Every cosmetic sold here (garage backdrops are bought per car in the
  * Garage Editor, so they're not). */
@@ -93,9 +117,9 @@ const searchText = (p: Product): string =>
         : `${p.item.name} ${STORE_CATEGORY_LABELS[p.item.category]}`;
 
 /**
- * The shop. A bold red header (search, points, shortcuts), a "shop by"
- * row of bubbles, featured promos, then everything in one grid under
- * category tabs: SORZA tees, prints for your car, and the cosmetics.
+ * The shop. A header (search, points, shortcuts), featured promos, then
+ * tabs by where things show up. All is a shelf per kind of thing; the
+ * other tabs lay each kind out as an even grid under its own heading.
  * Tapping anything opens its own sheet: a 3D tee to spin, the decal on
  * your car, the poster, or a cosmetic tried on your own profile.
  */
@@ -235,10 +259,21 @@ export function ShopHome({
     if (crew) setEquipped((prev) => ({ ...prev, ...crew.equipped }));
   }
 
-  function goTo(next: Section) {
+  // Where to scroll once the tab just opened has rendered.
+  const scrollTarget = useRef<string | null>(null);
+  useEffect(() => {
+    if (scrollTarget.current === null) return;
+    const id = scrollTarget.current;
+    scrollTarget.current = null;
+    const target = (id && document.getElementById(`shop-group-${id}`)) || tabsRef.current;
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  /** Opens a tab, at one of its groups when given one. */
+  function goTo(next: Section, groupId?: string) {
+    scrollTarget.current = groupId ?? "";
     setSection(next);
     setQuery("");
-    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function open(p: Product) {
@@ -270,25 +305,57 @@ export function ShopHome({
     return [...tees, ...car, ...cosmetics];
   }, [showTees, decals, posters, isFounder]);
 
-  const visible = useMemo(() => {
+  const [hideOwned, setHideOwned] = useState(false);
+
+  // What the current tab (or search) shows, as headed groups.
+  const groups = useMemo<Group[]>(() => {
+    const isOwned = (p: Product) => p.kind === "cosmetic" && owned.has(p.item.id);
+    const cosmeticsIn = (category: StoreCategory) =>
+      all
+        .filter((p): p is Extract<Product, { kind: "cosmetic" }> => p.kind === "cosmetic" && p.item.category === category)
+        // Cheapest first; streak rewards and founder pieces (not for sale) after.
+        .sort(
+          (a, b) =>
+            Number(Boolean(a.item.streakOnly || a.item.founderOnly)) - Number(Boolean(b.item.streakOnly || b.item.founderOnly)) ||
+            a.item.price - b.item.price ||
+            a.item.name.localeCompare(b.item.name),
+        );
+    const groupFor = (category: StoreCategory, products: Product[]): Group => ({
+      id: category,
+      title: GROUP_INFO[category]?.title ?? STORE_CATEGORY_LABELS[category],
+      note: GROUP_INFO[category]?.note,
+      products,
+      area: areaOf(category),
+    });
+    const tees = all.filter((p) => p.kind === "tee");
+    const prints = all.filter((p) => p.kind === "decal" || p.kind === "poster");
+    const teeGroup: Group = { id: "tees", title: "SORZA Tees", note: "Printed to order, shipped free in the US", products: tees, area: "tees" };
+    const printGroup: Group = { id: "prints", title: "Decals & posters", note: "Made from your own car", products: prints, area: "car" };
+
     const q = query.trim().toLowerCase();
-    if (q) return all.filter((p) => searchText(p).toLowerCase().includes(q));
-    const cats = SECTION_CATEGORIES[section];
-    let list: Product[];
+    if (q) return [{ id: "search", title: "Results", products: all.filter((p) => searchText(p).toLowerCase().includes(q)), area: "all" }];
+
     if (section === "all") {
-      // Physical things first, then this week's featured piece and the
-      // rarest cosmetics, then the rest cheapest first.
-      const physical = all.filter((p) => p.kind !== "cosmetic");
-      const items = all
-        .filter((p): p is Extract<Product, { kind: "cosmetic" }> => p.kind === "cosmetic")
-        .sort((a, b) => (a.item.id === featured?.id ? -1 : b.item.id === featured?.id ? 1 : b.item.price - a.item.price));
-      list = [...physical, ...items];
-    } else if (section === "tees") list = all.filter((p) => p.kind === "tee");
-    else if (section === "car") list = all.filter((p) => p.kind === "decal" || p.kind === "poster");
-    else if (section === "owned") list = all.filter((p) => p.kind === "cosmetic" && owned.has(p.item.id));
-    else list = all.filter((p) => p.kind === "cosmetic" && cats!.includes(p.item.category)).sort((a, b) => (a.kind === "cosmetic" && b.kind === "cosmetic" ? a.item.price - b.item.price : 0));
-    return list;
-  }, [all, section, query, owned, featured]);
+      // Shelves: the best of each first, what you own last.
+      const shelf = (products: Product[]) =>
+        [...products].sort((a, b) => Number(isOwned(a)) - Number(isOwned(b)) || (a.kind === "cosmetic" && b.kind === "cosmetic" ? b.item.price - a.item.price : 0));
+      return [
+        teeGroup,
+        printGroup,
+        ...[...AREA_CATEGORIES.profile, ...AREA_CATEGORIES.car, ...AREA_CATEGORIES.crew].map((c) => groupFor(c, cosmeticsIn(c))),
+      ]
+        .map((g) => ({ ...g, products: shelf(g.products) }))
+        .filter((g) => g.products.length > 0);
+    }
+    if (section === "tees") return [teeGroup];
+    if (section === "owned") {
+      return COSMETIC_CATEGORIES.map((c) => groupFor(c, cosmeticsIn(c).filter(isOwned))).filter((g) => g.products.length > 0);
+    }
+    const area = section as "profile" | "car" | "crew";
+    const cosmetics = AREA_CATEGORIES[area].map((c) => groupFor(c, cosmeticsIn(c).filter((p) => !hideOwned || !isOwned(p))));
+    return (area === "car" ? [printGroup, ...cosmetics] : cosmetics).filter((g) => g.products.length > 0);
+  }, [all, section, query, owned, hideOwned]);
+  const shownCount = groups.reduce((n, g) => n + g.products.length, 0);
 
   const bestDecal = decals[0] ?? null;
 
@@ -331,40 +398,10 @@ export function ShopHome({
 
         <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <Shortcut label="Orders" dot={activeOrders > 0} onClick={() => setOrdersOpen(true)} icon={<ShoppingBagIcon className="h-4 w-4" />} />
-          <Shortcut label="My items" onClick={() => goTo("owned")} icon={<CheckIcon className="h-4 w-4" />} />
           {packsEnabled && <Shortcut label="Get SORZA Coins" onClick={() => setWalletOpen(true)} icon={<PointsIcon className="h-[1.125rem] w-[1.125rem]" />} />}
           <Shortcut label="Earn free" href="/daily" icon={<StarIcon className="h-4 w-4" />} />
         </div>
       </header>
-
-      {/* Shop by: one bubble per kind of thing. */}
-      <div className="no-scrollbar -mx-4 mt-6 flex gap-1 overflow-x-auto px-3 sm:mx-0 sm:px-0">
-        {showTees && (
-          <Bubble label="Tees" hot onClick={() => goTo("tees")}>
-            <TeeStill design="big-s" alt="" className="h-[86%] w-[86%] translate-y-[4%]" />
-          </Bubble>
-        )}
-        {(decals.length > 0 || posters.length > 0) && (
-          <Bubble label="Your car" hot onClick={() => goTo("car")}>
-            {bestDecal ? <StickerArt tier={bestDecal.tier} className="h-[74%] w-[74%]" /> : <WheelIcon className="h-7 w-7 text-white/80" />}
-          </Bubble>
-        )}
-        <Bubble label="Names" onClick={() => goTo("name")}>
-          <span className="bg-[linear-gradient(135deg,#ffd60a,#ff375f_45%,#bf5af2)] bg-clip-text text-[1.375rem] font-extrabold text-transparent">Aa</span>
-        </Bubble>
-        <Bubble label="Backgrounds" onClick={() => goTo("background")}>
-          <span className="h-full w-full bg-[linear-gradient(135deg,#0a84ff,#bf5af2_55%,#ff375f)]" />
-        </Bubble>
-        <Bubble label="Frames" onClick={() => goTo("frame")}>
-          <span className="h-[62%] w-[62%] rounded-full ring-[3px] ring-[#ffd60a] ring-offset-2 ring-offset-[#16161a]" />
-        </Bubble>
-        <Bubble label="Crew" onClick={() => goTo("crew")}>
-          <FlagIcon className="h-6 w-6 text-white/85" />
-        </Bubble>
-        <Bubble label="Owned" onClick={() => goTo("owned")}>
-          <CheckIcon className="h-6 w-6 text-white/85" />
-        </Bubble>
-      </div>
 
       {teeOrdered && (
         <p className="mt-4 rounded-[16px] bg-[#34c759]/12 px-4 py-3 text-[0.875rem] font-medium text-[#34c759]" role="status">
@@ -449,8 +486,8 @@ export function ShopHome({
         // Pinned just under the app's top bar, not behind it.
         style={{ top: HEADER_HEIGHT, scrollMarginTop: HEADER_HEIGHT }}
       >
-        <nav className="no-scrollbar flex gap-6 overflow-x-auto" aria-label="Shop sections">
-          {SECTIONS.filter((s) => (s.id === "tees" ? showTees : s.id === "car" ? decals.length > 0 || posters.length > 0 : true)).map((s) => {
+        <nav className="no-scrollbar flex gap-5 overflow-x-auto" aria-label="Shop sections">
+          {SECTIONS.filter((s) => s.id !== "tees" || showTees).map((s) => {
             const active = !query && section === s.id;
             return (
               <button
@@ -492,34 +529,85 @@ export function ShopHome({
 
       {error && <p className="mt-3 rounded-[14px] bg-danger/10 px-4 py-2.5 text-[0.875rem] text-danger">{error}</p>}
 
-      {/* The grid: two staggered columns, filled left, right, left… so it
-          reads in order. */}
-      <div className="mt-4 flex gap-3">
-        {[0, 1].map((col) => (
-          <div key={col} className="flex min-w-0 flex-1 flex-col">
-            {visible
-              .filter((_, i) => i % 2 === col)
-              .map((p) => (
-                <ProductCard
-                  key={p.key}
-                  product={p}
-                  owned={p.kind === "cosmetic" && owned.has(p.item.id)}
-                  equipped={p.kind === "cosmetic" && equipped[p.item.category] === p.item.id}
-                  featured={p.kind === "cosmetic" && p.item.id === featured?.id}
-                  previewLabel={p.kind === "cosmetic" ? labels[scopeOf(p.item.category)] : ""}
-                  media={media}
-                  decalPriceCents={decalPriceCents}
-                  onOpen={() => open(p)}
-                />
-              ))}
-          </div>
-        ))}
+      {(section === "profile" || section === "car" || section === "crew") && !query && (
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={hideOwned}
+            onClick={() => setHideOwned((v) => !v)}
+            className={`pressable rounded-full px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors ${
+              hideOwned ? "bg-foreground text-background" : "bg-foreground/[0.06] text-foreground/75"
+            }`}
+          >
+            Hide owned
+          </button>
+        </div>
+      )}
+
+      {/* All: a shelf per kind, swiped sideways. Everywhere else: each
+          group as an even grid under its heading. */}
+      <div className="mt-2 flex flex-col">
+        {groups.map((g) => {
+          const shelf = section === "all" && !query;
+          const card = (p: Product) => (
+            <ProductCard
+              key={p.key}
+              product={p}
+              owned={p.kind === "cosmetic" && owned.has(p.item.id)}
+              equipped={p.kind === "cosmetic" && equipped[p.item.category] === p.item.id}
+              featured={p.kind === "cosmetic" && p.item.id === featured?.id}
+              previewLabel={p.kind === "cosmetic" ? labels[scopeOf(p.item.category)] : ""}
+              media={media}
+              decalPriceCents={decalPriceCents}
+              showCategory={Boolean(query)}
+              onOpen={() => open(p)}
+            />
+          );
+          return (
+            <section key={g.id} id={`shop-group-${g.id}`} className="mt-6 first:mt-4" style={{ scrollMarginTop: `calc(${HEADER_HEIGHT} + 3.5rem)` }}>
+              {!query && (
+                <div className="mb-3 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[1.1875rem] font-bold leading-tight tracking-[-0.01em]">
+                      {g.title}
+                      <span className="numeral ml-2 text-[0.875rem] font-semibold text-muted">{g.products.length}</span>
+                    </h2>
+                    {g.note && <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{g.note}</p>}
+                  </div>
+                  {shelf && g.products.length > 2 && (
+                    <button type="button" onClick={() => goTo(g.area, g.id)} className="flex-shrink-0 text-[0.875rem] font-semibold text-accent">
+                      See all
+                    </button>
+                  )}
+                </div>
+              )}
+              {shelf ? (
+                <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+                  {g.products.slice(0, 12).map((p) => (
+                    <div key={p.key} className="w-[44%] max-w-[200px] flex-shrink-0 snap-start">
+                      {card(p)}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{g.products.map(card)}</div>
+              )}
+            </section>
+          );
+        })}
       </div>
-      {visible.length === 0 && (
+      {shownCount === 0 && (
         <div className="mt-6 flex flex-col items-center gap-2 py-10 text-center">
-          <p className="text-[1rem] font-semibold">{query ? `Nothing matches "${query.trim()}"` : section === "owned" ? "Nothing here yet" : "Nothing here yet"}</p>
+          <p className="text-[1rem] font-semibold">{query ? `Nothing matches "${query.trim()}"` : hideOwned ? "You own all of these" : "Nothing here yet"}</p>
           <p className="max-w-xs text-[0.875rem] text-muted">
-            {query ? "Try another word, like tee, decal or a color." : section === "owned" ? "Cosmetics you buy or earn show up here." : "Check back soon."}
+            {query
+              ? "Try another word, like tee, decal or a color."
+              : section === "owned"
+                ? "Cosmetics you buy or earn show up here."
+                : hideOwned
+                  ? "Turn off Hide owned to see them again."
+                  : "Check back soon."}
           </p>
           {section === "crew" && crews.length === 0 && (
             <Link href="/crews/new" className="pressable mt-2 rounded-full bg-accent px-5 py-2.5 text-[0.875rem] font-semibold text-accent-foreground">
@@ -582,19 +670,6 @@ function Shortcut({ label, icon, onClick, href, dot }: { label: string; icon: Re
   );
 }
 
-function Bubble({ label, hot, onClick, children }: { label: string; hot?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} className="pressable flex w-[4.75rem] flex-shrink-0 flex-col items-center gap-1.5">
-      <span className={`rounded-full p-[2.5px] ${hot ? "bg-accent" : "bg-foreground/15"}`}>
-        <span className="block rounded-full bg-background p-[2px]">
-          <span className="flex h-[3.75rem] w-[3.75rem] items-center justify-center overflow-hidden rounded-full bg-[#16161a]">{children}</span>
-        </span>
-      </span>
-      <span className="w-full truncate text-center text-[0.75rem] font-semibold">{label}</span>
-    </button>
-  );
-}
-
 function Promo({
   eyebrow,
   title,
@@ -653,6 +728,7 @@ function ProductCard({
   previewLabel,
   media: previewMedia,
   decalPriceCents,
+  showCategory = false,
   onOpen,
 }: {
   product: Product;
@@ -662,17 +738,19 @@ function ProductCard({
   previewLabel: string;
   media: PreviewMedia;
   decalPriceCents: number;
+  /** Say what kind of cosmetic it is (search, where kinds are mixed). */
+  showCategory?: boolean;
   onOpen: () => void;
 }) {
   let media: React.ReactNode;
-  let aspect = "aspect-square";
+  // One shape for everything, so every grid and shelf lines up.
+  const aspect = "aspect-[4/5]";
   let title: string;
   let price: React.ReactNode;
   let badge: React.ReactNode = null;
   const shipping = <span className="rounded-[6px] bg-[#34c759]/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-[#34c759]">Free shipping</span>;
 
   if (product.kind === "tee") {
-    aspect = "aspect-[4/5]";
     title = `${product.design.name} Tee`;
     media = (
       <span className={`absolute inset-0 flex items-center justify-center ${PRODUCT_STAGE}`}>
@@ -680,15 +758,13 @@ function ProductCard({
       </span>
     );
     price = <Price usd={TEE_FROM_CENTS} />;
+    // Free shipping is said once, in the tees' heading; a drop says when it ends.
     badge = product.design.endsAt ? (
-      <span className="flex flex-wrap gap-1">
-        <span className="rounded-[6px] bg-accent/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-accent">
-          Ends in <DropCountdown endsAt={product.design.endsAt} />
-        </span>
-        {shipping}
+      <span className="truncate text-[0.75rem] font-semibold text-accent">
+        Ends in <DropCountdown endsAt={product.design.endsAt} />
       </span>
     ) : (
-      shipping
+      <span className="text-[0.75rem] font-medium text-muted">Heavy cotton</span>
     );
   } else if (product.kind === "decal") {
     title = `${RANK_LABELS[product.offer.tier]} rank decal · ${product.offer.carName}`;
@@ -700,7 +776,6 @@ function ProductCard({
     price = <Price usd={decalPriceCents} />;
     badge = shipping;
   } else if (product.kind === "poster") {
-    aspect = "aspect-[4/5]";
     title = `Build poster · ${product.offer.carName}`;
     media = (
       <span className={`absolute inset-0 flex items-center justify-center ${PRODUCT_STAGE}`}>
@@ -712,8 +787,7 @@ function ProductCard({
     badge = shipping;
   } else {
     const item = product.item;
-    // Every cosmetic is shown worn (look-preview), at one shape.
-    aspect = "aspect-[4/5]";
+    // Every cosmetic is shown worn (look-preview).
     title = item.name;
     const rarity = rarityFor(item.price, item.founderOnly, item.streakOnly);
     media = (
@@ -722,22 +796,20 @@ function ProductCard({
       </span>
     );
     badge = (
-      <span className="rounded-[6px] px-1.5 py-0.5 text-[0.6875rem] font-bold" style={{ color: RARITY_COLOR[rarity], background: `color-mix(in srgb, ${RARITY_COLOR[rarity]} 14%, transparent)` }}>
+      <span className="truncate text-[0.75rem] font-semibold" style={{ color: RARITY_COLOR[rarity] }}>
         {RARITY_LABEL[rarity]}
+        {showCategory && <span className="font-medium text-muted"> · {GROUP_INFO[item.category]?.title ?? STORE_CATEGORY_LABELS[item.category]}</span>}
       </span>
     );
     price = owned ? (
-      <span className="flex items-center gap-1 text-[0.875rem] font-bold">
-        {equipped && <CheckIcon className="h-3.5 w-3.5 text-accent" />}
-        {equipped ? "Wearing" : "Owned"}
-      </span>
+      <span className="text-[0.875rem] font-semibold text-muted">{equipped ? "Wearing" : "Owned"}</span>
     ) : item.streakOnly ? (
       <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-muted">
         <FlameIcon className="h-3.5 w-3.5" style={{ color: RARITY_COLOR.streak }} />
         Streak garage
       </span>
     ) : (
-      <span className="numeral flex items-center gap-1 text-[1.0625rem] font-extrabold">
+      <span className="numeral flex items-center gap-1 text-[1rem] font-extrabold">
         <PointsIcon className="h-4 w-4" />
         {item.price.toLocaleString()}
       </span>
@@ -745,17 +817,25 @@ function ProductCard({
   }
 
   return (
-    <button type="button" onClick={onOpen} className="pressable mb-3 flex w-full flex-col overflow-hidden rounded-[16px] bg-surface text-left ring-1 ring-border">
+    <button type="button" onClick={onOpen} className="pressable flex h-full w-full flex-col overflow-hidden rounded-[16px] bg-surface text-left ring-1 ring-border">
       <span className={`relative block w-full overflow-hidden ${aspect} ${equipped ? "ring-2 ring-inset ring-accent" : ""}`}>
         {media}
         {featured && (
           <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-white">Featured</span>
         )}
+        {owned && (
+          <span
+            aria-hidden
+            className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full ${equipped ? "bg-accent text-white" : "bg-black/60 text-white backdrop-blur-md"}`}
+          >
+            <CheckIcon className="h-3.5 w-3.5" />
+          </span>
+        )}
       </span>
-      <span className="flex flex-col gap-1.5 p-2.5">
-        <span className="line-clamp-2 text-[0.875rem] font-semibold leading-snug">{title}</span>
-        {badge && <span className="flex">{badge}</span>}
-        <span className="flex items-baseline justify-between gap-2">{price}</span>
+      <span className="flex flex-1 flex-col gap-1 p-2.5">
+        <span className="line-clamp-1 text-[0.875rem] font-semibold leading-snug">{title}</span>
+        {badge && <span className="flex min-w-0">{badge}</span>}
+        <span className="mt-auto flex items-baseline justify-between gap-2 pt-0.5">{price}</span>
       </span>
     </button>
   );
