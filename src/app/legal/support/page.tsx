@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Support — SORZA" };
+export const metadata = { title: "Support" };
 
 export default function SupportPage() {
   return (

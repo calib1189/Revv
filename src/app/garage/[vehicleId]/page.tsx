@@ -76,17 +76,20 @@ export async function generateMetadata({
   ]);
   if (!vehicle) return {};
 
-  const title = vehicle.nickname || `${vehicle.make} ${vehicle.model}`;
   const carName = [vehicle.year, vehicle.make, vehicle.model, vehicle.trim].filter(Boolean).join(" ");
+  // Searches are for the car ("2004 Subaru WRX STI build"), so the full
+  // name is in the title even when the owner gave it a nickname.
+  const title = vehicle.nickname ? `${vehicle.nickname}: ${carName} Build` : `${carName} Build`;
   // The score is the hook in a link preview, so it leads the description.
   const description =
     score != null
-      ? `${carName ? `${carName} · ` : ""}SORZA score ${formatScore(score)}. Rate your own build on SORZA.`
-      : carName || undefined;
+      ? `${carName} · SORZA score ${formatScore(score)} out of 100. See the photos and mods, then rate your own build on SORZA.`
+      : `${carName} build on SORZA: photos, mods and its AI build score. Rate your own car on SORZA.`;
 
   return {
-    title: `${title} · SORZA`,
+    title,
     description,
+    alternates: { canonical: `/garage/${vehicle.id}` },
     openGraph: {
       title,
       description,

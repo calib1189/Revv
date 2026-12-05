@@ -80,3 +80,18 @@ export async function deleteCrew(supabase: SupabaseClient<Database>, id: string)
   const { error } = await supabase.from("crews").delete().eq("id", id);
   if (error) throw error;
 }
+
+/** Public crews for sitemap.xml, newest first. */
+export async function listSitemapCrews(
+  supabase: SupabaseClient<Database>,
+  limit = 2000,
+): Promise<{ id: string; createdAt: string }[]> {
+  const { data, error } = await supabase
+    .from("crews")
+    .select("id, created_at")
+    .eq("visibility", "public")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data.map((c) => ({ id: c.id, createdAt: c.created_at }));
+}

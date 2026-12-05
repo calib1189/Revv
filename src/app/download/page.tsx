@@ -6,7 +6,7 @@ import GetPage from "@/app/get/page";
 // browser blocks ("Action can't be completed"); now it's the same page
 // as /get.
 export const metadata: Metadata = {
-  title: "Get SORZA",
+  title: { absolute: "Download SORZA: Rate Your Car with AI" },
   description: "Get your ride rated. Download SORZA on the App Store or Google Play.",
 };
 

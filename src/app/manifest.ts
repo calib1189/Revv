@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "SORZA",
     short_name: "SORZA",
-    description: "The social platform for your build.",
+    description: "Rate your car with AI, log your build and climb the leaderboard.",
     start_url: "/feed",
     scope: "/",
     display: "standalone",

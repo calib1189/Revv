@@ -4,13 +4,16 @@ import { SITE_URL } from "@/lib/site-url";
 /** Crawlers that gather pages and photos to train AI models. They bring
  * no visitors, and each crawl downloads the site's photos in bulk, which
  * is paid bandwidth on Vercel and Supabase. Search engines stay allowed:
- * shared build pages turning up in Google is how new people find SORZA. */
+ * shared build pages turning up in Google is how new people find SORZA.
+ * So do the AI search and answer bots (OAI-SearchBot, ChatGPT-User,
+ * PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User): they
+ * fetch pages to answer someone's question and link back, which is how
+ * SORZA shows up when people ask an assistant for a car rating app.
+ * They fall under the "*" rules below, so photos and APIs stay off
+ * limits to them too. */
 const AI_CRAWLERS = [
   "GPTBot",
-  "ChatGPT-User",
-  "OAI-SearchBot",
   "ClaudeBot",
-  "Claude-Web",
   "anthropic-ai",
   "CCBot",
   "Bytespider",
@@ -20,7 +23,6 @@ const AI_CRAWLERS = [
   "FacebookBot",
   "Google-Extended",
   "Applebot-Extended",
-  "PerplexityBot",
   "Diffbot",
   "ImagesiftBot",
   "Omgilibot",

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { DEFAULT_OG_IMAGE, profileDescription } from "@/lib/seo/site";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { getProfileByUserId, getProfileByUsername } from "@/lib/db/profiles";
@@ -42,6 +44,34 @@ import { SettingsIcon, PersonPlusIcon } from "@/components/ui/icons";
 import { VerifiedSeal } from "@/features/profile/verified-credential";
 import { AccountSwitcherButton } from "@/features/auth/account-switcher";
 import { listOtherAccounts } from "@/features/auth/other-accounts";
+
+/** A profile's search result and link preview: their name, their cars
+ * and their best real score (lib/seo/site). */
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username } = await params;
+  const supabase = await createClient();
+  const profile = await getProfileByUsername(supabase, username).catch(() => null);
+  if (!profile) return {};
+  const vehicles = await listVehiclesByOwner(supabase, profile.id).catch(() => []);
+  const builds = await listActiveBuildsByVehicleIds(supabase, vehicles.map((v) => v.id)).catch(() => new Map());
+  const scores = vehicles.map((v) => builds.get(v.id)?.score ?? null).filter((s): s is number => s != null);
+  const description = profileDescription({
+    username: profile.username,
+    displayName: profile.display_name,
+    carNames: vehicles.map((v) => [v.year, v.make, v.model].filter(Boolean).join(" ")),
+    bestScore: scores.length > 0 ? Math.max(...scores) : null,
+  });
+  const title = profile.display_name ? `${profile.display_name} (@${profile.username})` : `@${profile.username}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/u/${profile.username}` },
+    openGraph: { title, description, type: "profile", url: `/u/${profile.username}`, images: [DEFAULT_OG_IMAGE] },
+    twitter: { title, description },
+    // A banned account stays reachable by link but isn't promoted.
+    ...(profile.is_banned ? { robots: { index: false } } : {}),
+  };
+}
 
 export default async function ProfilePage({
   params,

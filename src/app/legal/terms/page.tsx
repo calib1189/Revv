@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalDisclaimer } from "@/features/legal/legal-disclaimer";
 
-export const metadata = { title: "Terms of Service — SORZA" };
+export const metadata = { title: "Terms of Service" };
 
 export default function TermsPage() {
   return (

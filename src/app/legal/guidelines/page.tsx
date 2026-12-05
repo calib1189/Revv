@@ -1,6 +1,6 @@
 import { LegalDisclaimer } from "@/features/legal/legal-disclaimer";
 
-export const metadata = { title: "Community Guidelines — SORZA" };
+export const metadata = { title: "Community Guidelines" };
 
 export default function GuidelinesPage() {
   return (

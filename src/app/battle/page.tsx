@@ -9,7 +9,7 @@ import { BattleResultGate } from "@/features/battles/battle-result-gate";
 import { BATTLE_SEEN_COOKIE, shouldLeadWithResult } from "@/lib/battles/seen";
 
 export const metadata: Metadata = {
-  title: "Build Battle · SORZA",
+  title: "Build Battle",
   description: "Real builds, head to head. Three new SORZA Build Battles every day.",
 };
 

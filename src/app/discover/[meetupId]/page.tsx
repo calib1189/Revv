@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/json-ld";
+import { DEFAULT_OG_IMAGE, meetupJsonLd, metaText, sentence } from "@/lib/seo/site";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { GroupedList, GroupedRow, RowIcon, SectionTitle } from "@/components/ui/grouped-list";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -58,6 +61,34 @@ function ExternalRow({ href, label, detail }: { href: string; label: string; det
       <ExternalLinkIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
     </a>
   );
+}
+
+/** A meet's search result: what, where and when, so "car meet near me"
+ * searches can find it. Only a live meet is indexed. */
+export async function generateMetadata({ params }: { params: Promise<{ meetupId: string }> }): Promise<Metadata> {
+  const { meetupId } = await params;
+  const supabase = await createClient();
+  const saved = await getMeetupById(supabase, meetupId).catch(() => null);
+  if (!saved) return {};
+  const meetup = withCurrentDate(saved);
+  const dateOptions = { month: "long", day: "numeric", year: "numeric" } as const;
+  let when: string;
+  try {
+    when = new Date(meetup.starts_at).toLocaleDateString("en-US", { ...dateOptions, timeZone: meetup.timezone ?? "UTC" });
+  } catch {
+    // An unrecognised saved time zone.
+    when = new Date(meetup.starts_at).toLocaleDateString("en-US", dateOptions);
+  }
+  const title = `${meetup.title}: car meet in ${meetup.location_name}`;
+  const description = metaText(`${meetup.title} at ${meetup.location_name} on ${when}.${meetup.description ? ` ${sentence(meetup.description)}` : ""} See who's going on SORZA.`);
+  return {
+    title,
+    description,
+    alternates: { canonical: `/discover/${meetup.id}` },
+    openGraph: { title, description, url: `/discover/${meetup.id}`, images: [DEFAULT_OG_IMAGE] },
+    twitter: { title, description },
+    ...(meetup.status === "active" ? {} : { robots: { index: false } }),
+  };
 }
 
 export default async function MeetupDetailPage({
@@ -134,6 +165,19 @@ export default async function MeetupDetailPage({
 
   return (
     <PageShell width="2xl">
+      {meetup.status === "active" && (
+        <JsonLd
+          data={meetupJsonLd({
+            id: meetup.id,
+            title: meetup.title,
+            description: meetup.description,
+            locationName: meetup.location_name,
+            startsAt: meetup.starts_at,
+            lat: meetup.lat,
+            lng: meetup.lng,
+          })}
+        />
+      )}
       <PageHeader title={meetup.title} back={{ href: "/discover", label: "Meets" }} className="mb-5" />
 
       {isHost && meetup.status === "pending_payment" && (

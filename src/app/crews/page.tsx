@@ -1,4 +1,12 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Car Crews and Clubs",
+  description: "Find a car crew or club on SORZA, or start your own. Crews rank together on the leaderboard by their members' build scores.",
+  alternates: { canonical: "/crews" },
+};
+
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { listPublicCrews, getCrewsByIds } from "@/lib/db/crews";

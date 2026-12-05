@@ -1,5 +1,7 @@
 import { getCommentPhotos, type CommentPhoto } from "@/lib/db/comment-photos";
 import Link from "next/link";
+import type { Metadata } from "next";
+import { DEFAULT_OG_IMAGE, postDescription } from "@/lib/seo/site";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
@@ -37,6 +39,33 @@ import { DeletePostButton } from "@/features/feed/delete-post-button";
 import { ReportButton } from "@/features/feed/report-button";
 import { relativeTime } from "@/lib/format/relative-time";
 import { SectionTitle } from "@/components/ui/grouped-list";
+
+
+/** A post's search result and link preview: its caption and its first
+ * photo, so a shared post shows the car, not a bare link. */
+export async function generateMetadata({ params }: { params: Promise<{ postId: string }> }): Promise<Metadata> {
+  const { postId } = await params;
+  const supabase = await createClient();
+  const post = await getPostById(supabase, postId).catch(() => null);
+  if (!post) return {};
+  const [author, vehicle, media] = await Promise.all([
+    getProfileByUserId(supabase, post.author_id).catch(() => null),
+    post.vehicle_id ? getVehicleById(supabase, post.vehicle_id).catch(() => null) : null,
+    listPostMediaForPosts(supabase, [post.id]).catch(() => []),
+  ]);
+  const carName = vehicle ? [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ") : null;
+  const description = postDescription({ caption: post.caption, username: author?.username ?? null, carName });
+  const title = carName ? `${carName} by @${author?.username ?? "a SORZA member"}` : `Post by @${author?.username ?? "a SORZA member"}`;
+  const photo = media.find((m) => m.media?.kind === "image")?.media;
+  const images = photo ? [{ url: publicMediaUrl(supabase, photo.storage_path), width: photo.width ?? undefined, height: photo.height ?? undefined }] : undefined;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/p/${post.id}` },
+    openGraph: { title, description, type: "article", url: `/p/${post.id}`, images: images ?? [DEFAULT_OG_IMAGE] },
+    twitter: { title, description, ...(images ? { images: images.map((i) => i.url) } : {}) },
+  };
+}
 
 export default async function PostPage({
   params,

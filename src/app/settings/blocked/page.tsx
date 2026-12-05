@@ -6,7 +6,7 @@ import { getProfilesByIds } from "@/lib/db/profiles";
 import { BlockedUserRow } from "@/features/profile/blocked-user-row";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 
-export const metadata = { title: "Blocked accounts — SORZA" };
+export const metadata = { title: "Blocked accounts" };
 
 export default async function BlockedAccountsPage() {
   const user = await getCurrentUser();

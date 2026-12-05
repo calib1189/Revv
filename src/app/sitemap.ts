@@ -5,8 +5,27 @@ import { createClient } from "@/lib/supabase/server";
 import { listSitemapVehicles } from "@/lib/db/vehicles";
 import { listSitemapPosts } from "@/lib/db/posts";
 import { listSitemapProfiles } from "@/lib/db/profiles";
+import { listSitemapMeetups } from "@/lib/db/meetups";
+import { listSitemapCrews } from "@/lib/db/crews";
+import { VEHICLE_CATEGORIES } from "@/lib/vehicles/category";
 
-const STATIC_ROUTES = ["", "/login", "/signup", "/legal/terms", "/legal/privacy", "/legal/guidelines"];
+/** The public hubs: the home page, where to get the app, the boards,
+ * meets, crews and the daily challenge. Sign-in pages aren't worth a
+ * search result. */
+const STATIC_ROUTES = [
+  "",
+  "/get",
+  "/leaderboard",
+  "/discover",
+  "/crews",
+  "/daily",
+  "/daily/results",
+  "/battle",
+  "/sponsor",
+  "/legal/terms",
+  "/legal/privacy",
+  "/legal/guidelines",
+];
 
 /**
  * Public build pages are the acquisition loop (people share their
@@ -19,18 +38,25 @@ const STATIC_ROUTES = ["", "/login", "/signup", "/legal/terms", "/legal/privacy"
  * filtered out here rather than at the RLS layer.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
-    url: `${SITE_URL}${route}`,
-    lastModified: new Date(),
-  }));
+  const staticEntries: MetadataRoute.Sitemap = [
+    ...STATIC_ROUTES.map((route) => ({ url: `${SITE_URL}${route}`, lastModified: new Date() })),
+    // Each category's board ("Best JDM builds"); the general bucket is
+    // the main board.
+    ...VEHICLE_CATEGORIES.filter((c) => c !== "cars").map((c) => ({
+      url: `${SITE_URL}/leaderboard?category=${c}`,
+      lastModified: new Date(),
+    })),
+  ];
 
   if (!isSupabaseConfigured()) return staticEntries;
 
   const supabase = await createClient();
-  const [vehicles, posts, profiles] = await Promise.all([
+  const [vehicles, posts, profiles, meetups, crews] = await Promise.all([
     listSitemapVehicles(supabase),
     listSitemapPosts(supabase),
     listSitemapProfiles(supabase),
+    listSitemapMeetups(supabase).catch(() => []),
+    listSitemapCrews(supabase).catch(() => []),
   ]);
 
   const bannedIds = new Set(profiles.filter((p) => p.isBanned).map((p) => p.id));
@@ -56,5 +82,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(p.createdAt),
     }));
 
-  return [...staticEntries, ...vehicleEntries, ...postEntries, ...profileEntries];
+  const meetupEntries: MetadataRoute.Sitemap = meetups.map((m) => ({
+    url: `${SITE_URL}/discover/${m.id}`,
+    lastModified: new Date(m.createdAt),
+  }));
+
+  const crewEntries: MetadataRoute.Sitemap = crews.map((c) => ({
+    url: `${SITE_URL}/crews/${c.id}`,
+    lastModified: new Date(c.createdAt),
+  }));
+
+  return [...staticEntries, ...vehicleEntries, ...postEntries, ...profileEntries, ...meetupEntries, ...crewEntries];
 }

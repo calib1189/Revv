@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<{ crewId: s
   const size = stats ? `${stats.memberCount} ${stats.memberCount === 1 ? "member" : "members"}` : null;
   const score = stats?.score.score != null ? `crew score ${Math.round(stats.score.score)}` : null;
   return {
-    title: `${crew.name} · SORZA`,
+    title: crew.name,
     description: [size, score, "Join the crew on SORZA."].filter(Boolean).join(" · "),
   };
 }

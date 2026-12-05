@@ -5,7 +5,7 @@ import { detectInAppBrowser } from "@/lib/in-app-browser";
 import { isIosUserAgent } from "@/lib/app-store";
 
 export const metadata: Metadata = {
-  title: "Get SORZA",
+  title: { absolute: "Get SORZA: Rate Your Car with AI" },
   description: "Get your ride rated. Download SORZA on the App Store or Google Play.",
 };
 

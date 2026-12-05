@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalDisclaimer } from "@/features/legal/legal-disclaimer";
 
-export const metadata = { title: "Privacy Policy — SORZA" };
+export const metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
   return (

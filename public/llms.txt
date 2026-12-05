@@ -1,0 +1,21 @@
+# SORZA
+
+> SORZA is a free car app for iPhone and Android that rates car builds with AI. You add your car with photos and its mods, get a build score out of 100, and rank on a leaderboard against every other build.
+
+## What SORZA does
+
+- AI build rating: an overall score from 0 to 100 plus five subscores (Appearance, Performance, Wheels & Fitment, Interior, Modifications), with what earned the score and what is holding it back.
+- Leaderboard: approved builds rank overall and by category (JDM, Muscle & Pony, Euro Performance, Supercars, Track & Race, Classics, Trucks & Off-road, ATVs & UTVs, Street Bikes, Cruisers & Choppers). Ten tiers run from Bronze to Cosmic.
+- Digital garage: every mod logged as build data, with photos and videos.
+- Social: a feed of car posts and videos, the Sorza Daily challenge, head-to-head build battles, crews and car meets.
+- Price: free to download; the first rating is free; re-rates cost in-app SORZA Coins.
+
+## Links
+
+- Website: https://sorza.net
+- Get the app: https://sorza.net/get
+- App Store: https://apps.apple.com/app/id6814665400
+- Google Play: https://play.google.com/store/apps/details?id=com.sorza.app
+- Leaderboard: https://sorza.net/leaderboard
+- Car meets: https://sorza.net/discover
+- Crews: https://sorza.net/crews

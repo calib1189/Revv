@@ -291,3 +291,18 @@ export async function updateMeetupStatus(
   const { error } = await supabase.from("meetups").update({ status }).eq("id", meetupId);
   if (error) throw error;
 }
+
+/** Live meets for sitemap.xml, newest first. */
+export async function listSitemapMeetups(
+  supabase: SupabaseClient<Database>,
+  limit = 2000,
+): Promise<{ id: string; createdAt: string }[]> {
+  const { data, error } = await supabase
+    .from("meetups")
+    .select("id, created_at")
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data.map((m) => ({ id: m.id, createdAt: m.created_at }));
+}

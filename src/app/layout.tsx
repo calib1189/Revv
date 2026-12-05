@@ -14,7 +14,8 @@ import { FirstRunGate } from "@/features/onboarding/first-run-gate";
 import { CaptureInviteRef } from "@/features/invites/capture-invite-ref";
 import { TimeZoneSync } from "@/features/push/time-zone-sync";
 import { SITE_URL } from "@/lib/site-url";
-import { APP_STORE_ID } from "@/lib/app-store";
+import { APP_STORE_ID, PLAY_STORE_PACKAGE } from "@/lib/app-store";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_TITLE } from "@/lib/seo/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,8 +30,22 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "SORZA",
-  description: "The social platform for your build.",
+  // Every page names itself and gets "· SORZA" after it; the home page
+  // carries the search terms.
+  title: { default: SITE_TITLE, template: "%s · SORZA" },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: "SORZA",
+  openGraph: {
+    siteName: "SORZA",
+    type: "website",
+    locale: "en_US",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  // Google Play's counterpart to the itunes app banner below.
+  other: { "google-play-app": `app-id=${PLAY_STORE_PACKAGE}` },
   // iOS only treats "Add to Home Screen" as a standalone app (full-screen,
   // no Safari chrome) with this set — and push notifications only work
   // from that standalone context on iOS, never in a plain Safari tab.
