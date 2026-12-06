@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { fetchAllRows } from "@/lib/db/fetch-all";
 import type { Post } from "@/lib/db/posts";
 
 /** Likes a post. Returns false when it was already liked: a device whose
@@ -53,12 +54,9 @@ export async function getLikeCountsForPosts(
   const counts = new Map<string, number>();
   if (postIds.length === 0) return counts;
 
-  const { data, error } = await supabase
-    .from("likes")
-    .select("post_id")
-    .in("post_id", postIds);
-  if (error) throw error;
-
+  const data = await fetchAllRows((a, b) =>
+    supabase.from("likes").select("post_id").in("post_id", postIds).order("post_id").order("user_id").range(a, b),
+  );
   for (const row of data) {
     counts.set(row.post_id, (counts.get(row.post_id) ?? 0) + 1);
   }

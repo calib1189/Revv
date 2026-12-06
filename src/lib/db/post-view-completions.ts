@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { fetchAllRows } from "@/lib/db/fetch-all";
 
 /** "This viewer watched this video all the way through" — distinct from
  * post_views, which only means the post crossed 60% visible for a
@@ -26,12 +27,9 @@ export async function getCompletionCountsForPosts(
   const counts = new Map<string, number>();
   if (postIds.length === 0) return counts;
 
-  const { data, error } = await supabase
-    .from("post_view_completions")
-    .select("post_id")
-    .in("post_id", postIds);
-  if (error) throw error;
-
+  const data = await fetchAllRows((a, b) =>
+    supabase.from("post_view_completions").select("post_id").in("post_id", postIds).order("id").range(a, b),
+  );
   for (const row of data) {
     counts.set(row.post_id, (counts.get(row.post_id) ?? 0) + 1);
   }

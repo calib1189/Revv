@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { fetchAllRows } from "@/lib/db/fetch-all";
 
 /** Every rewatch counts (like TikTok/YouTube), not just the first —
  * but only once this viewer's last recorded view of this post is older
@@ -40,13 +41,16 @@ export async function getLastViewedAt(
 ): Promise<Map<string, number>> {
   const last = new Map<string, number>();
   if (postIds.length === 0) return last;
-  const { data, error } = await supabase
-    .from("post_views")
-    .select("post_id, created_at")
-    .eq("viewer_id", viewerId)
-    .in("post_id", postIds)
-    .lt("created_at", before);
-  if (error) throw error;
+  const data = await fetchAllRows((a, b) =>
+    supabase
+      .from("post_views")
+      .select("post_id, created_at")
+      .eq("viewer_id", viewerId)
+      .in("post_id", postIds)
+      .lt("created_at", before)
+      .order("id")
+      .range(a, b),
+  );
   for (const row of data) {
     const at = Date.parse(row.created_at);
     if (at > (last.get(row.post_id) ?? 0)) last.set(row.post_id, at);
@@ -74,12 +78,9 @@ export async function getViewCountsForPosts(
   const counts = new Map<string, number>();
   if (postIds.length === 0) return counts;
 
-  const { data, error } = await supabase
-    .from("post_views")
-    .select("post_id")
-    .in("post_id", postIds);
-  if (error) throw error;
-
+  const data = await fetchAllRows((a, b) =>
+    supabase.from("post_views").select("post_id").in("post_id", postIds).order("id").range(a, b),
+  );
   for (const row of data) {
     counts.set(row.post_id, (counts.get(row.post_id) ?? 0) + 1);
   }
@@ -99,11 +100,9 @@ export async function getUniqueViewerCountsForPosts(
   const counts = new Map<string, number>();
   if (postIds.length === 0) return counts;
 
-  const { data, error } = await supabase
-    .from("post_views")
-    .select("post_id, viewer_id")
-    .in("post_id", postIds);
-  if (error) throw error;
+  const data = await fetchAllRows((a, b) =>
+    supabase.from("post_views").select("post_id, viewer_id").in("post_id", postIds).order("id").range(a, b),
+  );
 
   const viewersByPost = new Map<string, Set<string>>();
   for (const row of data) {

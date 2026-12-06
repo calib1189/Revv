@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { fetchAllRows as fetchAll } from "@/lib/db/fetch-all";
 import { splitByDay, summarizeActivity, type ActivityEvent, type ActivitySignal, type UserActivity } from "@/lib/analytics/recent-activity";
 
 export interface PlatformTotals {
@@ -32,22 +33,6 @@ export interface ActiveUserCounts {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PAGE = 1000;
-
-/** Every matching row, paged past PostgREST's 1000-row cap so a busy
- * stretch isn't silently cut short. */
-async function fetchAll<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const all: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1);
-    if (error) throw error;
-    all.push(...(data ?? []));
-    if (!data || data.length < PAGE) return all;
-  }
-}
-
 /** Activity rolled up per person. "Activity" is a post view, like,
  * comment or post — all publicly readable tables. post_views is recorded
  * broadly across the feed, reel and post page (lib/db/post-views.ts), so
