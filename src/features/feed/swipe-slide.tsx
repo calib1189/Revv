@@ -35,6 +35,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { getDevicePreferences } from "@/lib/device-preferences";
 import { isAutoplayBlocked, isFeedMuted, onNextGesture, setFeedMuted, useFeedMuted } from "@/features/feed/feed-sound";
 import type { PostCardData } from "@/features/feed/post-card";
+import { videoFillsScreen } from "@/features/feed/video-fit";
 
 /** The shadow every white control on the video carries, so it stays
  * legible over a bright frame without a box behind it. */
@@ -285,6 +286,11 @@ export interface VideoMediaHandle {
   resumeAfterMenuClose: () => void;
 }
 
+function fillsFeedScreen(video: HTMLVideoElement, container: HTMLElement | null): boolean {
+  if (!container || !video.videoWidth || !video.videoHeight || !container.clientHeight) return false;
+  return videoFillsScreen(video.videoWidth / video.videoHeight, container.clientWidth / container.clientHeight);
+}
+
 const VideoMedia = forwardRef<VideoMediaHandle, {
   url: string;
   /** False until this slide has scrolled near the viewport — until then
@@ -312,6 +318,7 @@ const VideoMedia = forwardRef<VideoMediaHandle, {
   useEffect(() => () => scrubCleanupRef.current?.(), []);
   const lastTapRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isPaused, setIsPaused] = useState(false);
+  const [fillsScreen, setFillsScreen] = useState(false);
   const [scrub, setScrub] = useState<{ time: number; duration: number } | null>(null);
   const [onScreen, setOnScreen] = useState(false);
   // The next video buffers ahead, so a swipe lands on a frame that's
@@ -641,7 +648,8 @@ const VideoMedia = forwardRef<VideoMediaHandle, {
         muted={isMuted}
         playsInline
         preload={preloadAhead ? "auto" : "metadata"}
-        className="h-full w-full bg-black object-contain"
+        onLoadedMetadata={(e) => setFillsScreen(fillsFeedScreen(e.currentTarget, containerRef.current))}
+        className={`h-full w-full bg-black ${fillsScreen ? "object-cover" : "object-contain"}`}
       />
       {isMuted && shouldLoad && <SoundOffPill onUnmute={unmute} />}
       {isPaused && !scrub && (
