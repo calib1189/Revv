@@ -33,6 +33,7 @@ import { CrewTag } from "@/features/crews/crew-look";
 import { FollowButton } from "@/features/profile/follow-button";
 import { BlockButton } from "@/features/profile/block-button";
 import { GrantVerifiedButton } from "@/features/admin/grant-verified-button";
+import { SendCoinsButton } from "@/features/admin/send-coins-button";
 import { ReportButton } from "@/features/feed/report-button";
 import { MessageButton } from "@/features/messages/message-button";
 import { getStoreItem } from "@/lib/store/catalog";
@@ -482,6 +483,8 @@ export default async function ProfilePage({
                         username={profile.username}
                         initialIsVerified={profile.is_verified}
                       />
+                      <div className="h-px w-full bg-border" />
+                      <SendCoinsButton userId={profile.id} username={profile.username} />
                       <div className="h-px w-full bg-border" />
                     </>
                   )}

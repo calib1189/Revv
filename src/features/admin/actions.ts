@@ -17,6 +17,7 @@ import { createAuditLog } from "@/lib/db/audit-logs";
 import { sendPushToUser } from "@/lib/push/send";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { insertAdminGrant } from "@/lib/db/points";
+import { GIFT_MAX, giftSourceId, parseGiftAmount } from "@/lib/points/gift";
 import { reviewShareProof } from "@/lib/db/share-proofs";
 import { SHARE_BONUS, SHARE_BONUS_PATH } from "@/lib/promo/share-bonus";
 
@@ -242,4 +243,31 @@ export async function reviewShareProofAction(proofId: string, status: "approved"
     ).catch(() => {});
   }
   revalidatePath("/admin/share-proofs");
+}
+
+/** Sends someone Coins by hand from their profile's menu (a creator
+ * deal, a thank-you). Admins only; paid as a one-off admin grant with its
+ * own source id, so each send pays. Returns the amount sent. */
+export async function sendCoinsAction(recipientId: string, amountInput: number): Promise<number> {
+  const { supabase, userId } = await requireAdmin();
+  const amount = parseGiftAmount(amountInput);
+  if (amount === null) throw new Error(`Send between 1 and ${GIFT_MAX.toLocaleString("en-US")} Coins.`);
+
+  const sourceId = giftSourceId(new Date(), crypto.randomUUID().slice(0, 8));
+  const paid = await insertAdminGrant(createServiceRoleClient(), recipientId, sourceId, amount);
+  if (!paid) throw new Error("Those Coins didn't go through. Try again.");
+
+  await createAuditLog(supabase, {
+    actorId: userId,
+    action: "user.coins_sent",
+    targetType: "profile",
+    targetId: recipientId,
+    metadata: { amount, sourceId },
+  });
+  await sendPushToUser(
+    recipientId,
+    { title: `+${amount.toLocaleString("en-US")} Coins`, body: "SORZA sent you Coins. They're in your balance now.", url: "/store" },
+    "updates",
+  ).catch(() => {});
+  return amount;
 }
