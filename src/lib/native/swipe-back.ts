@@ -16,6 +16,7 @@
 import { TAB_HREFS } from "@/components/shell/tab-order";
 import { capturePage, type PageSnapshot } from "@/lib/native/page-snapshot";
 import {
+  FROM_KEY,
   forgetCurrentPageSnapshot,
   installPageHistory,
   previousPageSnapshot,
@@ -33,6 +34,27 @@ const EASE = "cubic-bezier(0.2, 0.9, 0.3, 1)"; // fast, then settles, like UIKit
 const ARRIVE_TIMEOUT_MS = 1200;
 const RESTORE_POLL_MS = 40;
 const RESTORE_TIMEOUT_MS = 900;
+
+/** Marks a page's own back link (a reel's back arrow). Swiping back
+ * follows it when there's no earlier page in the app to go back to:
+ * the app opened straight onto this page (a notification, a link), or
+ * the page replaced the one before it (posting lands on your new video
+ * in place of the composer). Without it the swipe would play out and
+ * leave you where you were. */
+export const SWIPE_BACK_FALLBACK_ATTR = "data-swipe-back-fallback";
+
+function fallbackLink(): HTMLAnchorElement | null {
+  return document.querySelector<HTMLAnchorElement>(`a[${SWIPE_BACK_FALLBACK_ATTR}]`);
+}
+
+/** Whether going back in history leaves the app's pages: this entry is
+ * the one the app opened on. Unknown (no key, e.g. state a tab swipe
+ * rewrote) counts as having history, as before. */
+export function opensOnThisPage(state: unknown, historyLength: number): boolean {
+  if (historyLength <= 1) return true;
+  if (!state || typeof state !== "object") return false;
+  return (state as Record<string, unknown>)[FROM_KEY] === null;
+}
 
 /** Whether a swipe from anywhere goes back on this page: everywhere but
  * the tabs, whose pager owns sideways swipes. */
@@ -150,16 +172,33 @@ function teardown(scene: Scene, fadeMs = 0) {
   setTimeout(finish, fadeMs + 20);
 }
 
-/** Resolves when the browser has moved back (popstate), or gives up. */
-function waitForArrival(): Promise<void> {
+/** Resolves true when the browser has moved (popstate), false if it
+ * gave up waiting. */
+function waitForArrival(): Promise<boolean> {
   return new Promise((resolve) => {
-    const done = () => {
+    const done = (arrived: boolean) => {
       clearTimeout(timer);
-      window.removeEventListener("popstate", done);
-      resolve();
+      window.removeEventListener("popstate", onPop);
+      resolve(arrived);
     };
-    const timer = setTimeout(done, ARRIVE_TIMEOUT_MS);
-    window.addEventListener("popstate", done);
+    const onPop = () => done(true);
+    const timer = setTimeout(() => done(false), ARRIVE_TIMEOUT_MS);
+    window.addEventListener("popstate", onPop);
+  });
+}
+
+/** Resolves true once the address has changed from `from`, false if it
+ * gave up waiting. For the fallback link, a client-side navigation that
+ * pushes rather than pops. */
+function waitForUrlChange(from: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const tick = () => {
+      if (window.location.href !== from) resolve(true);
+      else if (Date.now() - started > ARRIVE_TIMEOUT_MS * 2) resolve(false);
+      else setTimeout(tick, RESTORE_POLL_MS);
+    };
+    tick();
   });
 }
 
@@ -207,7 +246,8 @@ export function installSwipeBack(): () => void {
   function onStart(e: TouchEvent) {
     if (busy || e.touches.length !== 1) return;
     const t = e.touches[0];
-    if (window.history.length <= 1) return;
+    // Nowhere to go back to, unless the page names its own way back.
+    if (window.history.length <= 1 && !fallbackLink()) return;
     // Screens where a stray swipe would throw away work in progress (the
     // camera mid-recording, an editor) or close something open (a sheet,
     // the photo viewer) opt out.
@@ -262,8 +302,14 @@ export function installSwipeBack(): () => void {
     const active = scene;
     scene = null;
 
+    // No earlier page in the app: take the page's own back link.
+    const fallback = opensOnThisPage(window.history.state, window.history.length) ? fallbackLink() : null;
+
     if (!active) {
-      if (go) window.history.back();
+      if (go) {
+        if (fallback) fallback.click();
+        else window.history.back();
+      }
       return;
     }
     busy = true;
@@ -279,10 +325,23 @@ export function installSwipeBack(): () => void {
         return;
       }
       const landing = active.previous;
-      const arrived = waitForArrival();
-      window.history.back();
+      const from = window.location.href;
+      let arrived: Promise<boolean>;
+      if (fallback) {
+        arrived = waitForUrlChange(from);
+        fallback.click();
+      } else {
+        arrived = waitForArrival().then((popped) => {
+          // History went nowhere: the page's own back link, if it has one.
+          const link = popped ? null : fallbackLink();
+          if (!link || window.location.href !== from) return popped;
+          link.click();
+          return waitForUrlChange(from);
+        });
+        window.history.back();
+      }
       void arrived
-        .then(() => restoreScroll(landing))
+        .then((moved) => (moved && !fallback ? restoreScroll(landing) : undefined))
         .then(() => {
           // The real page now matches the copy: lift the copy off it.
           forgetCurrentPageSnapshot();

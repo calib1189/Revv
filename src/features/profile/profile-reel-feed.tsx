@@ -5,6 +5,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { SwipeSlide } from "@/features/feed/swipe-slide";
 import { BackIcon } from "@/components/ui/icons";
 import type { PostCardData } from "@/features/feed/post-card";
+import { SWIPE_BACK_FALLBACK_ATTR } from "@/lib/native/swipe-back";
 
 /** Fullscreen swipeable playback for one profile's posts — reuses the same
  * SwipeSlide as the main feed (autoplay-on-visible for video, carousel for
@@ -58,6 +59,9 @@ export function ProfileReelFeed({
       <Link
         href={backHref}
         aria-label="Back"
+        // Where swiping back goes when there's no earlier page in the app
+        // (opened from a notification, or just posted): lib/native/swipe-back.ts.
+        {...{ [SWIPE_BACK_FALLBACK_ATTR]: "" }}
         className="pressable absolute left-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm"
       >
         <BackIcon className="h-5 w-5" />

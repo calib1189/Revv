@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installSwipeBack, settleMs, shouldFinish, swipesBackFromAnywhere } from "./swipe-back";
+import { installSwipeBack, opensOnThisPage, settleMs, shouldFinish, swipesBackFromAnywhere } from "./swipe-back";
 
 const STEP_MS = 16;
 
@@ -238,5 +238,80 @@ describe("installSwipeBack", () => {
     await settle();
     expect(back).not.toHaveBeenCalled();
     remove = () => {};
+  });
+});
+
+describe("swipe back with nowhere earlier to go", () => {
+  let back: ReturnType<typeof vi.fn>;
+  let remove: () => void;
+  let followed: string[];
+
+  function reelPage() {
+    document.body.innerHTML = '<main><a href="/u/me" data-swipe-back-fallback>Back</a><video></video></main>';
+    followed = [];
+    document.querySelector("a")!.addEventListener("click", (e) => {
+      e.preventDefault();
+      followed.push("/u/me");
+      window.history.pushState(null, "", "/u/me");
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    back = vi.fn();
+    vi.spyOn(window.history, "back").mockImplementation(back as () => void);
+    Object.defineProperty(window, "innerWidth", { value: 400, configurable: true });
+    window.history.replaceState(null, "", "/u/me/reel/abc");
+  });
+
+  afterEach(() => {
+    remove();
+    window.history.replaceState(null, "", "/");
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("follows the page's own back link when the app opened on this page", async () => {
+    vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+    remove = installSwipeBack();
+    reelPage();
+    drag([200, 400], [390, 405]);
+    await settle();
+    expect(back).not.toHaveBeenCalled();
+    expect(followed).toEqual(["/u/me"]);
+    expect(document.querySelector("[data-swipe-back]")).toBeNull();
+  });
+
+  it("follows the page's own back link when history goes nowhere", async () => {
+    vi.spyOn(window.history, "length", "get").mockReturnValue(3);
+    remove = installSwipeBack();
+    reelPage();
+    drag([200, 400], [390, 405]);
+    await settle();
+    expect(back).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(followed).toEqual(["/u/me"]);
+  });
+
+  it("does nothing on a first page with no back link of its own", async () => {
+    vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+    remove = installSwipeBack();
+    document.body.innerHTML = "<main><p>Opened here</p></main>";
+    drag([200, 400], [390, 405]);
+    await settle();
+    expect(back).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-swipe-back]")).toBeNull();
+  });
+});
+
+describe("opensOnThisPage", () => {
+  it("is true for the only page, or the entry the app opened on", () => {
+    expect(opensOnThisPage(null, 1)).toBe(true);
+    expect(opensOnThisPage({ __sorzaFrom: null }, 4)).toBe(true);
+  });
+  it("is false when the entry came from another page, or isn't known", () => {
+    expect(opensOnThisPage({ __sorzaFrom: "k1" }, 4)).toBe(false);
+    expect(opensOnThisPage(null, 4)).toBe(false);
   });
 });
