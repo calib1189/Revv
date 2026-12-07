@@ -250,6 +250,18 @@ html.is-scrolling :is([class*="rank-"], [class*="frame-"])::after {
   animation-play-state: paused !important;
 }
 
+/* The same decorations on a tab that's beside the one on screen
+   (tab-pager-shell.tsx): drawn, so a swipe reveals it, but still until
+   it's the tab you're on. Scoped to that panel, so landing on a tab only
+   restyles that tab, never the whole app. Infinite loops only: a
+   one-shot entrance (section-rise) paused here would leave its content
+   hidden until the tab settles. */
+[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], .arena-drift, .battle-live, .animate-marquee),
+[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], .arena-drift, .battle-live, .animate-marquee)::before,
+[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], .arena-drift, .battle-live, .animate-marquee)::after {
+  animation-play-state: paused !important;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -485,12 +497,28 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
    the line flows each tier's own palette sideways instead, with a white
    glint sweeping across on top. Tile is 200% wide and the gradient ends
    on its start colour, so shifting by one tile loops seamlessly. */
+/* The flow moves a layer (transform), not the background, so it runs on
+   the compositor: animating background-position repainted the line, and
+   the card it sits in, on every frame, forever, under a frosted blur that
+   then had to be redone each frame too. The layer is two gradient tiles
+   wide (each tile twice the line's width, as before) and slides one tile
+   per loop, so it never jumps. */
 .rank-line {
   position: relative;
   height: 3px;
   overflow: hidden;
-  background-size: 200% 100%;
+}
+.rank-line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 400%;
+  background-image: inherit;
+  background-size: 50% 100%;
   background-repeat: repeat-x;
+  will-change: transform;
   animation: rank-line-flow var(--rank-line-speed, 4s) linear infinite;
 }
 .rank-line::after {
@@ -502,8 +530,8 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
   animation: rank-line-glint var(--rank-line-glint, 2.6s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 @keyframes rank-line-flow {
-  from { background-position: 0% 0; }
-  to { background-position: -200% 0; }
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 @keyframes rank-line-glint {
   from { transform: translateX(-110%); }
@@ -522,7 +550,7 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 .rank-line-cosmic { background-image: linear-gradient(90deg, #351768, #7c3aed, #ec4899, #3b5bdb, #9d5cff, #351768); --rank-line-speed: 6s; --rank-line-glint: 3s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rank-line,
+  .rank-line::before,
   .rank-line::after {
     animation: none;
   }

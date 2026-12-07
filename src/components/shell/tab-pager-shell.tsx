@@ -147,9 +147,15 @@ export function TabPagerShell({
         {tabs.map((tab, i) => {
           const isFeed = tab.href === "/feed";
           const far = ready && Math.abs(i - settledIndex) > 1;
+          // The neighbours stay drawn so a swipe reveals them, but their
+          // always-running decorations (tier rings and lines, animated
+          // backdrops) hold still until they're the tab on screen:
+          // globals.css, [data-pager-idle].
+          const idle = ready && i !== settledIndex;
           return (
             <div
               key={tab.href}
+              data-pager-idle={idle ? "" : undefined}
               // snap-always: a swipe moves one tab, never flings past one.
               className="h-full w-full flex-shrink-0 snap-center snap-always"
               style={{

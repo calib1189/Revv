@@ -68,3 +68,37 @@ describe("deviceLabel", () => {
     expect(deviceLabel("Mozilla/5.0 (Windows NT 10.0)")).toBe("other");
   });
 });
+
+describe("cleanPerfSample, per screen", () => {
+  const stats = { frames: 120, jank: 9, severe: 2, worst: 80, ms: 2000, sessions: 3, startJank: 1 };
+
+  it("keeps frames, stalls and hitches split by screen", () => {
+    const clean = cleanPerfSample({
+      scroll: { tabs: stats },
+      byScreen: { garage: stats, leaderboard: { ...stats, jank: 1 } },
+      stallByScreen: { garage: 340.6, feed: 0 },
+      hitches: [{ kind: "tabs", ms: 90, at: 3, frame: 0, screen: "garage" }],
+      taps: [],
+      stallMs: 341,
+      device: "iPhone; iOS 18.1",
+    });
+    expect(clean?.byScreen).toEqual({ garage: stats, leaderboard: { ...stats, jank: 1, severe: 1 } });
+    expect(clean?.stallByScreen).toEqual({ garage: 341 });
+    expect(clean?.hitches?.[0].screen).toBe("garage");
+  });
+
+  it("drops screen names that aren't screen names, and bad stats", () => {
+    const clean = cleanPerfSample({
+      scroll: { page: stats },
+      byScreen: { "Garage/abc": stats, "../x": stats, ok: { frames: "lots" } },
+      stallByScreen: { "<script>": 50 },
+      hitches: [{ kind: "page", ms: 60, at: 1, screen: "u/123" }],
+      taps: [],
+      stallMs: 0,
+      device: "",
+    });
+    expect(clean?.byScreen).toBeUndefined();
+    expect(clean?.stallByScreen).toBeUndefined();
+    expect(clean?.hitches?.[0].screen).toBeUndefined();
+  });
+});

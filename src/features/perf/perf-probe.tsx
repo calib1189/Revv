@@ -51,6 +51,9 @@ export function PerfProbe() {
 
 function startProbe(): () => void {
   let scroll: Partial<Record<ScrollKind, FrameStats>> = {};
+  let byScreen: Record<string, FrameStats> = {};
+  let stallByScreen: Record<string, number> = {};
+  const screenNow = () => screenKind(location.pathname);
   let taps: TapSample[] = [];
   let stallMs = 0;
   let stallEarlyMs = 0;
@@ -72,12 +75,16 @@ function startProbe(): () => void {
     looping = true;
     let last = -1;
     let frame = 0;
+    // Where the scroll started: a tab swipe changes the address as it
+    // lands, and its frames belong to the tab it left.
+    const screen = screenNow();
     const tick = (now: number) => {
       if (last >= 0) {
         const stats = (scroll[kind] ??= emptyFrameStats());
         const interval = now - last;
         addFrame(stats, interval, frame);
-        if (interval > SEVERE_MS && interval <= 1000) hitch({ kind, ms: Math.round(interval), at: since(), frame });
+        addFrame((byScreen[screen] ??= emptyFrameStats()), interval, frame);
+        if (interval > SEVERE_MS && interval <= 1000) hitch({ kind, ms: Math.round(interval), at: since(), frame, screen });
         frame += 1;
       }
       last = now;
@@ -132,8 +139,10 @@ function startProbe(): () => void {
     const late = now - expected;
     if (late > STALL_TICK_MS && late < 5000 && document.visibilityState === "visible") {
       stallMs += late;
+      const screen = screenNow();
+      stallByScreen[screen] = (stallByScreen[screen] ?? 0) + late;
       if (now < 15_000) stallEarlyMs += late;
-      if (!looping && late > 200) hitch({ kind: "stall", ms: Math.round(late), at: since() });
+      if (!looping && late > 200) hitch({ kind: "stall", ms: Math.round(late), at: since(), screen: screenNow() });
     }
     expected = now + STALL_TICK_MS;
   }, STALL_TICK_MS);
@@ -141,8 +150,13 @@ function startProbe(): () => void {
   function send() {
     const hasData = Object.keys(scroll).length > 0 || taps.length > 0 || stallMs > 0 || bootMs !== undefined;
     if (!hasData) return;
+    const stallRounded = Object.fromEntries(
+      Object.entries(stallByScreen).map(([k, v]) => [k, Math.round(v)] as const).filter(([, v]) => v > 0),
+    );
     const sample: PerfSample = {
       scroll,
+      ...(Object.keys(byScreen).length ? { byScreen } : {}),
+      ...(Object.keys(stallRounded).length ? { stallByScreen: stallRounded } : {}),
       taps,
       stallMs: Math.round(stallMs),
       ...(stallEarlyMs ? { stallEarlyMs: Math.round(stallEarlyMs) } : {}),
@@ -159,6 +173,8 @@ function startProbe(): () => void {
       // Measuring must never break the app.
     }
     scroll = {};
+    byScreen = {};
+    stallByScreen = {};
     taps = [];
     stallMs = 0;
     stallEarlyMs = 0;
