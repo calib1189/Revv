@@ -2,6 +2,7 @@ import { RANK_MATERIAL_ICONS } from "@/features/garage/rank-material-icons";
 import type { AchievementDef } from "@/lib/achievements/catalog";
 import { medalDesign, type MedalPattern, type MedalShape } from "@/lib/achievements/medal";
 import { InviteBadge, inviteBadgeRung } from "@/features/invites/invite-badge";
+import { NumberOneMedal } from "@/features/achievements/number-one-medal";
 
 // Every medal is drawn on a 64x64 grid, centred on (32, 32).
 const C = 32;
@@ -127,16 +128,21 @@ function Pattern({ pattern }: { pattern: MedalPattern }) {
  * medal.ts), so each one is distinct without bespoke artwork.
  *
  * `compact` drops the number plate, for sizes too small to read it.
+ * `still` stops any motion (a locked medal in the trophy case).
  */
 export function AchievementMedal({
   achievement,
   className = "h-14 w-14",
   compact = false,
+  still = false,
 }: {
   achievement: AchievementDef;
   className?: string;
   compact?: boolean;
+  still?: boolean;
 }) {
+  // #1 on the leaderboard has its own animated artwork.
+  if (achievement.id === "number_one") return <NumberOneMedal className={className} still={still} />;
   if (achievement.tier) {
     const TierIcon = RANK_MATERIAL_ICONS[achievement.tier];
     return <TierIcon className={className} />;

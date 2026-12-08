@@ -30,6 +30,7 @@ export function AchievementBadge({
         <AchievementMedal
           achievement={achievement}
           className={`h-16 w-16 ${unlocked ? "" : "opacity-35 grayscale"}`}
+          still={!unlocked}
         />
         {!unlocked && (
           <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-fill ring-2 ring-background">

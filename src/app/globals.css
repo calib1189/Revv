@@ -616,6 +616,63 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
   }
 }
 
+/* The "#1" medal (number-one-medal.tsx): the sunburst turns, a shine
+   sweeps the enamel, two glints catch the light, and the whole medal
+   breathes a warm glow. */
+.medal-one {
+  animation: medal-one-glow 3.2s ease-in-out infinite;
+}
+.medal-one .medal-one-spin {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  animation: medal-one-spin 14s linear infinite;
+}
+.medal-one .medal-one-shine {
+  animation: medal-one-shine 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.medal-one .medal-one-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: medal-one-twinkle 2.4s ease-in-out infinite;
+}
+.medal-one .medal-one-twinkle-late {
+  animation-delay: 1.2s;
+}
+.medal-one-twinkle {
+  opacity: 0;
+}
+.medal-one-shine {
+  opacity: 0;
+}
+@keyframes medal-one-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes medal-one-shine {
+  0% { transform: translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  45% { transform: translateX(90px); opacity: 1; }
+  50%, 100% { transform: translateX(90px); opacity: 0; }
+}
+@keyframes medal-one-twinkle {
+  0%, 100% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+  50% { transform: scale(1) rotate(45deg); opacity: 0.95; }
+}
+@keyframes medal-one-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px rgb(245 200 76 / 0.35)); }
+  50% { filter: drop-shadow(0 0 7px rgb(245 200 76 / 0.7)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .medal-one,
+  .medal-one .medal-one-spin,
+  .medal-one .medal-one-shine,
+  .medal-one .medal-one-twinkle {
+    animation: none;
+  }
+  .medal-one .medal-one-twinkle {
+    opacity: 0.8;
+  }
+}
+
 /* The profile's ambient cosmetic wash: full-bleed behind the header,
    dissolving into the page toward the bottom so nothing ever reads as a
    box or a banner. */
