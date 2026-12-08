@@ -80,16 +80,17 @@ export async function getLastMessageForConversations(
   return result;
 }
 
-export async function getUnreadMessageCount(
+/** Unread messages across all of a user's conversations, in one query.
+ * RLS only lets a user read messages in conversations they're part of,
+ * so no conversation list is needed first: that saved round trip is on
+ * every page load (the header's badge). */
+export async function getUnreadMessageCountForUser(
   supabase: SupabaseClient<Database>,
-  conversationIds: string[],
   userId: string,
 ): Promise<number> {
-  if (conversationIds.length === 0) return 0;
   const { count, error } = await supabase
     .from("messages")
     .select("*", { count: "exact", head: true })
-    .in("conversation_id", conversationIds)
     .neq("sender_id", userId)
     .is("read_at", null);
 

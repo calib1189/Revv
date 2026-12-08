@@ -23,6 +23,55 @@ import { compareForViewer, isAfterCursor } from "@/lib/ranking/seen-order";
 const CANDIDATE_WINDOW_DAYS = 30;
 const CANDIDATE_MAX = 400;
 
+// Likes, comments, views, shares and completions are all publicly
+// readable, so every viewer counts the same rows. Recounting them for
+// 400 posts on every feed request was most of the feed's load time, so
+// the totals are shared across requests for a minute. They only feed
+// the ranking (shown counts come from elsewhere), so a minute-old total
+// just means a post climbs a minute later. Saves stay per request: RLS
+// lets a viewer read only their own.
+const PUBLIC_COUNTS_TTL_MS = 60_000;
+
+interface PublicCounts {
+  likes: Map<string, number>;
+  comments: Map<string, number>;
+  views: Map<string, number>;
+  shares: Map<string, number>;
+  completions: Map<string, number>;
+}
+
+// Per post window: the main feed is one window, each filtered feed
+// (a vehicle's posts) another. Oldest entry goes first past the cap.
+const PUBLIC_COUNTS_MAX_ENTRIES = 20;
+const publicCountsCache = new Map<string, { at: number; value: Promise<PublicCounts> }>();
+
+function getPublicCounts(supabase: SupabaseClient<Database>, postIds: string[]): Promise<PublicCounts> {
+  const key = postIds.join(",");
+  const now = Date.now();
+  const hit = publicCountsCache.get(key);
+  if (hit && now - hit.at < PUBLIC_COUNTS_TTL_MS) return hit.value;
+  const value = Promise.all([
+    getLikeCountsForPosts(supabase, postIds),
+    getCommentCountsForPosts(supabase, postIds),
+    getViewCountsForPosts(supabase, postIds),
+    getShareCountsForPosts(supabase, postIds),
+    getCompletionCountsForPosts(supabase, postIds),
+  ]).then(([likes, comments, views, shares, completions]) => ({ likes, comments, views, shares, completions }));
+  const entry = { at: now, value };
+  publicCountsCache.delete(key);
+  publicCountsCache.set(key, entry);
+  while (publicCountsCache.size > PUBLIC_COUNTS_MAX_ENTRIES) {
+    const oldest = publicCountsCache.keys().next().value;
+    if (oldest === undefined) break;
+    publicCountsCache.delete(oldest);
+  }
+  // A failed count isn't kept: the next request tries again.
+  value.catch(() => {
+    if (publicCountsCache.get(key) === entry) publicCountsCache.delete(key);
+  });
+  return value;
+}
+
 export interface RankedFeedCursor {
   score: number;
   postId: string;
@@ -123,28 +172,25 @@ export async function listRankedFeedPosts(
   if (candidates.length === 0) return { items: [], hasMore: false };
 
   const postIds = candidates.map((p) => p.id);
+  // Keyed on the unfiltered window so every viewer shares one entry.
+  const publicCountsPromise = getPublicCounts(
+    supabase,
+    rawCandidates.map((p) => p.id),
+  );
   const candidateVehicleIds = [
     ...new Set(candidates.map((p) => p.vehicle_id).filter((id): id is string => Boolean(id))),
   ];
 
   const [
-    likeCounts,
-    commentCounts,
+    { likes: likeCounts, comments: commentCounts, views: viewCounts, shares: shareCounts, completions: completionCounts },
     saveCounts,
-    viewCounts,
-    shareCounts,
-    completionCounts,
     lastSeen,
     affinity,
     followingIds,
     vehicleRows,
   ] = await Promise.all([
-    getLikeCountsForPosts(supabase, postIds),
-    getCommentCountsForPosts(supabase, postIds),
+    publicCountsPromise,
     getSaveCountsForPosts(supabase, postIds),
-    getViewCountsForPosts(supabase, postIds),
-    getShareCountsForPosts(supabase, postIds),
-    getCompletionCountsForPosts(supabase, postIds),
     viewerId ? getLastViewedAt(supabase, viewerId, postIds, asOf) : Promise.resolve(new Map<string, number>()),
     viewerId ? getViewerAffinity(supabase, viewerId) : Promise.resolve(EMPTY_AFFINITY),
     viewerId ? listFollowingIds(supabase, viewerId) : Promise.resolve([] as string[]),

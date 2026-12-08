@@ -4,8 +4,7 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { getProfileByUserId } from "@/lib/db/profiles";
 import { getUnreadNotificationCount } from "@/lib/db/notifications";
-import { listConversationsForUser } from "@/lib/db/conversations";
-import { getUnreadMessageCount } from "@/lib/db/messages";
+import { getUnreadMessageCountForUser } from "@/lib/db/messages";
 import { TopTabBar } from "@/components/shell/top-tab-bar";
 import { BottomTabBar } from "@/components/shell/bottom-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -43,15 +42,7 @@ export async function Header() {
   const [profile, notificationCount, messageCount] = await Promise.all([
     getProfileByUserId(supabase, user.id),
     getUnreadNotificationCount(supabase, user.id),
-    listConversationsForUser(supabase, user.id)
-      .then((conversations) =>
-        getUnreadMessageCount(
-          supabase,
-          conversations.map((c) => c.id),
-          user.id,
-        ),
-      )
-      .catch(() => 0),
+    getUnreadMessageCountForUser(supabase, user.id).catch(() => 0),
   ]);
   const username = profile?.username ?? null;
 
