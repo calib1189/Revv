@@ -106,14 +106,16 @@ export async function listRankedFeedPosts(
     .limit(CANDIDATE_MAX);
   if (vehicleIds) query = query.in("vehicle_id", vehicleIds);
 
-  const { data: rawCandidates, error } = await query;
+  // Who's blocked doesn't depend on the posts, so it's read alongside them.
+  const blockedPromise = viewerId ? listBlockedEitherDirection(supabase) : Promise.resolve(null);
+  const [{ data: rawCandidates, error }, blockedList] = await Promise.all([query, blockedPromise]);
   if (error) throw error;
   if (rawCandidates.length === 0) return { items: [], hasMore: false };
 
   // Blocking hides a pair's content from each other everywhere, not
   // just DMs — a blocked/blocking author's posts are filtered out of
   // the feed entirely, in both directions, before they're ever scored.
-  const blockedIds = viewerId ? new Set(await listBlockedEitherDirection(supabase)) : null;
+  const blockedIds = blockedList ? new Set(blockedList) : null;
   const candidates =
     blockedIds && blockedIds.size > 0
       ? rawCandidates.filter((post) => !blockedIds.has(post.author_id))

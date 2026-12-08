@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { listVehiclesByOwner } from "@/lib/db/vehicles";
@@ -123,15 +123,11 @@ export async function GaragePageContent({
   // panel, it takes down every page for every logged-in user. Same
   // "missing table shouldn't take down the nav" reasoning header.tsx
   // already uses for messaging.
-  const progressPromise = Promise.all([
-    checkAndUnlockAchievements(supabase, user.id),
-    getWeeklyChallengeProgress(supabase, user.id),
-  ]).catch((err) => {
-    console.error("Achievements/challenges check failed:", err);
-    return null;
-  });
-
-  const [garage, profile, progress] = await Promise.all([garagePromise, profilePromise, progressPromise]);
+  //
+  // It's the slowest thing on the screen (a few dozen queries, including a
+  // full leaderboard re-rank), so it never holds the Garage up: the
+  // toasts and the challenges card stream in after the rest is showing.
+  const [garage, profile] = await Promise.all([garagePromise, profilePromise]);
   const { vehicles, heroMedia, activeBuildByVehicle, modCount, investedCents } = garage;
   const heroUrlById = new Map(
     heroMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]),
@@ -154,14 +150,12 @@ export async function GaragePageContent({
   const nameColorItem = profile?.equipped_vehicle_name_color
     ? getStoreItem(profile.equipped_vehicle_name_color)
     : undefined;
-  const newlyUnlocked = progress?.[0] ?? [];
-  const challengeProgress = progress?.[1].progress ?? [];
-  const newlyCompleted = progress?.[1].newlyCompleted ?? [];
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <AchievementUnlockToast achievements={newlyUnlocked} />
-      <ChallengeCompleteToast challenges={newlyCompleted} />
+      <Suspense fallback={null}>
+        <ProgressToasts userId={user.id} />
+      </Suspense>
 
       {/* Large title, a one-line summary of what's parked here, and a
           single primary action. Everything else lives in the quick
@@ -252,11 +246,43 @@ export async function GaragePageContent({
         </>
       )}
 
-      {challengeProgress.length > 0 && (
-        <div className="animate-section-rise" style={{ animationDelay: "180ms" }}>
-          <WeeklyChallengesCard progress={challengeProgress} />
-        </div>
-      )}
+      <Suspense fallback={null}>
+        <ChallengesCard userId={user.id} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The achievements and weekly-challenge check, once per request however
+ * many parts of the Garage read it. Null when it fails (a missing
+ * migration), so the Garage still shows. */
+const loadProgress = cache(async (userId: string) => {
+  const supabase = await createClient();
+  return Promise.all([checkAndUnlockAchievements(supabase, userId), getWeeklyChallengeProgress(supabase, userId)]).catch(
+    (err) => {
+      console.error("Achievements/challenges check failed:", err);
+      return null;
+    },
+  );
+});
+
+async function ProgressToasts({ userId }: { userId: string }) {
+  const progress = await loadProgress(userId);
+  if (!progress) return null;
+  return (
+    <>
+      <AchievementUnlockToast achievements={progress[0]} />
+      <ChallengeCompleteToast challenges={progress[1].newlyCompleted} />
+    </>
+  );
+}
+
+async function ChallengesCard({ userId }: { userId: string }) {
+  const progress = await loadProgress(userId);
+  if (!progress || progress[1].progress.length === 0) return null;
+  return (
+    <div className="animate-section-rise">
+      <WeeklyChallengesCard progress={progress[1].progress} />
     </div>
   );
 }

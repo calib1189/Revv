@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE, profileDescription } from "@/lib/seo/site";
@@ -176,18 +177,16 @@ export default async function ProfilePage({
   // yet — every profile page runs this on every visit (any viewer, not
   // just the owner), so an unhandled error here would take down every
   // profile in the app, not just the trophy case tab.
-  let newlyUnlocked: Awaited<ReturnType<typeof checkAndUnlockAchievements>> = [];
   let unlockedAtById = new Map<string, string>();
   // Only built for the owner — a visitor never gets a claim button on a
   // stranger's unclaimed points, so there's no reason to hand them this
   // data at all (see achievements-grid.tsx's canClaim check).
   let claimedAtById: Map<string, string> | undefined;
   try {
-    const [unlocked, unlockedAchievements] = await Promise.all([
-      isOwnProfile ? checkAndUnlockAchievements(supabase, profile.id) : Promise.resolve([]),
-      listUnlockedAchievements(supabase, profile.id),
-    ]);
-    newlyUnlocked = unlocked;
+    // The owner's own check for newly earned achievements streams in
+    // after the page (OwnAchievementCheck below): it's a few dozen
+    // queries and shouldn't hold the profile up.
+    const unlockedAchievements = await listUnlockedAchievements(supabase, profile.id);
     unlockedAtById = new Map(unlockedAchievements.map((a) => [a.achievement_id, a.unlocked_at]));
     if (isOwnProfile) {
       claimedAtById = new Map(
@@ -264,7 +263,11 @@ export default async function ProfilePage({
       )}
 
     <div className="relative mx-auto w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-8">
-      <AchievementUnlockToast achievements={newlyUnlocked} />
+      {isOwnProfile && (
+        <Suspense fallback={null}>
+          <OwnAchievementCheck userId={profile.id} />
+        </Suspense>
+      )}
 
       {/* No z-index on the settings row: it only needs to sit above the
           ambient wash (an earlier sibling, so normal paint order already
@@ -523,4 +526,15 @@ export default async function ProfilePage({
     </div>
     </div>
   );
+}
+
+/** Unlocks anything the owner has newly earned and celebrates it, after
+ * the rest of their profile is on screen. */
+async function OwnAchievementCheck({ userId }: { userId: string }) {
+  const supabase = await createClient();
+  const unlocked = await checkAndUnlockAchievements(supabase, userId).catch((err) => {
+    console.error("Achievements check failed:", err);
+    return [];
+  });
+  return <AchievementUnlockToast achievements={unlocked} />;
 }

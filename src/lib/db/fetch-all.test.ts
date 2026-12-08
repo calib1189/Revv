@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchAllRows, ROW_CAP } from "@/lib/db/fetch-all";
+import { fetchAllRows, PARALLEL_PAGES, ROW_CAP } from "@/lib/db/fetch-all";
 
 /** A fake table that, like PostgREST, never returns more than ROW_CAP rows. */
 function table(size: number) {
@@ -18,10 +18,18 @@ describe("fetchAllRows", () => {
     expect(await fetchAllRows(page)).toHaveLength(2345);
   });
 
-  it("asks once more when the count lands exactly on the cap", async () => {
+  it("asks again when the count lands exactly on the cap", async () => {
     const { page, calls } = table(ROW_CAP);
     expect(await fetchAllRows(page)).toHaveLength(ROW_CAP);
-    expect(calls).toHaveLength(2);
+    expect(calls.length).toBeGreaterThan(1);
+  });
+
+  it("fetches later pages together, in order, without repeats", async () => {
+    const { page, calls } = table(ROW_CAP * 6 + 7);
+    const rows = await fetchAllRows(page);
+    expect(rows.map((r) => r.i)).toEqual(Array.from({ length: ROW_CAP * 6 + 7 }, (_, i) => i));
+    // First page, then batches of PARALLEL_PAGES: 1 + 4 + 4 requests.
+    expect(calls).toHaveLength(1 + 2 * PARALLEL_PAGES);
   });
 
   it("makes one request for a small result", async () => {
