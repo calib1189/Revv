@@ -78,7 +78,7 @@ export function VerificationRow({ data }: { data: VerificationRowData }) {
       {/* Full-size photo, not a small crop: the review is judging
           whether this is a real car the person owns, which a thumbnail
           can't show. */}
-      <div className="relative aspect-square w-full max-w-xs self-center overflow-hidden rounded-xl bg-surface-raised sm:self-start">
+      <div className="relative aspect-square w-full max-w-xs self-center overflow-hidden rounded-xl bg-fill sm:self-start">
         {data.photoUrl && (
           <Image src={data.photoUrl} alt="" fill sizes="(min-width: 640px) 320px, 100vw" className="object-cover" />
         )}

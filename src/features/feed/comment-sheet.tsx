@@ -163,9 +163,13 @@ export function CommentSheet({
         aria-label="Comments"
         aria-hidden={!isOpen}
         style={sheetStyle}
-        className={`pointer-events-auto absolute inset-x-0 bottom-0 flex h-[72%] flex-col overflow-hidden rounded-t-[22px] bg-surface shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.6)] ${
+        className={`pointer-events-auto absolute inset-x-0 bottom-0 flex h-[72%] flex-col overflow-hidden rounded-t-[22px] bg-surface ${
           isDragging ? "" : "transition-[transform,translate,height] duration-[420ms] ease-[var(--ease-ios)]"
-        } ${isOpen ? "translate-y-0" : "translate-y-full"}`}
+        } ${
+          // The shadow only while open: parked below the screen, it bled
+          // up over the tab bar as a dark smudge in light mode.
+          isOpen ? "translate-y-0 shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.35)]" : "translate-y-full"
+        }`}
       >
         <div className="relative flex min-h-0 flex-1 flex-col">
           {/* Drag this header down to close — scoped to the header, not

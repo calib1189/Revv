@@ -174,7 +174,7 @@ function BeenHere({ reviews }: { reviews: ReviewEntry[] }) {
           </Link>
         ))}
         {extra > 0 && (
-          <span className="numeral flex h-9 w-9 items-center justify-center rounded-full bg-surface-raised text-[0.75rem] font-semibold ring-2 ring-background">
+          <span className="numeral flex h-9 w-9 items-center justify-center rounded-full bg-fill text-[0.75rem] font-semibold ring-2 ring-background">
             +{extra}
           </span>
         )}

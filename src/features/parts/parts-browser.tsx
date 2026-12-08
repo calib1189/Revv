@@ -26,7 +26,7 @@ function CategoryGrid({ onSelect }: { onSelect: (id: string) => void }) {
             onClick={() => onSelect(c.id)}
             className="glass flex flex-col items-center gap-2.5 rounded-2xl px-3 py-5 text-center transition-colors hover:bg-white/[0.06]"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-raised text-accent">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-fill text-accent">
               <c.icon className="h-5 w-5" />
             </span>
             <span className="text-xs font-medium leading-tight">{c.label}</span>
@@ -45,7 +45,7 @@ function MarketplaceProductCard({ product }: { product: ProductSearchResult }) {
       rel="noopener noreferrer sponsored"
       className="glass flex flex-col gap-2 rounded-xl p-3 transition-colors hover:bg-white/[0.06]"
     >
-      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-raised">
+      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-fill">
         {product.imageUrl ? (
           <Image
             src={product.imageUrl}
@@ -114,7 +114,7 @@ function EmptyCategoryState({ categoryId }: { categoryId: string }) {
 
   return (
     <div className="glass flex flex-col items-center gap-3 rounded-2xl py-16 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-raised text-muted">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-fill text-muted">
         {category ? <category.icon className="h-5 w-5" /> : <ShoppingBagIcon className="h-5 w-5" />}
       </span>
       <p className="text-sm font-medium">

@@ -64,7 +64,7 @@ export function PartPicker({ initialPart }: { initialPart?: Part | null }) {
                   setSelected(part);
                   setResults([]);
                 }}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-raised"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-fill"
               >
                 {part.brand} {part.product}
               </button>

@@ -190,7 +190,7 @@ export function PostContextMenu({
     <div data-no-edge-swipe className="fixed inset-0 z-[75]">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={close}
       />
 
@@ -199,7 +199,7 @@ export function PostContextMenu({
         role="dialog"
         aria-label="Post options"
         style={isDragging ? { transform: `translateY(${dragY}px)` } : undefined}
-        className={`absolute inset-x-0 bottom-0 flex flex-col rounded-t-3xl border-t border-white/10 bg-[#111114] pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${
+        className={`absolute inset-x-0 bottom-0 flex flex-col rounded-t-3xl border-t border-border bg-surface pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${
           isDragging ? "" : "transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
         }`}
       >
@@ -210,15 +210,15 @@ export function PostContextMenu({
           onPointerCancel={handleDragEnd}
           className="flex flex-shrink-0 touch-none flex-col items-center gap-3 pb-1 pt-2.5"
         >
-          <span className="h-1 w-9 rounded-full bg-white/20" />
+          <span className="h-1 w-9 rounded-full bg-foreground/20" />
           {view === "menu" && (
             <div className="flex w-full items-center justify-between px-5">
-              <span className="text-sm font-semibold text-white">Post options</span>
+              <span className="text-sm font-semibold text-foreground">Post options</span>
               <button
                 type="button"
                 onClick={close}
                 aria-label="Close"
-                className="flex h-7 w-7 items-center justify-center text-white/60 hover:text-white"
+                className="flex h-7 w-7 items-center justify-center text-muted hover:text-foreground"
               >
                 <CloseIcon className="h-4.5 w-4.5" />
               </button>
@@ -246,7 +246,7 @@ export function PostContextMenu({
                 onClick={() => setView("confirmBlock")}
               />
             )}
-            {(showMuteToggle || canReport) && <div className="my-1 h-px bg-white/10" />}
+            {(showMuteToggle || canReport) && <div className="my-1 h-px bg-foreground/10" />}
             <SheetRow icon={ExternalLinkIcon} label="Go to post" onClick={handleGoToPost} />
             <SheetRow
               icon={LinkIcon}
@@ -260,7 +260,7 @@ export function PostContextMenu({
             {isOwnPost && (
               <>
                 <SheetRow icon={EditIcon} label="Edit caption" onClick={openEditCaption} />
-                <div className="my-1 h-px bg-white/10" />
+                <div className="my-1 h-px bg-foreground/10" />
                 <SheetRow
                   icon={TrashIcon}
                   label="Delete post"
@@ -278,11 +278,11 @@ export function PostContextMenu({
               <button
                 type="button"
                 onClick={() => setView("menu")}
-                className="text-sm text-white/60 hover:text-white"
+                className="text-sm text-muted hover:text-foreground"
               >
                 Back
               </button>
-              <span className="text-sm font-semibold text-white">Report post</span>
+              <span className="text-sm font-semibold text-foreground">Report post</span>
               <span className="w-9" />
             </div>
             <ReportButton targetType="post" targetId={postId} defaultOpen />
@@ -291,7 +291,7 @@ export function PostContextMenu({
 
         {view === "confirmBlock" && (
           <div className="flex flex-col gap-3 px-5 pb-3 pt-1">
-            <p className="text-center text-sm text-white/80">
+            <p className="text-center text-sm text-foreground/80">
               Block @{authorUsername}? Their posts disappear from your feed right away, and
               neither of you can follow or message the other. We&apos;ll also flag this post for
               review. You can unblock from their profile.
@@ -302,7 +302,7 @@ export function PostContextMenu({
                 type="button"
                 disabled={isPending}
                 onClick={() => setView("menu")}
-                className="flex-1 rounded-full bg-white/10 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                className="flex-1 rounded-full bg-foreground/10 py-2.5 text-sm font-medium text-foreground disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -324,11 +324,11 @@ export function PostContextMenu({
               <button
                 type="button"
                 onClick={() => setView("menu")}
-                className="text-sm text-white/60 hover:text-white"
+                className="text-sm text-muted hover:text-foreground"
               >
                 Cancel
               </button>
-              <span className="text-sm font-semibold text-white">Edit caption</span>
+              <span className="text-sm font-semibold text-foreground">Edit caption</span>
               <button
                 type="button"
                 disabled={isPending}
@@ -345,9 +345,9 @@ export function PostContextMenu({
               rows={4}
               autoFocus
               placeholder="Write a caption…"
-              className="glass-inset w-full resize-none rounded-2xl px-3.5 py-3 text-sm text-white placeholder:text-white/40"
+              className="glass-inset w-full resize-none rounded-2xl px-3.5 py-3 text-sm text-foreground placeholder:text-muted"
             />
-            <div className="flex items-center justify-between text-xs text-white/50">
+            <div className="flex items-center justify-between text-xs text-muted">
               <span>{captionError}</span>
               <span>
                 {draft.length}/{MAX_CAPTION_LENGTH}
@@ -358,7 +358,7 @@ export function PostContextMenu({
 
         {view === "confirmDelete" && (
           <div className="flex flex-col gap-3 px-5 pb-3 pt-1">
-            <p className="text-center text-sm text-white/80">
+            <p className="text-center text-sm text-foreground/80">
               Delete this post? This can&apos;t be undone.
             </p>
             <div className="flex items-center gap-3">
@@ -366,7 +366,7 @@ export function PostContextMenu({
                 type="button"
                 disabled={isPending}
                 onClick={() => setView("menu")}
-                className="flex-1 rounded-full bg-white/10 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                className="flex-1 rounded-full bg-foreground/10 py-2.5 text-sm font-medium text-foreground disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -399,12 +399,12 @@ function SheetRow({
   tone?: "default" | "danger" | "success";
 }) {
   const toneClass =
-    tone === "danger" ? "text-danger" : tone === "success" ? "text-success" : "text-white";
+    tone === "danger" ? "text-danger" : tone === "success" ? "text-success" : "text-foreground";
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-3.5 rounded-2xl px-3.5 py-3 text-left text-[0.95rem] font-medium transition-colors hover:bg-white/[0.06] active:bg-white/10 ${toneClass}`}
+      className={`flex items-center gap-3.5 rounded-2xl px-3.5 py-3 text-left text-[0.95rem] font-medium transition-colors hover:bg-foreground/[0.06] active:bg-foreground/10 ${toneClass}`}
     >
       {tone === "success" ? <CheckIcon className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
       {label}

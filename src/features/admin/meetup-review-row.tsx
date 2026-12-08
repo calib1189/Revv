@@ -47,7 +47,7 @@ export function MeetupReviewRow({ data }: { data: MeetupReviewRowData }) {
           {data.photoUrls.map((url) => (
             <div
               key={url}
-              className="relative h-28 w-28 flex-shrink-0 overflow-hidden rounded-xl bg-surface-raised"
+              className="relative h-28 w-28 flex-shrink-0 overflow-hidden rounded-xl bg-fill"
             >
               <Image src={url} alt="" fill sizes="112px" className="object-cover" />
             </div>
@@ -67,7 +67,7 @@ export function MeetupReviewRow({ data }: { data: MeetupReviewRowData }) {
         )}
       </div>
 
-      <div className="rounded-xl bg-surface-raised px-3 py-2.5 text-sm">
+      <div className="rounded-xl bg-fill px-3 py-2.5 text-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">When &amp; where</p>
         <p className="mt-0.5 font-medium">{formatDateTime(data.startsAt)}</p>
         {data.repeatText && <p className="mt-0.5 text-accent">{data.repeatText}</p>}
@@ -75,7 +75,7 @@ export function MeetupReviewRow({ data }: { data: MeetupReviewRowData }) {
       </div>
 
       {data.sharedSourceUrl && (
-        <div className="rounded-xl bg-surface-raised px-3 py-2.5 text-sm">
+        <div className="rounded-xl bg-fill px-3 py-2.5 text-sm">
           <p className="text-xs font-medium uppercase tracking-wide text-muted">Shared by a member, not the host</p>
           <a
             href={data.sharedSourceUrl}

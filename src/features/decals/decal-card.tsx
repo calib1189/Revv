@@ -26,22 +26,22 @@ export function DecalCard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="pressable flex w-full items-center gap-4 rounded-[22px] bg-[#0c0c0f] p-3 pr-4 text-left text-white ring-1 ring-white/[0.06]"
+        className="pressable glass-raised elev-1 flex w-full items-center gap-4 rounded-[22px] p-3 pr-4 text-left text-foreground"
         aria-label={`View your ${label} decal`}
       >
-        <span className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-[16px] bg-white/[0.03]" style={{ backgroundImage: rankGlow(offer.tier, 28) }}>
+        <span className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-[16px] bg-[#0c0c0f]" style={{ backgroundImage: rankGlow(offer.tier, 28) }}>
           <DecalArt tier={offer.tier} sizes="160px" className="absolute inset-[6%]" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[1.0625rem] font-semibold leading-tight">
             {justOrdered ? "Decal ordered" : `${label} decal`}
           </span>
-          <span className="mt-1 block truncate text-[0.8125rem] text-white/55">
+          <span className="mt-1 block truncate text-[0.8125rem] text-muted">
             {justOrdered ? "You'll get an email when it ships" : `For ${offer.carName}`}
           </span>
         </span>
         {!justOrdered && (
-          <span className="numeral flex-shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[0.875rem] font-bold text-black">
+          <span className="numeral flex-shrink-0 rounded-full bg-foreground px-3.5 py-1.5 text-[0.875rem] font-bold text-background">
             {formatUsd(priceCents)}
           </span>
         )}

@@ -74,7 +74,7 @@ export function PartRow({ part }: { part: Part }) {
               Verified
             </span>
           ) : (
-            <span className="flex-shrink-0 rounded-full bg-surface-raised px-2 py-0.5 text-[11px] font-medium text-muted">
+            <span className="flex-shrink-0 rounded-full bg-fill px-2 py-0.5 text-[11px] font-medium text-muted">
               Unverified
             </span>
           )}

@@ -261,7 +261,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
           onClick={() => setMode("share")}
           className="pressable flex w-full items-center gap-3.5 p-4 text-left"
         >
-          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-surface-raised text-foreground">
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-fill text-foreground">
             <LinkIcon className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">

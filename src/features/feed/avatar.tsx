@@ -17,7 +17,7 @@ export function Avatar({
 }) {
   if (avatarUrl) {
     return (
-      <div className={`relative flex-shrink-0 overflow-hidden rounded-full bg-surface-raised ${className}`}>
+      <div className={`relative flex-shrink-0 overflow-hidden rounded-full bg-fill ${className}`}>
         <Image src={avatarUrl} alt="" fill priority={priority} sizes="128px" className="object-cover" />
       </div>
     );
@@ -25,7 +25,7 @@ export function Avatar({
 
   return (
     <div
-      className={`flex flex-shrink-0 items-center justify-center rounded-full bg-surface-raised font-medium text-foreground ${className}`}
+      className={`flex flex-shrink-0 items-center justify-center rounded-full bg-fill font-medium text-foreground ${className}`}
     >
       {username.charAt(0).toUpperCase()}
     </div>

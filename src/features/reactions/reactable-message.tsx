@@ -75,7 +75,7 @@ export function ReactableMessage({
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`${total} ${total === 1 ? "reaction" : "reactions"}`}
-          className={`animate-reaction-pop absolute -top-3 flex items-center rounded-full bg-surface-raised px-1 py-0.5 ring-2 ring-background ${isMine ? "-left-2" : "-right-2"}`}
+          className={`animate-reaction-pop absolute -top-3 flex items-center rounded-full bg-fill px-1 py-0.5 ring-2 ring-background ${isMine ? "-left-2" : "-right-2"}`}
         >
           {top.map((r) => (
             <ReactionIcon key={r} reaction={r} className="h-[18px] w-[18px]" />

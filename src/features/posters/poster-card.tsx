@@ -36,20 +36,20 @@ export function PosterCard({ offer, justOrdered = false }: { offer: PosterOffer;
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="pressable flex w-full items-center gap-4 rounded-[22px] bg-[#0c0c0f] p-3 pr-4 text-left text-white ring-1 ring-white/[0.06]"
+        className="pressable glass-raised elev-1 flex w-full items-center gap-4 rounded-[22px] p-3 pr-4 text-left text-foreground"
         aria-label={`View your build poster for ${offer.carName}`}
       >
-        <span className="relative flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-white/[0.03]">
+        <span className="relative flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[#0c0c0f]">
           <PosterThumb offer={offer} className="h-[68px] w-[51px]" scoreClassName="text-[0.625rem]" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[1.0625rem] font-semibold leading-tight">{justOrdered ? "Poster ordered" : "Build poster"}</span>
-          <span className="mt-1 block truncate text-[0.8125rem] text-white/55">
+          <span className="mt-1 block truncate text-[0.8125rem] text-muted">
             {justOrdered ? "You'll get an email when it ships" : `For ${offer.carName}`}
           </span>
         </span>
         {!justOrdered && orderable && (
-          <span className="numeral flex-shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[0.875rem] font-bold text-black">{formatUsd(from)}</span>
+          <span className="numeral flex-shrink-0 rounded-full bg-foreground px-3.5 py-1.5 text-[0.875rem] font-bold text-background">{formatUsd(from)}</span>
         )}
       </button>
       <PosterSheet offer={offer} open={open} onClose={() => setOpen(false)} />

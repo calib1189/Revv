@@ -98,7 +98,7 @@ function VehicleSwitcher({
             }`}
             style={active ? undefined : { background: "var(--segment-track)" }}
           >
-            <span className="relative flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-raised">
+            <span className="relative flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-fill">
               {vehicle.heroUrl ? (
                 <Image src={vehicle.heroUrl} alt="" fill sizes="28px" className="object-cover" />
               ) : (

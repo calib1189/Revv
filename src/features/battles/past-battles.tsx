@@ -86,7 +86,7 @@ function PastBattleRow({ battle: b, divided }: { battle: BattleView; divided: bo
     <li className="relative">
       {divided && <span className="absolute left-4 right-4 top-0 h-px bg-border" />}
       <Link href={`/battle/${b.id}`} className="pressable flex items-center gap-3 px-4 py-3">
-        <span className="relative flex h-14 w-[5.25rem] flex-shrink-0 overflow-hidden rounded-[12px] bg-surface-raised">
+        <span className="relative flex h-14 w-[5.25rem] flex-shrink-0 overflow-hidden rounded-[12px] bg-fill">
           {[b.a, b.b].map((car) => (
             <span
               key={car.vehicleId}

@@ -125,7 +125,7 @@ export default async function LandingPage() {
           <h1 className="max-w-2xl text-balance text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-7xl">
             Don&apos;t just post your build. Prove it.
           </h1>
-          <p className="mt-5 max-w-md text-balance text-lg leading-relaxed text-white/75">
+          <p className="mt-5 max-w-md text-balance text-lg leading-relaxed text-foreground/75">
             Log every mod as real build data, get an AI-rated score, and climb the
             board against every other build on SORZA.
           </p>

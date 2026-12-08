@@ -59,7 +59,7 @@ export function AdCampaignRow({ data }: { data: AdCampaignRowData }) {
           renders in the feed (sponsored-slide.tsx is full-width too) —
           rather than a small cropped thumbnail a reviewer can't really
           judge content from. */}
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-surface-raised">
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-fill">
         {data.photoUrl && (
           <Image src={data.photoUrl} alt="" fill sizes="(min-width: 640px) 600px, 100vw" className="object-cover" />
         )}
@@ -75,7 +75,7 @@ export function AdCampaignRow({ data }: { data: AdCampaignRowData }) {
         {data.caption && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{data.caption}</p>}
       </div>
 
-      <div className="rounded-xl bg-surface-raised px-3 py-2.5 text-sm">
+      <div className="rounded-xl bg-fill px-3 py-2.5 text-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Links to</p>
         <p className="mt-0.5 truncate font-medium">{hostname ?? "Invalid URL"}</p>
         <a

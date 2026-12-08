@@ -33,7 +33,7 @@ export function BusinessVerificationRow({ data }: { data: BusinessVerificationRo
 
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-border p-4">
-      <div className="relative aspect-square w-full max-w-xs self-center overflow-hidden rounded-xl bg-surface-raised sm:self-start">
+      <div className="relative aspect-square w-full max-w-xs self-center overflow-hidden rounded-xl bg-fill sm:self-start">
         {data.proofPhotoUrl && (
           <Image src={data.proofPhotoUrl} alt="" fill sizes="(min-width: 640px) 320px, 100vw" className="object-cover" />
         )}

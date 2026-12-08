@@ -183,8 +183,8 @@ function Cover({ hero, greeting, date }: { hero: PulseData["hero"]; greeting: st
       <span className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" />
       <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-background via-background/75 to-transparent" />
       <div className="absolute inset-x-6 bottom-2">
-        <p className="text-[0.9375rem] font-medium text-white/70">{date}</p>
-        <h2 className="animate-section-rise mt-1 text-[2.375rem] font-bold leading-[1.05] tracking-[-0.04em] text-white" style={{ animationDelay: "140ms" }}>
+        <p className="text-[0.9375rem] font-medium text-muted">{date}</p>
+        <h2 className="animate-section-rise mt-1 text-[2.375rem] font-bold leading-[1.05] tracking-[-0.04em] text-foreground" style={{ animationDelay: "140ms" }}>
           {greeting}
         </h2>
       </div>

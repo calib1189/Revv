@@ -32,7 +32,7 @@ export function AchievementBadge({
           className={`h-16 w-16 ${unlocked ? "" : "opacity-35 grayscale"}`}
         />
         {!unlocked && (
-          <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface-raised ring-2 ring-background">
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-fill ring-2 ring-background">
             <LockIcon className="h-3 w-3 text-muted" />
           </span>
         )}

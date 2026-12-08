@@ -39,7 +39,7 @@ export function ShareProofRow({ data }: { data: ShareProofRowData }) {
       {data.screenshotUrl && (
         <a href={data.screenshotUrl} target="_blank" rel="noreferrer" className="self-center sm:self-start">
           {/* eslint-disable-next-line @next/next/no-img-element -- a screenshot of any shape, shown whole */}
-          <img src={data.screenshotUrl} alt="Screenshot sent as proof" className="max-h-[28rem] w-auto rounded-xl bg-surface-raised object-contain" />
+          <img src={data.screenshotUrl} alt="Screenshot sent as proof" className="max-h-[28rem] w-auto rounded-xl bg-fill object-contain" />
         </a>
       )}
 

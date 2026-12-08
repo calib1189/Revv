@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Sheet } from "@/components/ui/sheet";
@@ -703,7 +703,7 @@ function Promo({
     >
       <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full opacity-25 blur-3xl" style={{ background: tone }} />
       <button type="button" onClick={onClick} className={`relative text-left ${row ? "order-2 min-w-0 flex-1" : ""}`}>
-        <p className="text-[0.75rem] font-bold uppercase tracking-[0.08em]" style={{ color: tone }}>
+        <p className="tone-text text-[0.75rem] font-bold uppercase tracking-[0.08em]" style={{ "--tone": tone } as CSSProperties}>
           {eyebrow}
         </p>
         <p className={`mt-1 font-extrabold leading-tight tracking-[-0.02em] ${row ? "line-clamp-2 text-[1.1875rem]" : "line-clamp-1 text-[1.375rem]"}`}>{title}</p>
@@ -803,7 +803,7 @@ function ProductCard({
       </span>
     );
     badge = (
-      <span className="truncate text-[0.75rem] font-semibold" style={{ color: RARITY_COLOR[rarity] }}>
+      <span className="tone-text truncate text-[0.75rem] font-semibold" style={{ "--tone": RARITY_COLOR[rarity] } as CSSProperties}>
         {RARITY_LABEL[rarity]}
         {showCategory && <span className="font-medium text-muted"> · {GROUP_INFO[item.category]?.title ?? STORE_CATEGORY_LABELS[item.category]}</span>}
       </span>
@@ -954,7 +954,7 @@ function ItemDetail({
           <p className="text-[1.375rem] font-bold leading-tight tracking-[-0.02em]">
             {kind === "text" ? <StyledName item={item}>{item.name}</StyledName> : item.name}
           </p>
-          <p className="mt-1 text-[0.75rem] font-bold uppercase tracking-[0.1em]" style={{ color: RARITY_COLOR[rarity] }}>
+          <p className="tone-text mt-1 text-[0.75rem] font-bold uppercase tracking-[0.1em]" style={{ "--tone": RARITY_COLOR[rarity] } as CSSProperties}>
             {RARITY_LABEL[rarity]} · {kind === "text" ? "Color" : kind === "background" ? "Background" : "Frame"}
           </p>
         </div>

@@ -10,6 +10,10 @@
   --background: #0a0a0b;
   --surface: #141416;
   --surface-raised: #1c1c1f;
+  /* A quiet filled shape on the page itself: placeholder avatars, icon
+     circles, chips, image placeholders. Not --surface-raised, which is
+     pure white in light mode (it's a card colour there) and vanished. */
+  --fill: #1c1c1f;
   --border: #27272a;
   --foreground: #f4f4f5;
   --muted: #a1a1aa;
@@ -66,6 +70,18 @@
   --bg-glow-1: rgb(255 255 255 / 0.05);
   --bg-glow-2: rgb(255 68 51 / 0.04);
 
+  /* Shadow strengths. Dark mode needs heavy shadows to read at all on a
+     near-black page; on white the same values look like dirt, so light
+     mode swaps in soft ones (below). */
+  --sh-e1: 0.4;
+  --sh-e2a: 0.5;
+  --sh-e2b: 0.3;
+  --sh-e3a: 0.65;
+  --sh-e3b: 0.4;
+  --sh-glass: 0.4;
+  --sh-raised: 0.5;
+  --inset-bg: rgb(0 0 0 / 0.2);
+
   /* iOS-style deceleration curve — snappier start, soft landing. Used for
      the interactions that should read as "native": button/card presses,
      tab and sheet transitions. */
@@ -81,6 +97,7 @@
   --background: #ffffff;
   --surface: #f4f4f5;
   --surface-raised: #ffffff;
+  --fill: #efeff1;
   --border: #e4e4e7;
   --foreground: #0a0a0b;
   --muted: #6b6b70;
@@ -115,6 +132,15 @@
 
   --bg-glow-1: rgb(0 0 0 / 0.025);
   --bg-glow-2: rgb(255 68 51 / 0.05);
+
+  --sh-e1: 0.06;
+  --sh-e2a: 0.1;
+  --sh-e2b: 0.05;
+  --sh-e3a: 0.16;
+  --sh-e3b: 0.07;
+  --sh-glass: 0.06;
+  --sh-raised: 0.1;
+  --inset-bg: rgb(10 10 11 / 0.04);
 }
 
 @media (prefers-color-scheme: light) {
@@ -123,6 +149,7 @@
     --background: #ffffff;
     --surface: #f4f4f5;
     --surface-raised: #ffffff;
+    --fill: #efeff1;
     --border: #e4e4e7;
     --foreground: #0a0a0b;
     --muted: #6b6b70;
@@ -156,6 +183,14 @@
 
     --bg-glow-1: rgb(0 0 0 / 0.025);
     --bg-glow-2: rgb(255 68 51 / 0.05);
+    --sh-e1: 0.06;
+    --sh-e2a: 0.1;
+    --sh-e2b: 0.05;
+    --sh-e3a: 0.16;
+    --sh-e3b: 0.07;
+    --sh-glass: 0.06;
+    --sh-raised: 0.1;
+    --inset-bg: rgb(10 10 11 / 0.04);
   }
 }
 
@@ -163,6 +198,7 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-fill: var(--fill);
   --color-border: var(--border);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
@@ -304,17 +340,17 @@ html.is-scrolling :is([class*="rank-"], [class*="frame-"])::after {
      describe height: how far off the page something sits. Applied
      alongside a glass class, not instead of it. */
   .elev-1 {
-    box-shadow: 0 1px 2px -1px rgb(0 0 0 / 0.4);
+    box-shadow: 0 1px 2px -1px rgb(0 0 0 / var(--sh-e1));
   }
   .elev-2 {
     box-shadow:
-      0 4px 12px -4px rgb(0 0 0 / 0.5),
-      0 1px 2px -1px rgb(0 0 0 / 0.3);
+      0 4px 12px -4px rgb(0 0 0 / var(--sh-e2a)),
+      0 1px 2px -1px rgb(0 0 0 / var(--sh-e2b));
   }
   .elev-3 {
     box-shadow:
-      0 16px 40px -12px rgb(0 0 0 / 0.65),
-      0 4px 10px -4px rgb(0 0 0 / 0.4);
+      0 16px 40px -12px rgb(0 0 0 / var(--sh-e3a)),
+      0 4px 10px -4px rgb(0 0 0 / var(--sh-e3b));
   }
 
   /* Horizontal scrollers in this app hide their scrollbar
@@ -586,6 +622,46 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 .ambient-fade {
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.85) 35%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.85) 35%, transparent 100%);
+}
+
+/* A colour picked for a dark page (rarity, a promo's accent) used as
+   text: set --tone inline and add .tone-text. Light mode deepens it so
+   gold and pale blue still read on white. */
+.tone-text {
+  color: var(--tone);
+}
+[data-theme="light"] .tone-text {
+  color: color-mix(in srgb, var(--tone) 62%, #000);
+}
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] .tone-text {
+    color: color-mix(in srgb, var(--tone) 62%, #000);
+  }
+}
+
+/* Gradient-text cosmetics (name effects, crew tags) were tuned on a
+   black page: their white, silver and pale-gold stops disappear on
+   white. Light mode deepens them so every effect keeps its colours but
+   reads. */
+[data-theme="light"] .bg-clip-text.text-transparent {
+  filter: brightness(0.72) saturate(1.35) contrast(1.15);
+}
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] .bg-clip-text.text-transparent {
+    filter: brightness(0.72) saturate(1.35) contrast(1.15);
+  }
+}
+
+/* Profile backdrops are painted for a dark page (near-black into deep
+   colour). On white, at full strength, they read as a muddy grey band
+   behind the name; light mode keeps them as a faint tint instead. */
+[data-theme="light"] .ambient-fade {
+  opacity: 0.22;
+}
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] .ambient-fade {
+    opacity: 0.22;
+  }
 }
 
 /* Tap feedback for anything that navigates or acts — a small, fast
@@ -2335,7 +2411,7 @@ a.place-flash.pressable {
     border: 1px solid var(--glass-border);
     box-shadow:
       inset 0 1px 0 0 var(--glass-highlight),
-      0 8px 24px -16px rgb(0 0 0 / 0.4);
+      0 8px 24px -16px rgb(0 0 0 / var(--sh-glass));
   }
 
   .glass-raised {
@@ -2349,11 +2425,11 @@ a.place-flash.pressable {
     border: 1px solid var(--glass-border-raised);
     box-shadow:
       inset 0 1px 0 0 var(--glass-highlight),
-      0 10px 32px -18px rgb(0 0 0 / 0.5);
+      0 10px 32px -18px rgb(0 0 0 / var(--sh-raised));
   }
 
   .glass-inset {
-    background: rgb(0 0 0 / 0.2);
+    background: var(--inset-bg);
     border: 1px solid rgb(var(--glass-tint) / 0.08);
   }
 }
