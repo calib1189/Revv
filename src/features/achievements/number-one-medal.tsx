@@ -85,44 +85,27 @@ export function NumberOneMedal({ className, still = false }: { className?: strin
 
       <path d={FACE} fill={`url(#${id}-face)`} stroke="#5a3a06" strokeWidth={1} />
       <g clipPath={`url(#${id}-clip)`}>
-        {/* Fine rays in the enamel. */}
-        <g stroke="#f5c84c" strokeOpacity={0.12} strokeWidth={1.2}>
-          {Array.from({ length: 16 }, (_, i) => {
-            const a = (i / 16) * Math.PI * 2;
-            return <line key={i} x1={C} y1={C + 4} x2={C + 30 * Math.cos(a)} y2={C + 4 + 30 * Math.sin(a)} />;
-          })}
-        </g>
         <ellipse cx={C} cy={10} rx={24} ry={13} fill="#fff" fillOpacity={0.09} />
         <g transform="skewX(-18)">
           <rect className="medal-one-shine" x={-14} y={-6} width={14} height={76} fill={`url(#${id}-shine)`} />
         </g>
       </g>
 
-      {/* Crown. */}
-      <path
-        d="M24.5 19.5 L23.2 12.2 L27.8 15.4 L32 10 L36.2 15.4 L40.8 12.2 L39.5 19.5 Z"
-        fill={`url(#${id}-numeral)`}
-        stroke="#5a3a06"
-        strokeWidth={0.6}
-        strokeLinejoin="round"
-      />
-      <circle cx={32} cy={10} r={1.1} fill="#fff6d6" />
-
-      <text
-        x={C}
-        y={47.5}
-        textAnchor="middle"
-        fontSize={27}
-        fontWeight={800}
-        fontFamily="var(--font-sans), system-ui, sans-serif"
-        letterSpacing={-1}
-        fill={`url(#${id}-numeral)`}
-        stroke="#4a3005"
-        strokeWidth={0.7}
-        paintOrder="stroke"
-      >
-        1
-      </text>
+      {/* The crown sits right on the numeral, and the pair is centred on
+          the face. Both are drawn as paths rather than text so the "1"
+          is exactly where it's meant to be on every device. */}
+      <g fill={`url(#${id}-numeral)`} stroke="#4a3005" strokeWidth={0.6} strokeLinejoin="round">
+        <path d="M24.8 23.6 L23.6 16.9 L28.2 19.9 L32 15.2 L35.8 19.9 L40.4 16.9 L39.2 23.6 Z" />
+        <rect x={24.8} y={24.6} width={14.4} height={1.8} rx={0.9} />
+        {/* The "1": a flag, a stem and a foot. The stem sits a touch
+            right of centre so the flag doesn't pull it off balance. */}
+        <path d="M30.1 29 H35.3 V44.4 H38.6 V48.2 H25.8 V44.4 H29.6 V33.6 L26.4 35.2 V31.2 Z" />
+      </g>
+      <g fill="#fff6d6">
+        <circle cx={23.6} cy={16.9} r={0.9} />
+        <circle cx={32} cy={15.2} r={1.1} />
+        <circle cx={40.4} cy={16.9} r={0.9} />
+      </g>
 
       <Sparkle x={53} y={11} r={4.2} className="medal-one-twinkle" />
       <Sparkle x={10} y={50} r={3} className="medal-one-twinkle medal-one-twinkle-late" />
