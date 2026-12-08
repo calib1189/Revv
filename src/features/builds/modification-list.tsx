@@ -6,7 +6,7 @@ import {
   updateBuildPartAction,
 } from "@/features/builds/actions";
 import { ModificationForm } from "@/features/builds/modification-form";
-import { DeleteModificationButton } from "@/features/builds/delete-modification-button";
+import { ModificationActions } from "@/features/builds/modification-actions";
 import { ModificationPhotoUploader } from "@/features/builds/modification-photo-uploader";
 import { getCategoryIcon } from "@/features/builds/category-icon";
 import { ProductCard } from "@/features/builds/product-card";
@@ -192,23 +192,19 @@ function ModificationRow({
         </div>
       </div>
 
-      <div className="flex flex-shrink-0 flex-col items-end gap-1">
+      <div className="flex flex-shrink-0 items-start gap-1">
         {part.price_cents != null && (
-          <span className="numeral text-[0.9375rem]">
+          <span className="numeral pt-0.5 text-[0.9375rem]">
             {formatCents(part.price_cents)}
           </span>
         )}
         {isOwner && (
-          <div className="mt-1 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className="text-[0.8125rem] font-medium text-accent"
-            >
-              Edit
-            </button>
-            <DeleteModificationButton buildPartId={part.id} vehicleId={vehicleId} />
-          </div>
+          <ModificationActions
+            buildPartId={part.id}
+            vehicleId={vehicleId}
+            name={part.raw_name}
+            onEdit={() => setIsEditing(true)}
+          />
         )}
       </div>
     </li>

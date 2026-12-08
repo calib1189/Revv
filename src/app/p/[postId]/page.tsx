@@ -35,8 +35,7 @@ import { CommentList } from "@/features/feed/comment-list";
 import { getReactionSummaries } from "@/lib/db/reactions";
 import { NO_REACTIONS, type ReactionSummary } from "@/lib/reactions";
 import { CommentForm } from "@/features/feed/comment-form";
-import { DeletePostButton } from "@/features/feed/delete-post-button";
-import { ReportButton } from "@/features/feed/report-button";
+import { PostOptionsButton } from "@/features/feed/post-options-button";
 import { relativeTime } from "@/lib/format/relative-time";
 import { SectionTitle } from "@/components/ui/grouped-list";
 
@@ -236,6 +235,16 @@ export default async function PostPage({
           <span className="flex-shrink-0 text-[0.8125rem] text-muted" suppressHydrationWarning>
             {relativeTime(post.created_at)}
           </span>
+          {user && (
+            <PostOptionsButton
+              postId={post.id}
+              authorId={post.author_id}
+              authorUsername={author?.username ?? "unknown"}
+              caption={post.caption}
+              isOwnPost={isOwner}
+              canReport={!isOwner}
+            />
+          )}
         </div>
 
         {post.post_type === "video" && postMedia[0] ? (
@@ -285,15 +294,6 @@ export default async function PostPage({
         )}
         {!post.caption && <div className="pb-4" />}
 
-        {(isOwner || user) && (
-          <div className="flex items-center border-t border-border px-4 py-3">
-            {isOwner ? (
-              <DeletePostButton postId={post.id} />
-            ) : (
-              <ReportButton targetType="post" targetId={post.id} />
-            )}
-          </div>
-        )}
       </div>
 
       <section className="mt-8">
