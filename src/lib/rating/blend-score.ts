@@ -31,7 +31,7 @@ const CATEGORY_WEIGHTS: Record<keyof BuildRatingSubscores, number> = {
  * and the per-style facets. Saved with every rating so scores from
  * different rules are never mixed up; prompt.test.ts fails until this
  * is changed whenever the prompt is. */
-export const RATING_VERSION = "2026-12-05";
+export const RATING_VERSION = "2026-12-08";
 
 /** The kind of build the model judged it as (prompt.ts). */
 export const BUILD_STYLES = ["looks", "speed", "offroad", "exotic", "classic", "general"] as const;

@@ -146,7 +146,13 @@ export function ratingPrompt(kind: VehicleKind = "car"): string {
     `presentation), \`performance\` (${w.performance}), \`wheelsFitment\` ` +
     `(${w.wheelsFitment}), \`interior\` ` +
     `(${w.interior}), and \`modifications\` (the overall scope and ambition of the ` +
-    "build's mods as a whole, stock being low here). Score each facet on " +
+    "build's mods as a whole, stock being low here). Satin, matte, flat and " +
+    "frozen finishes, in paint or wrap, are deliberate low-sheen choices, not " +
+    "dull, oxidized, rough or unfinished paint: judge them as that finish — " +
+    "even, consistent sheen and clean edges — and never mark them down, in " +
+    "`appearance` or `limitingFactors`, for not being glossy. Only call paint " +
+    "faded, rough or worn where you see uneven sheen, patches, peeling, " +
+    "scratches or primer. Score each facet on " +
     `what's actually visible — ${w.noInteriorPhotos} still gets ` +
     "an honest `interior` score based on what little is visible or, if " +
     "truly nothing is visible, a neutral middle-of-the-road score rather " +

@@ -51,8 +51,11 @@ const CAR_PROMPT_BEFORE =
   "than guessing high or low.";
 
 describe("ratingPrompt", () => {
-  it("leaves the car prompt as it was apart from the style paragraph", () => {
-    const withoutStyle = (p: string) => p.replace(/Judge the build on its own terms\.[^\n]*\n\nSet `buildStyle`[^\n]*\n\n/, "");
+  it("leaves the car prompt as it was apart from the style paragraph and the low-sheen rule", () => {
+    const withoutStyle = (p: string) =>
+      p
+        .replace(/Judge the build on its own terms\.[^\n]*\n\nSet `buildStyle`[^\n]*\n\n/, "")
+        .replace(/Satin, matte, flat and frozen finishes.*?primer\. /, "");
     expect(withoutStyle(ratingPrompt("car"))).toBe(CAR_PROMPT_BEFORE);
     expect(ratingPrompt()).toBe(ratingPrompt("car"));
   });
@@ -67,6 +70,14 @@ describe("ratingPrompt", () => {
       expect(p).toContain("matters less to it");
     }
     expect(ratingPrompt("car")).toContain("are judged as fitment, on");
+  });
+
+  it("never reads a satin or matte finish as rough paint", () => {
+    for (const kind of ["car", "bike", "truck", "atv"] as const) {
+      const p = ratingPrompt(kind);
+      expect(p).toContain("Satin, matte, flat and frozen finishes");
+      expect(p).toContain("never mark them down");
+    }
   });
 
   it("rates a bike's cockpit as its interior, and never calls it a car", () => {
@@ -106,6 +117,6 @@ describe("ratingPrompt", () => {
     // update both values here together.
     const all = (["car", "bike", "truck", "atv"] as const).map((k) => ratingPrompt(k)).join("\n---\n");
     const fingerprint = createHash("sha256").update(all).digest("hex").slice(0, 16);
-    expect({ version: RATING_VERSION, fingerprint }).toEqual({ version: "2026-12-05", fingerprint: "5f22bddfa86a5b00" });
+    expect({ version: RATING_VERSION, fingerprint }).toEqual({ version: "2026-12-08", fingerprint: "21c7ca38aa80437c" });
   });
 });
