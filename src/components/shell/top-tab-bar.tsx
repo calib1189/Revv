@@ -23,7 +23,7 @@ function isActive(pathname: string, href: string) {
 // Notifications live in Inbox (its Notifications tab, counted in the
 // Inbox badge), so this corner holds the shop instead.
 /** Bottom-bar destinations: top-level screens with nothing to go back to. */
-const ROOT_PATHS = ["/friends", "/crews", "/messages"];
+const ROOT_PATHS = ["/friends", "/crews", "/messages", "/notifications"];
 
 export function TopTabBar({ username = null }: { username?: string | null }) {
   const pathname = usePathname();
@@ -78,12 +78,13 @@ export function TopTabBar({ username = null }: { username?: string | null }) {
   // way Instagram's are: no tabs over its own title, just a way back.
   // A page with its own back link (marked data-own-nav) gets only the
   // status-bar strip (globals.css).
-  const isTabPage = onPager || TABS.some((t) => t.href === pathname);
+  // Bottom-bar destinations (Friends, Crews, Inbox, Activity, your own
+  // profile) keep the tabs: they have nothing to go back to, and the
+  // bottom bar doesn't link to the four tabs, so dropping them here
+  // stranded people with no way back to Garage or Feed.
+  const isRoot = ROOT_PATHS.includes(pathname) || (username !== null && pathname === `/u/${username}`);
+  const isTabPage = onPager || isRoot || TABS.some((t) => t.href === pathname);
   if (!isTabPage) {
-    const isRoot = ROOT_PATHS.includes(pathname) || (username !== null && pathname === `/u/${username}`);
-    if (isRoot) {
-      return <div className="sticky top-0 z-[15] bg-background pt-[env(safe-area-inset-top)]" />;
-    }
     // Keyed so each page starts with its title hidden.
     return <SubPageBar key={pathname} pathname={pathname} />;
   }
