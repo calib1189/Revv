@@ -41,7 +41,7 @@ import { getStoreItem } from "@/lib/store/catalog";
 import { getPointsBalance } from "@/lib/db/points";
 import Link from "next/link";
 import { PointsIcon } from "@/components/ui/points-icon";
-import { EditIcon, SettingsIcon, PersonPlusIcon } from "@/components/ui/icons";
+import { EditIcon, SettingsIcon } from "@/components/ui/icons";
 import { VerifiedSeal } from "@/features/profile/verified-credential";
 import { AccountSwitcherButton } from "@/features/auth/account-switcher";
 import { listOtherAccounts } from "@/features/auth/other-accounts";
@@ -296,22 +296,16 @@ export default async function ProfilePage({
           />
           </div>
           <div className="flex flex-shrink-0 items-center gap-1.5">
-            {/* Shop lives up here with the other own-profile controls, a
-                round button like its neighbours; the balance shows in
-                the Shop itself. */}
+            {/* Shop lives up here with the other own-profile controls:
+                the coin balance at a glance, one tap to spend it. Invite
+                friends is in Settings. */}
             <Link
               href="/store"
               aria-label={`Shop, ${pointsBalance} Coins`}
-              className="pressable glass-raised elev-1 flex h-9 w-9 items-center justify-center rounded-full"
+              className="pressable glass-raised elev-1 flex h-9 items-center gap-1.5 rounded-full pl-1.5 pr-3.5 text-foreground"
             >
               <PointsIcon className="h-5 w-5" />
-            </Link>
-            <Link
-              href="/invite"
-              aria-label="Invite friends"
-              className="pressable glass-raised elev-1 flex h-9 w-9 items-center justify-center rounded-full text-foreground"
-            >
-              <PersonPlusIcon className="h-5 w-5" />
+              <span className="numeral text-[0.875rem] font-semibold">{pointsBalance.toLocaleString("en-US")}</span>
             </Link>
             <Link
               href="/settings"
