@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { GifRef } from "@/lib/gifs";
+import { DM_MEDIA_BUCKET, type MessageAttachment } from "@/lib/messages/attachment";
 
 export type Message = Database["public"]["Tables"]["messages"]["Row"];
 
@@ -25,16 +26,30 @@ export async function sendMessage(
   body: string,
   /** A GIF message has an empty body (migration 0130). */
   gif: GifRef | null = null,
+  /** So does a photo or voice note (0149). */
+  attachment: MessageAttachment | null = null,
 ): Promise<Message> {
   const { data, error } = await supabase
     .from("messages")
     .insert({
       conversation_id: conversationId,
       sender_id: senderId,
-      body: gif ? "" : body,
+      body: gif || attachment ? "" : body,
       // Only named when there is a GIF, so text messages don't depend on
       // migration 0130 having been applied.
       ...(gif ? { gif_id: gif.id, gif_width: gif.width, gif_height: gif.height } : {}),
+      // Likewise only named for an attachment, so text keeps working
+      // before 0149 is applied.
+      ...(attachment?.kind === "image"
+        ? {
+            attachment_kind: "image" as const,
+            attachment_path: attachment.path,
+            attachment_width: attachment.width,
+            attachment_height: attachment.height,
+          }
+        : attachment?.kind === "audio"
+          ? { attachment_kind: "audio" as const, attachment_path: attachment.path, attachment_duration_ms: attachment.durationMs }
+          : {}),
     })
     .select("*")
     .single();
@@ -115,4 +130,22 @@ export async function insertTextMessages(
     );
     if (error) throw error;
   }
+}
+
+/** Short-lived links to DM photos and voice notes, made with the
+ * viewer's own session: storage only signs files the dm-media policies
+ * (0149) let them read, i.e. ones from their own conversations. A path
+ * that can't be signed is just left out. */
+export async function signAttachmentUrls(
+  supabase: SupabaseClient<Database>,
+  paths: string[],
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  if (paths.length === 0) return result;
+  const { data, error } = await supabase.storage.from(DM_MEDIA_BUCKET).createSignedUrls(paths, 6 * 60 * 60);
+  if (error || !data) return result;
+  for (const item of data) {
+    if (item.path && item.signedUrl) result.set(item.path, item.signedUrl);
+  }
+  return result;
 }

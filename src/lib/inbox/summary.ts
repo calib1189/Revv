@@ -1,4 +1,5 @@
 import { SYSTEM_NOTIFICATION_KINDS } from "@/lib/notifications/verbs";
+import { attachmentLabel } from "@/lib/messages/attachment";
 
 interface NotificationLike {
   kind: string;
@@ -29,12 +30,15 @@ export function summarizeNotifications<T extends NotificationLike>(items: T[]): 
 /** A conversation's second line: their last message, or for mine
  * "Seen" once they've read it and "Sent" until then. */
 export function conversationStatus(
-  last: { sender_id: string; body: string; gif_id?: string | null; read_at: string | null } | undefined,
+  last:
+    | { sender_id: string; body: string; gif_id?: string | null; attachment_kind?: string | null; read_at: string | null }
+    | undefined,
   viewerId: string,
 ): { text: string; unread: boolean; mine: boolean } {
   if (!last) return { text: "Say hi", unread: false, mine: false };
   if (last.sender_id === viewerId) return { text: last.read_at ? "Seen" : "Sent", unread: false, mine: true };
-  return { text: last.gif_id ? "Sent a GIF" : last.body, unread: !last.read_at, mine: false };
+  const text = last.gif_id ? "Sent a GIF" : (attachmentLabel(last.attachment_kind) ?? last.body);
+  return { text, unread: !last.read_at, mine: false };
 }
 
 /** Conversations in inbox order: the one with the latest message on top,

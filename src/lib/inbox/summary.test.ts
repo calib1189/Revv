@@ -43,6 +43,11 @@ describe("conversationStatus", () => {
   it("says Sent while mine is unread", () => {
     expect(conversationStatus({ sender_id: me, body: "yo", read_at: null }, me)).toEqual({ text: "Sent", unread: false, mine: true });
   });
+  it("says Sent a photo or Sent a voice message for their attachments", () => {
+    expect(conversationStatus({ sender_id: "them", body: "", attachment_kind: "image", read_at: null }, me).text).toBe("Sent a photo");
+    expect(conversationStatus({ sender_id: "them", body: "", attachment_kind: "audio", read_at: null }, me).text).toBe("Sent a voice message");
+  });
+
   it("says Sent a GIF for their GIF", () => {
     expect(conversationStatus({ sender_id: "them", body: "", gif_id: "abc", read_at: null }, me)).toEqual({ text: "Sent a GIF", unread: true, mine: false });
   });

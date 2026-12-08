@@ -1702,6 +1702,12 @@ export interface Database {
           gif_id: string | null;
           gif_width: number | null;
           gif_height: number | null;
+          /** 0149 — a photo or voice note, in the private dm-media bucket. */
+          attachment_kind: "image" | "audio" | null;
+          attachment_path: string | null;
+          attachment_width: number | null;
+          attachment_height: number | null;
+          attachment_duration_ms: number | null;
         };
         Insert: {
           id?: string;
@@ -1713,6 +1719,11 @@ export interface Database {
           gif_id?: string | null;
           gif_width?: number | null;
           gif_height?: number | null;
+          attachment_kind?: "image" | "audio" | null;
+          attachment_path?: string | null;
+          attachment_width?: number | null;
+          attachment_height?: number | null;
+          attachment_duration_ms?: number | null;
         };
         Update: Partial<Database["public"]["Tables"]["messages"]["Insert"]>;
         Relationships: never[];

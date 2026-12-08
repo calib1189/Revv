@@ -8,6 +8,7 @@ import { getOrCreateConversation, getConversationById } from "@/lib/db/conversat
 import { sendMessage, markConversationRead } from "@/lib/db/messages";
 import { validateMessageBody } from "@/lib/validation/message";
 import { parseGifFromForm } from "@/lib/gifs";
+import { parseAttachmentFromForm } from "@/lib/messages/attachment";
 import { getProfileByUserId } from "@/lib/db/profiles";
 import { sendPushToUser } from "@/lib/push/send";
 
@@ -44,16 +45,25 @@ export async function sendMessageAction(
   const body = String(formData.get("body") ?? "");
   const gif = parseGifFromForm(formData);
   if (gif === "invalid") return { error: "Couldn't send that GIF." };
-  if (!gif) {
+
+  const { supabase, user } = await requireUser();
+  const attachment = parseAttachmentFromForm(formData, conversationId, user.id);
+  if (attachment === "invalid") return { error: "Couldn't send that." };
+  if (!gif && !attachment) {
     const error = validateMessageBody(body);
     if (error) return { error };
   }
 
-  const { supabase, user } = await requireUser();
   try {
-    await sendMessage(supabase, conversationId, user.id, body.trim(), gif);
+    await sendMessage(supabase, conversationId, user.id, body.trim(), gif, attachment);
   } catch {
-    return { error: "Couldn't send that message." };
+    return {
+      error: attachment
+        ? attachment.kind === "image"
+          ? "Couldn't send that photo."
+          : "Couldn't send that voice message."
+        : "Couldn't send that message.",
+    };
   }
 
   after(async () => {
@@ -64,7 +74,7 @@ export async function sendMessageAction(
     const actor = await getProfileByUserId(supabase, user.id);
     await sendPushToUser(otherUserId, {
       title: "SORZA",
-      body: `@${actor?.username ?? "Someone"} sent you ${gif ? "a GIF" : "a message"}`,
+      body: `@${actor?.username ?? "Someone"} sent you ${gif ? "a GIF" : attachment?.kind === "image" ? "a photo" : attachment?.kind === "audio" ? "a voice message" : "a message"}`,
       url: `/messages/${conversationId}`,
     }, "messages");
   });

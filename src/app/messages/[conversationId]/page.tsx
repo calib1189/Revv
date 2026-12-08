@@ -3,7 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { getConversationBetween, otherParticipant } from "@/lib/db/conversations";
-import { listMessages } from "@/lib/db/messages";
+import { listMessages, signAttachmentUrls } from "@/lib/db/messages";
+import { attachmentFromRow } from "@/lib/messages/attachment";
+import { DmPhoto } from "@/features/messages/dm-photo";
+import { VoiceNotePlayer } from "@/features/messages/voice-note-player";
 import { getProfileByUserId } from "@/lib/db/profiles";
 import { Avatar } from "@/features/feed/avatar";
 import { MessageForm } from "@/features/messages/message-form";
@@ -60,10 +63,19 @@ export default async function ConversationPage({
     () => new Map<string, ReactionSummary>(),
   );
   const username = otherProfile?.username ?? "unknown";
+  // Photos and voice notes sit in a private bucket; signed with this
+  // viewer's session, which storage only allows for their own chats.
+  const attachmentUrls = await signAttachmentUrls(
+    supabase,
+    messages.flatMap((m) => {
+      const a = attachmentFromRow(m);
+      return a ? [a.path] : [];
+    }),
+  ).catch(() => new Map<string, string>());
 
   return (
     <ConversationScreen
-      composer={<MessageForm conversationId={conversationId} />}
+      composer={<MessageForm conversationId={conversationId} userId={user.id} />}
       header={
         /* Instagram-style header: back on the left, then the other
             person's photo and name in a row, tapping through to their
@@ -104,6 +116,7 @@ export default async function ConversationPage({
           messages.map((message, i) => {
             const isMine = message.sender_id === user.id;
             const gif = gifFromRow(message);
+            const attachment = attachmentFromRow(message);
             const prev = messages[i - 1];
             const next = messages[i + 1];
             const time = new Date(message.created_at).getTime();
@@ -144,7 +157,16 @@ export default async function ConversationPage({
                     ))}
                   <div className={isMine ? "max-w-[78%]" : "max-w-[72%]"}>
                     <ReactableMessage messageId={message.id} isMine={isMine} text={message.body} initial={reactions.get(message.id) ?? NO_REACTIONS}>
-                      {gif ? (
+                      {attachment?.kind === "image" ? (
+                        <DmPhoto url={attachmentUrls.get(attachment.path) ?? null} width={attachment.width} height={attachment.height} />
+                      ) : attachment?.kind === "audio" ? (
+                        <VoiceNotePlayer
+                          url={attachmentUrls.get(attachment.path) ?? null}
+                          durationMs={attachment.durationMs}
+                          seed={attachment.path}
+                          mine={isMine}
+                        />
+                      ) : gif ? (
                         /* A GIF stands on its own, no bubble behind it. */
                         <GifImage gif={gif} className="select-none rounded-[18px]" />
                       ) : (
