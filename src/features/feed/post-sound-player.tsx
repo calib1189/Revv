@@ -57,7 +57,7 @@ export function PostSoundPlayer({ url, startMs }: { url: string; startMs: number
         type="button"
         onClick={toggleMute}
         aria-label={isMuted ? "Unmute sound" : "Mute sound"}
-        className={`absolute left-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white ${
+        className={`absolute left-3 top-[calc(var(--slide-top-inset,0px)+0.75rem)] z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white ${
           autoplayBlocked && isMuted ? "animate-pulse" : ""
         }`}
       >

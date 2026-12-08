@@ -94,7 +94,7 @@ export function BottomTabBar({
     // useHideBottomNav and its rule in globals.css.
     <nav
       data-bottom-nav
-      className={`fixed inset-x-0 bottom-0 z-10 rounded-none pb-[var(--bottom-nav-pad)] ${
+      className={`fixed inset-x-0 bottom-0 z-[15] rounded-none pb-[var(--bottom-nav-pad)] ${
         immersive ? "border-t border-white/10 bg-black" : "glass-raised border-x-0 border-b-0"
       }`}
     >

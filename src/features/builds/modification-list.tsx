@@ -303,6 +303,14 @@ export function ModificationList({
           ))}
         </ul>
       )}
+      {buildParts.length > 0 && (
+        // Every row links out to Amazon, so the disclosure sits with the
+        // links themselves, not only in the site footer (which the app
+        // doesn't show).
+        <p className="mt-2 px-1 text-[0.6875rem] text-muted/70">
+          As an Amazon Associate, SORZA earns from qualifying purchases.
+        </p>
+      )}
     </div>
   );
 }

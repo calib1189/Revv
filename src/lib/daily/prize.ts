@@ -26,9 +26,9 @@ export function winnerTakes(challenge: WithWinnerPoints): string {
 export function parseWinnerPoints(input: string): { value: number | null } | { error: string } {
   const text = input.trim().replace(/,/g, "");
   if (text === "") return { value: null };
-  if (!/^\d+$/.test(text)) return { error: "Winner's points must be a whole number." };
+  if (!/^\d+$/.test(text)) return { error: "Winner's Coins must be a whole number." };
   const n = Number(text);
-  if (n < 1 || n > MAX_WINNER_POINTS) return { error: `Winner's points must be between 1 and ${MAX_WINNER_POINTS.toLocaleString("en-US")}.` };
+  if (n < 1 || n > MAX_WINNER_POINTS) return { error: `Winner's Coins must be between 1 and ${MAX_WINNER_POINTS.toLocaleString("en-US")}.` };
   // The usual amount is stored as blank, so a later change to it applies.
   return { value: n === DAILY_POINTS.place[1] ? null : n };
 }

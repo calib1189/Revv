@@ -20,6 +20,7 @@ export function BattleResultSequence({
   insetBottom,
   onDone,
   doneLabel,
+  skippable = false,
 }: {
   views: BattleView[];
   isAuthenticated: boolean;
@@ -28,6 +29,9 @@ export function BattleResultSequence({
   insetBottom?: string;
   onDone: () => void;
   doneLabel?: string;
+  /** A Skip button that jumps past the rest (the full-screen gate on the
+   * battle page; the feed's copy is swiped past instead). */
+  skippable?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   if (views.length === 0) return null;
@@ -46,6 +50,14 @@ export function BattleResultSequence({
         onSeen={last ? () => markBattleResultsSeen(view.dateKey) : undefined}
         onNext={last ? onDone : () => setIndex((i) => i + 1)}
         nextLabel={last ? doneLabel : "Next result"}
+        onSkip={
+          skippable && !last
+            ? () => {
+                markBattleResultsSeen(views[views.length - 1].dateKey);
+                onDone();
+              }
+            : undefined
+        }
       />
     </div>
   );

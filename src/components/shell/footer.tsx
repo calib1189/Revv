@@ -2,7 +2,10 @@ import Link from "next/link";
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/[0.06] px-4 py-6 text-center text-xs text-muted">
+    // site-footer: the website's footer. The installed app hides it
+    // (globals.css): legal links live in Settings there, and the Amazon
+    // disclosure sits beside the Amazon links themselves.
+    <footer className="site-footer border-t border-white/[0.06] px-4 py-6 text-center text-xs text-muted">
       <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         <Link href="/legal/terms" className="hover:text-foreground">
           Terms

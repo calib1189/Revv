@@ -99,6 +99,7 @@ export function BattleResultReveal({
   onSeen,
   progress,
   showPastLink = true,
+  onSkip,
 }: {
   view: BattleView;
   isAuthenticated: boolean;
@@ -115,6 +116,8 @@ export function BattleResultReveal({
   progress?: { index: number; total: number };
   /** A way on to every past result (off on the past results page itself). */
   showPastLink?: boolean;
+  /** Jumps past the remaining results (shown only when given). */
+  onSkip?: () => void;
 }) {
   const rootRef = useRef<HTMLElement>(null);
   const [phase, setPhase] = useState<Phase>("wait");
@@ -289,14 +292,25 @@ export function BattleResultReveal({
               {result.a + result.b} {result.a + result.b === 1 ? "vote" : "votes"}
             </span>
           </p>
-          {showPastLink && (
-            <Link
-              href="/battle/results"
-              className="pressable flex-shrink-0 rounded-full bg-black/35 px-3 py-1.5 text-[0.75rem] font-semibold text-white/90 backdrop-blur-md"
-            >
-              Past results
-            </Link>
-          )}
+          <span className="flex flex-shrink-0 items-center gap-2">
+            {showPastLink && (
+              <Link
+                href="/battle/results"
+                className="pressable flex-shrink-0 rounded-full bg-black/35 px-3 py-1.5 text-[0.75rem] font-semibold text-white/90 backdrop-blur-md"
+              >
+                Past results
+              </Link>
+            )}
+            {onSkip && (
+              <button
+                type="button"
+                onClick={onSkip}
+                className="pressable flex-shrink-0 rounded-full bg-black/35 px-3 py-1.5 text-[0.75rem] font-semibold text-white/90 backdrop-blur-md"
+              >
+                Skip
+              </button>
+            )}
+          </span>
         </div>
       </div>
 

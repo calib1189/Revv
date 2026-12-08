@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Spinner } from "@/components/ui/spinner";
 import { loadMoreFeedPostsAction, loadFeedByCategoryAction } from "@/features/feed/actions";
@@ -302,6 +302,10 @@ export function SwipeFeed({
           ref={scrollContainerRef}
           className={`feed-scroller no-scrollbar ${feedHeight} snap-y snap-mandatory overflow-y-auto`}
           onScroll={scrolled ? undefined : () => setScrolled(true)}
+          // The tab bar and category chips float over the top of every
+          // slide: a slide's own top-corner controls (Tap for sound, photo
+          // count) sit below them instead of under them.
+          style={{ "--slide-top-inset": `calc(${HEADER_HEIGHT} + 2.75rem)` } as CSSProperties}
         >
           {category === null &&
             topBuilds.map((b) => <JustRatedSlide key={`top-${b.vehicleId}`} data={b} slideHeight={feedHeight} />)}

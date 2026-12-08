@@ -72,7 +72,7 @@ export function TopTabBar() {
 
   return (
     <header
-      className={`sticky top-0 z-10 isolate rounded-none pt-[env(safe-area-inset-top)] will-change-transform ${
+      className={`sticky top-0 z-[15] isolate rounded-none pt-[env(safe-area-inset-top)] will-change-transform ${
         isImmersive ? "border-none bg-transparent" : "glass-raised border-x-0 border-t-0"
       }`}
     >

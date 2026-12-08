@@ -132,7 +132,7 @@ export async function DailyPageContent() {
         stats={[
           { label: "Entries", value: entries.length.toLocaleString() },
           { label: "Votes", value: voteTotal.toLocaleString() },
-          { label: "Winner", value: `+${winnerPoints(challenge).toLocaleString()} pts`, accent: true },
+          { label: "Winner", value: `+${winnerPoints(challenge).toLocaleString()} Coins`, accent: true },
         ]}
       >
         <MyEntry

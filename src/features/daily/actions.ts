@@ -159,7 +159,7 @@ export async function scheduleDailyChallengeAction(input: {
     }).catch(() => undefined);
   } catch {
     if (winner.value !== null) {
-      return { error: "Couldn't save that challenge. Points for the winner need migration 0128 applied first." };
+      return { error: "Couldn't save that challenge. Coins for the winner need migration 0128 applied first." };
     }
     return {
       error: hasSponsor

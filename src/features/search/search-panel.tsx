@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { searchProfilesByUsername, getProfilesByIds } from "@/lib/db/profiles";
@@ -23,7 +23,9 @@ interface PostResult {
   isVideo: boolean;
 }
 
-export function SearchPanel() {
+/** `explore` is what shows before anything is typed (server-rendered by
+ * the page, see search-explore.tsx). */
+export function SearchPanel({ explore }: { explore?: ReactNode }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"accounts" | "posts">("accounts");
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -110,13 +112,14 @@ export function SearchPanel() {
         )}
       </div>
 
-      {!trimmedQuery && (
-        <EmptyState
-          icon={<SearchIcon />}
-          title="Search SORZA"
-          body="Find builders by username, or posts by car, caption, or #hashtag."
-        />
-      )}
+      {!trimmedQuery &&
+        (explore ?? (
+          <EmptyState
+            icon={<SearchIcon />}
+            title="Search SORZA"
+            body="Find builders by username, or posts by car, caption, or #hashtag."
+          />
+        ))}
 
       {trimmedQuery && (
         <>

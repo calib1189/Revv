@@ -452,7 +452,7 @@ export function ShopHome({
           <Promo eyebrow="Featured this week" title={featured.name} sub={`${RARITY_LABEL[rarityFor(featured.price, featured.founderOnly, featured.streakOnly)]} ${STORE_CATEGORY_LABELS[featured.category].toLowerCase()}`} tone={RARITY_COLOR[rarityFor(featured.price, featured.founderOnly, featured.streakOnly)]} onClick={() => open({ kind: "cosmetic", key: featured.id, item: featured })} row>
             <MiniTile
               wide
-              label={owned.has(featured.id) ? "Owned" : `${featured.price.toLocaleString()} pts`}
+              label={owned.has(featured.id) ? "Owned" : `${featured.price.toLocaleString()} Coins`}
               onClick={() => open({ kind: "cosmetic", key: featured.id, item: featured })}
             >
               <span className="absolute inset-0">

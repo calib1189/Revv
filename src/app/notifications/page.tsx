@@ -1,11 +1,16 @@
 import { RefreshOnVisit } from "@/components/shell/refresh-on-visit";
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { listNotifications } from "@/lib/db/notifications";
-import { getProfileByUserId } from "@/lib/db/profiles";
+import { getProfilesByIds } from "@/lib/db/profiles";
+import { listPostMediaForPosts } from "@/lib/db/post-media";
+import { listFollowingIds } from "@/lib/db/follows";
+import { FollowButton } from "@/features/profile/follow-button";
+import { VideoThumbnail } from "@/features/profile/video-thumbnail";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { Avatar } from "@/features/feed/avatar";
 import { MarkAllReadButton } from "@/features/notifications/mark-all-read-button";
@@ -73,9 +78,29 @@ export default async function NotificationsPage() {
         .filter((id): id is string => Boolean(id)),
     ),
   ];
-  const actors = (await Promise.all(actorIds.map((id) => getProfileByUserId(supabase, id)))).filter(
-    (a): a is NonNullable<typeof a> => Boolean(a),
-  );
+  // Everything below depends only on the notifications, so it's read
+  // at once rather than one person (or one post) at a time.
+  const postIds = [
+    ...new Set(
+      notifications
+        .filter((n) => n.target_type === "post" && n.target_id)
+        .map((n) => n.target_id as string),
+    ),
+  ];
+  const [actors, postMedia, followingIds] = await Promise.all([
+    getProfilesByIds(supabase, actorIds),
+    // Best-effort: a missing thumbnail just leaves the row without one.
+    listPostMediaForPosts(supabase, postIds).catch(() => []),
+    listFollowingIds(supabase, user.id).catch(() => [] as string[]),
+  ]);
+  const following = new Set(followingIds);
+  // The post's first photo or video, shown at the end of its row the way
+  // Instagram shows what was liked.
+  const thumbByPostId = new Map<string, { url: string; kind: "image" | "video" }>();
+  for (const pm of postMedia) {
+    if (thumbByPostId.has(pm.post_id) || !pm.media) continue;
+    thumbByPostId.set(pm.post_id, { url: publicMediaUrl(supabase, pm.media.storage_path), kind: pm.media.kind });
+  }
   const usernameByActorId = new Map(actors.map((a) => [a.id, a.username]));
   // A shop review links to its shop, whose id is a Google place id rather
   // than the review's own id.
@@ -178,12 +203,18 @@ export default async function NotificationsPage() {
                                     "/feed"
                                   : "#";
 
+                    const thumb =
+                      n.target_type === "post" && n.target_id ? (thumbByPostId.get(n.target_id) ?? null) : null;
+                    // A new follower you don't follow yet gets the button
+                    // right in the row, the way every social app does it.
+                    const followBack =
+                      n.kind === "follow" && n.actor_id && n.actor_id !== user.id && !following.has(n.actor_id)
+                        ? { id: n.actor_id, username }
+                        : null;
+
                     return (
-                      <li key={n.id}>
-                        <Link
-                          href={href}
-                          className="flex items-center gap-3.5 px-4 py-3 transition-colors active:bg-foreground/[0.06]"
-                        >
+                      <li key={n.id} className="flex items-center gap-3 pr-4 transition-colors active:bg-foreground/[0.06]">
+                        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3.5 py-3 pl-4">
                           <span className="relative flex-shrink-0">
                             <Avatar
                               username={username}
@@ -217,6 +248,28 @@ export default async function NotificationsPage() {
                           </span>
                           {unread && <span aria-label="Unread" className="h-2.5 w-2.5 flex-shrink-0 rounded-full bg-accent" />}
                         </Link>
+                        {followBack ? (
+                          <FollowButton
+                            followeeId={followBack.id}
+                            followeeUsername={followBack.username}
+                            initialIsFollowing={false}
+                            followLabel="Follow back"
+                            className="flex-shrink-0 px-4 py-1.5 text-[0.8125rem]"
+                          />
+                        ) : thumb ? (
+                          <Link
+                            href={href}
+                            aria-hidden
+                            tabIndex={-1}
+                            className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[10px] bg-surface"
+                          >
+                            {thumb.kind === "video" ? (
+                              <VideoThumbnail url={thumb.url} className="h-full w-full object-cover" />
+                            ) : (
+                              <Image src={thumb.url} alt="" fill sizes="48px" className="object-cover" />
+                            )}
+                          </Link>
+                        ) : null}
                       </li>
                     );
                   })}

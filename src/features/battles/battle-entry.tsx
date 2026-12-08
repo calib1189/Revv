@@ -59,17 +59,21 @@ export function BattleEntryCard({ view }: { view: BattleView }) {
 /** A one-line way into today's Build Battle (under the Leaderboard
  * title, beside the Daily's). */
 export function BattleInlineLink({ view }: { view: BattleView }) {
+  // Same layout as DailyInlineLink beside it: title on top, the matchup
+  // and the time left underneath.
   return (
     <Link href={`/battle/${view.id}`} className="pressable glass-raised elev-1 min-w-0 rounded-[16px] px-3 py-2.5">
       <span className="flex items-center gap-1.5">
         <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${needsVote(view) ? "bg-accent" : "bg-foreground/30"}`} />
-        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">Build Battle</span>
-        <span className="numeral flex-shrink-0 text-[0.6875rem] text-muted">
+        <span className="min-w-0 truncate text-[0.8125rem] font-semibold">Build Battle</span>
+      </span>
+      <span className="mt-0.5 flex items-baseline gap-2 text-[0.75rem] text-muted">
+        <span className="min-w-0 flex-1 truncate">
+          {view.a.title} vs {view.b.title}
+        </span>
+        <span className="numeral flex-shrink-0 text-[0.6875rem]">
           <Countdown endsAt={view.endsAt} fallback="Today" />
         </span>
-      </span>
-      <span className="mt-0.5 block truncate text-[0.75rem] text-muted">
-        {view.a.title} vs {view.b.title}
       </span>
     </Link>
   );

@@ -366,6 +366,13 @@ html.native-app body::-webkit-scrollbar {
   display: none;
 }
 
+/* The website's footer (Terms, Privacy, copyright) under every screen
+   reads as a web page inside the app. The app keeps those links in
+   Settings instead. */
+html.native-app .site-footer {
+  display: none;
+}
+
 /* Same "reads as app, not a website" reasoning as the scrollbar rule
    above, for a different iOS/WebKit default: without this, holding a
    finger on any text pops the native selection loupe + Copy/Look Up

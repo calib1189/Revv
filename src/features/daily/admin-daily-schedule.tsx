@@ -71,7 +71,7 @@ export function AdminDailySchedule({ days, adminId }: { days: ScheduleDay[]; adm
                   <span className="mt-0.5 block truncate text-[0.75rem] font-semibold text-accent">
                     {day.sponsorName ? `Sponsored by ${day.sponsorName}` : "Prize day"}
                     {day.prize ? ` · ${day.prize}` : ""}
-                    {day.winnerPoints ? ` · ${day.winnerPoints.toLocaleString()} pts to the winner` : ""}
+                    {day.winnerPoints ? ` · ${day.winnerPoints.toLocaleString()} Coins to the winner` : ""}
                   </span>
                 )}
               </span>
@@ -322,7 +322,7 @@ function DayEditor({ day, adminId, onDone }: { day: ScheduleDay; adminId: string
           />
         </div>
         <div>
-          <Label htmlFor={`winner-points-${day.dateKey}`}>Points for the winner</Label>
+          <Label htmlFor={`winner-points-${day.dateKey}`}>Coins for the winner</Label>
           <Input
             id={`winner-points-${day.dateKey}`}
             value={winnerPoints}

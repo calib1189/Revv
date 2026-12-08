@@ -1,3 +1,4 @@
+import { REFERRAL_POINTS } from "@/lib/invites/rewards";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -84,7 +85,7 @@ export default async function SettingsPage() {
           <GroupedRow
             href="/invite"
             label="Invite friends"
-            detail="Earn badges and OG status"
+            detail={`${REFERRAL_POINTS} Coins for each friend who adds a car`}
             icon={<RowIcon color="#30d158"><PersonPlusIcon /></RowIcon>}
           />
         </GroupedList>
@@ -205,6 +206,9 @@ export default async function SettingsPage() {
               icon={<RowIcon color="#8e8e93"><LockIcon /></RowIcon>}
             />
           </GroupedList>
+          <p className="mt-2 px-4 text-[0.6875rem] text-muted/70">
+            As an Amazon Associate, SORZA earns from qualifying purchases.
+          </p>
         </section>
 
         <section>

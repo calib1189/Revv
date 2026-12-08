@@ -43,7 +43,7 @@ export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
       </div>
 
       {photos.length > 1 && (
-        <div className="absolute right-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+        <div className="absolute right-3 top-[calc(var(--slide-top-inset,0px)+0.75rem)] rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
           {index + 1}/{photos.length}
         </div>
       )}

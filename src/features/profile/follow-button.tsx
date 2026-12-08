@@ -9,11 +9,14 @@ export function FollowButton({
   followeeUsername,
   initialIsFollowing,
   className = "px-4 py-1.5 text-sm",
+  followLabel = "Follow",
 }: {
   followeeId: string;
   followeeUsername: string;
   initialIsFollowing: boolean;
   className?: string;
+  /** "Follow back" where they already follow you. */
+  followLabel?: string;
 }) {
   const [following, setFollowing] = useState(initialIsFollowing);
   const [, startTransition] = useTransition();
@@ -37,7 +40,7 @@ export function FollowButton({
       className={className}
       onClick={handleClick}
     >
-      {following ? "Following" : "Follow"}
+      {following ? "Following" : followLabel}
     </Button>
   );
 }

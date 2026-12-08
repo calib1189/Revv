@@ -705,7 +705,7 @@ function SoundOffPill({ onUnmute }: { onUnmute: () => void }) {
         onUnmute();
       }}
       onPointerDown={(e) => e.stopPropagation()}
-      className="pressable absolute left-3 top-3 z-[6] flex h-9 items-center gap-1.5 rounded-full bg-black/55 pl-2.5 pr-3.5 text-[0.8125rem] font-semibold text-white backdrop-blur-xl"
+      className="pressable absolute left-3 top-[calc(var(--slide-top-inset,0px)+0.75rem)] z-[6] flex h-9 items-center gap-1.5 rounded-full bg-black/55 pl-2.5 pr-3.5 text-[0.8125rem] font-semibold text-white backdrop-blur-xl"
     >
       <VolumeIcon muted className="h-4 w-4" />
       Tap for sound

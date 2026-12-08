@@ -33,9 +33,8 @@ export function ProfileReelFeed({
   // to do with watching a post. The bottom nav is deliberately left
   // showing for a signed-in viewer — the layer just stops above it — so
   // the way back to the main tabs is never taken away. --slide-top-inset
-  // pushes the in-slide controls (photo counter, sound mute) clear of the
-  // notch; it's unset everywhere else, where the slide already starts
-  // below the top bar.
+  // pushes the in-slide controls (photo counter, Tap for sound) below the
+  // notch and the back button.
   const bottomOffset = isAuthenticated
     ? "bottom-[var(--bottom-nav-h)]"
     : "bottom-0";
@@ -43,7 +42,7 @@ export function ProfileReelFeed({
   return (
     <div
       className={`fixed inset-x-0 top-0 z-20 bg-black ${bottomOffset}`}
-      style={{ "--slide-top-inset": "env(safe-area-inset-top)" } as CSSProperties}
+      style={{ "--slide-top-inset": "calc(env(safe-area-inset-top) + 3.25rem)" } as CSSProperties}
     >
       <div className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto">
         {posts.map((post) => (

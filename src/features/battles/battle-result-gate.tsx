@@ -34,6 +34,7 @@ export function BattleResultGate({ views, isAuthenticated }: { views: BattleView
         insetBottom="env(safe-area-inset-bottom)"
         onDone={() => setState("leaving")}
         doneLabel="Today's battles"
+        skippable
       />
     </div>
   );
