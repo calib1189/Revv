@@ -14,6 +14,7 @@ import { AccountSettingsList } from "@/features/auth/account-switcher";
 import { listOtherAccounts } from "@/features/auth/other-accounts";
 import { DeleteAccountButton } from "@/features/auth/delete-account-button";
 import { ReplayTutorialRow } from "@/features/tutorial/replay-tutorial-row";
+import { ShareProfileRow } from "@/features/profile/share-profile-row";
 import { GroupedList, GroupedRow, RowIcon, SectionTitle } from "@/components/ui/grouped-list";
 import {
   BookmarkIcon,
@@ -88,6 +89,7 @@ export default async function SettingsPage() {
             detail={`${REFERRAL_POINTS} Coins for each friend who adds a car`}
             icon={<RowIcon color="#30d158"><PersonPlusIcon /></RowIcon>}
           />
+          {profile && <ShareProfileRow username={profile.username} />}
         </GroupedList>
 
         {/* First for whoever runs the place, with what's waiting. */}
