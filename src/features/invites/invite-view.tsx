@@ -10,6 +10,14 @@ import { InviteBadge, inviteBadgeRung } from "@/features/invites/invite-badge";
 import { SectionTitle } from "@/components/ui/grouped-list";
 import { CheckIcon, UsersIcon } from "@/components/ui/icons";
 
+/** The invite challenge, while it runs: its reward, its last day, and
+ * whether this person has already earned it. */
+export interface InviteChallengeState {
+  points: number;
+  lastDay: string;
+  done: boolean;
+}
+
 export interface InviteeRow {
   id: string;
   username: string;
@@ -26,10 +34,12 @@ export function InviteView({
   username,
   invitees,
   inviterSlot,
+  challenge,
 }: {
   username: string;
   invitees: InviteeRow[];
   inviterSlot?: ReactNode;
+  challenge?: InviteChallengeState | null;
 }) {
   const counted = countedInvites(invitees.map((i) => ({ hasCar: i.counts })));
   const { next, toNext } = inviteProgress(counted);
@@ -45,6 +55,7 @@ export function InviteView({
       </p>
 
       <div className="mt-6 flex flex-col gap-8">
+        {challenge && <ChallengeCard challenge={challenge} waiting={waiting > 0 && counted === 0} />}
         <InviteLinkCard url={`${SITE_URL}${invitePath(username)}`} username={username} />
 
         <section>
@@ -155,5 +166,39 @@ export function InviteView({
         {inviterSlot}
       </div>
     </div>
+  );
+}
+
+/** The invite challenge, at the top of the page while it runs: what one friend
+ * earns, and when it ends. The Share button is the card
+ * right under it. */
+function ChallengeCard({ challenge, waiting }: { challenge: InviteChallengeState; waiting: boolean }) {
+  return (
+    <section className="glass-raised elev-2 relative overflow-hidden rounded-[26px] p-5">
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="micro-label text-accent">Invite challenge</p>
+          {challenge.done ? (
+            <>
+              <p className="mt-1 text-[1.25rem] font-bold leading-tight tracking-[-0.02em]">Challenge complete</p>
+              <p className="mt-1 text-[0.875rem] leading-snug text-muted">
+                You brought a friend and earned <span className="numeral">{challenge.points}</span> bonus Coins.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-[1.25rem] font-bold leading-tight tracking-[-0.02em]">
+                Invite 1 friend, get <span className="numeral">{challenge.points}</span> Coins
+              </p>
+              <p className="mt-1 text-[0.875rem] leading-snug text-muted">
+                {waiting
+                  ? "Your friend joined. It counts the moment they add their car."
+                  : `It counts once they add their car. Ends ${challenge.lastDay}.`}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

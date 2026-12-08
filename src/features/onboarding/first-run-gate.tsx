@@ -19,6 +19,11 @@ import { AnnouncementPopup } from "@/features/announcements/announcement-popup";
 import { ShareBonusPromo } from "@/features/promo/share-bonus-promo";
 import { isShareBonusLive, SHARE_BONUS } from "@/lib/promo/share-bonus";
 import { getLatestShareProof } from "@/lib/db/share-proofs";
+import { InviteChallengePromo } from "@/features/promo/invite-challenge-promo";
+import { INVITE_CHALLENGE, inviteChallengeLastDay, isInviteChallengeLive } from "@/lib/promo/invite-challenge";
+import { hasAdminGrant } from "@/lib/db/points";
+import { invitePath } from "@/lib/invites/tiers";
+import { SITE_URL } from "@/lib/site-url";
 
 /** A free username built from what Google or Apple shared, or null. */
 async function suggestFreeUsername(supabase: SupabaseClient<Database>, user: User): Promise<string | null> {
@@ -41,7 +46,8 @@ async function suggestFreeUsername(supabase: SupabaseClient<Database>, user: Use
  *    and unrecognisable in the feed.
  * 2. After that, the first-time walkthrough.
  * 3. Once that's done, a running pop-up post from SORZA they haven't
- *    seen yet (0137); else, while it runs, the Share SORZA offer
+ *    seen yet (0137); else, while it runs, the invite challenge
+ *    (lib/promo/invite-challenge) once; else, while it runs, the Share SORZA offer
  *    (lib/promo/share-bonus) once; else a prize day's takeover (the Daily winner gets more
  *    points than usual) once that day, if they haven't entered; else a
  *    one-time announcement (the invite program) for accounts at least a
@@ -74,6 +80,18 @@ export async function FirstRunGate({ user }: { user: User }) {
       <>
         <TutorialHost startStep={startStep} />
         <AnnouncementPopup data={popup} />
+      </>
+    );
+  }
+  if (startStep === null && profile && (await shouldShowInviteChallenge(supabase, profile.id))) {
+    return (
+      <>
+        <TutorialHost startStep={startStep} />
+        <InviteChallengePromo
+          url={`${SITE_URL}${invitePath(profile.username)}`}
+          username={profile.username}
+          lastDay={inviteChallengeLastDay()}
+        />
       </>
     );
   }
@@ -120,6 +138,17 @@ async function shouldShowInvitePromo(
   if (!isAnnouncementAgeReady(createdAt, Date.now())) return false;
   return hasSeenAnnouncement(supabase, userId, INVITE_ANNOUNCEMENT).then(
     (seen) => !seen,
+    () => false,
+  );
+}
+
+/** While the challenge runs, once per account, unless they've already
+ * earned it. Any account age: new people can invite too. False when it
+ * can't be read, so a failed read never shows it on every launch. */
+async function shouldShowInviteChallenge(supabase: SupabaseClient<Database>, userId: string): Promise<boolean> {
+  if (!isInviteChallengeLive(new Date())) return false;
+  return Promise.all([hasSeenAnnouncement(supabase, userId, INVITE_CHALLENGE.id), hasAdminGrant(supabase, userId, INVITE_CHALLENGE.id)]).then(
+    ([seen, done]) => !seen && !done,
     () => false,
   );
 }

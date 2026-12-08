@@ -10,6 +10,7 @@ import { sendDueOnboardingNudges } from "@/features/garage/notify-onboarding-nud
 import { sendDueDropPushes } from "@/features/merch/notify-drop";
 import { sendDuePostBonusPushes } from "@/features/promo/notify-post-bonus";
 import { sendDueShareBonusPushes } from "@/features/promo/notify-share-bonus";
+import { sendDueInviteChallengePushes } from "@/features/promo/notify-invite-challenge";
 import { ensureTodayBattles, refundExpiredPriority, settleDueBattles } from "@/lib/battles/run";
 
 // Settling plus a push fan-out; generous so a growing user base fits.
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
   });
   // The afternoon pushes ride the same hourly run; none failing ever
   // costs the Daily, or the others.
-  const [rankPushed, slipPushed, nudged, dropPushed, postBonusPushed, shareBonusPushed] = await Promise.all([
+  const [rankPushed, slipPushed, nudged, dropPushed, postBonusPushed, shareBonusPushed, inviteChallengePushed] = await Promise.all([
     sendDueRankPushes().catch((err) => {
       console.error("sendDueRankPushes failed:", err);
       return 0;
@@ -74,6 +75,10 @@ export async function GET(request: Request) {
       console.error("sendDueShareBonusPushes failed:", err);
       return 0;
     }),
+    sendDueInviteChallengePushes().catch((err) => {
+      console.error("sendDueInviteChallengePushes failed:", err);
+      return 0;
+    }),
   ]);
 
   return NextResponse.json({
@@ -90,5 +95,6 @@ export async function GET(request: Request) {
     dropPushed,
     postBonusPushed,
     shareBonusPushed,
+    inviteChallengePushed,
   });
 }

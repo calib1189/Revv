@@ -6,6 +6,8 @@ import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { listOwnersWithCars, listReferralsByReferrer } from "@/lib/db/referrals";
 import { InviteView, type InviteeRow } from "@/features/invites/invite-view";
 import { InviterSection } from "@/features/invites/inviter-section";
+import { hasAdminGrant } from "@/lib/db/points";
+import { INVITE_CHALLENGE, inviteChallengeLastDay, isInviteChallengeLive } from "@/lib/promo/invite-challenge";
 
 /** Invite friends. Counts are read from referrals and vehicles at request
  * time, never stored. */
@@ -47,11 +49,19 @@ export default async function InvitePage() {
   });
   // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
   const now = Date.now();
+  const challenge = isInviteChallengeLive(new Date(now))
+    ? {
+        points: INVITE_CHALLENGE.points,
+        lastDay: inviteChallengeLastDay(),
+        done: await hasAdminGrant(supabase, user.id, INVITE_CHALLENGE.id).catch(() => false),
+      }
+    : null;
 
   return (
     <InviteView
       username={profile.username}
       invitees={rows}
+      challenge={challenge}
       inviterSlot={<InviterSection supabase={supabase} profile={profile} now={now} />}
     />
   );
