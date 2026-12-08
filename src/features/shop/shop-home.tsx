@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Sheet } from "@/components/ui/sheet";
@@ -142,6 +142,7 @@ export function ShopHome({
   decalPriceCents,
   showTees,
   orders,
+  banner,
 }: {
   userId: string;
   initialBalance: number;
@@ -163,6 +164,8 @@ export function ShopHome({
   decalPriceCents: number;
   showTees: boolean;
   orders: ShopOrder[];
+  /** A promo shown under the title and shortcuts (the share bonus). */
+  banner?: ReactNode;
 }) {
   const params = useSearchParams();
   const teeOrdered = params.get("tee") === "ordered";
@@ -403,6 +406,8 @@ export function ShopHome({
           <Shortcut label="Earn free" href="/daily" icon={<StarIcon className="h-4 w-4" />} />
         </div>
       </header>
+
+      {banner && <div className="mt-5">{banner}</div>}
 
       {teeOrdered && (
         <p className="mt-4 rounded-[16px] bg-[#34c759]/12 px-4 py-3 text-[0.875rem] font-medium text-[#34c759]" role="status">

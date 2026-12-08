@@ -7,7 +7,7 @@ import { getUnreadNotificationCount } from "@/lib/db/notifications";
 import { getUnreadMessageCountForUser } from "@/lib/db/messages";
 import { TopTabBar } from "@/components/shell/top-tab-bar";
 import { BottomTabBar } from "@/components/shell/bottom-tab-bar";
-import { Button } from "@/components/ui/button";
+import { AuthHeaderActions } from "@/components/shell/auth-header-actions";
 
 export async function Header() {
   const user = await getCurrentUser();
@@ -19,16 +19,7 @@ export async function Header() {
           <Link href="/" aria-label="SORZA">
             <Image src="/logo-mark.png" alt="" width={32} height={32} priority />
           </Link>
-          <div className="flex items-center gap-2">
-            <Link href="/login">
-              <Button variant="ghost" className="px-3 py-1.5 text-sm">
-                Log in
-              </Button>
-            </Link>
-            <Link href="/signup">
-              <Button className="px-3 py-1.5 text-sm">Sign up</Button>
-            </Link>
-          </div>
+          <AuthHeaderActions />
         </div>
       </header>
     );

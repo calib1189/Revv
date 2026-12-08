@@ -147,11 +147,6 @@ export default async function StorePage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
-      {shareBonus && (
-        <div className="mb-5">
-          <ShareBonusCard reminder={shareBonus} />
-        </div>
-      )}
       {/* Keyed on the balance so bought points show the moment the page
           refreshes. Suspense: the wallet reads ?points=added. */}
       <Suspense fallback={null}>
@@ -183,6 +178,7 @@ export default async function StorePage() {
           decalPriceCents={DECAL_PRICE_CENTS}
           showTees={merchEnabled(profile?.is_admin ?? false)}
           orders={orders}
+          banner={shareBonus ? <ShareBonusCard reminder={shareBonus} /> : undefined}
           isFounder={profile?.is_founder ?? false}
         />
       </Suspense>
