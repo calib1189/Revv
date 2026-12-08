@@ -145,7 +145,7 @@ export default async function NotificationsPage() {
       <RefreshOnVisit renderedAt={renderedAt} />
       {/* Same shape as the inbox it opens from (app/messages/page.tsx). */}
       <header className="grid h-12 grid-cols-[1fr_auto_1fr] items-center px-4">
-        <Link href="/messages" aria-label="Back to inbox" className="pressable -ml-2 flex h-9 w-9 items-center justify-center rounded-full">
+        <Link href="/messages" data-own-nav="" aria-label="Back to inbox" className="pressable -ml-2 flex h-9 w-9 items-center justify-center rounded-full">
           <BackIcon className="h-5 w-5" />
         </Link>
         <h1 className="text-[1.0625rem] font-bold">Activity</h1>

@@ -48,7 +48,7 @@ export async function Header() {
 
   return (
     <>
-      <TopTabBar />
+      <TopTabBar username={username} />
       <BottomTabBar username={username} unreadInboxCount={messageCount + notificationCount} />
     </>
   );

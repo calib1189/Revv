@@ -57,6 +57,7 @@ export function ProfileReelFeed({
 
       <Link
         href={backHref}
+        data-own-nav=""
         aria-label="Back"
         // Where swiping back goes when there's no earlier page in the app
         // (opened from a notification, or just posted): lib/native/swipe-back.ts.

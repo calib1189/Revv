@@ -71,6 +71,7 @@ export default async function ConversationPage({
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center px-3 py-2">
           <Link
             href="/messages"
+            data-own-nav=""
             aria-label="Back to inbox"
             className="flex h-10 w-10 items-center justify-center rounded-full text-accent"
           >

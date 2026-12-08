@@ -1,0 +1,35 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { BackIcon } from "@/components/ui/icons";
+import { canGoBackInApp } from "@/lib/navigation/back";
+
+/** A back chevron that behaves like an app's: back to the page you came
+ * from when there is one in this visit, otherwise to `fallbackHref`
+ * (the page's parent), never out of the app. */
+export function BackButton({
+  fallbackHref,
+  className = "",
+  label = "Back",
+}: {
+  fallbackHref: string;
+  className?: string;
+  label?: string;
+}) {
+  const router = useRouter();
+  return (
+    <Link
+      href={fallbackHref}
+      aria-label={label}
+      onClick={(e) => {
+        if (!canGoBackInApp()) return;
+        e.preventDefault();
+        router.back();
+      }}
+      className={`pressable flex h-10 w-10 items-center justify-center rounded-full ${className}`}
+    >
+      <BackIcon className="h-[22px] w-[22px]" />
+    </Link>
+  );
+}

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NavigationTracker } from "@/components/shell/navigation-tracker";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Header } from "@/components/shell/header";
@@ -112,6 +113,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <NativeAppBridge />
+        <NavigationTracker />
         <ScrollSmoothing />
         <InstantOpen signedIn={Boolean(user)} />
         {!user && <CaptureInviteRef />}

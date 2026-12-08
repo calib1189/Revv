@@ -366,6 +366,20 @@ html.native-app body::-webkit-scrollbar {
   display: none;
 }
 
+/* A sub-page that draws its own back link (PageHeader's, a chat's)
+   keeps only the status-bar strip of the shell's back bar, not a
+   second way back above its own. */
+body:has([data-own-nav]) [data-subbar-row] {
+  display: none;
+}
+body:has([data-own-nav]) [data-subbar] {
+  background: var(--background);
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* The website's footer (Terms, Privacy, copyright) under every screen
    reads as a web page inside the app. The app keeps those links in
    Settings instead. */

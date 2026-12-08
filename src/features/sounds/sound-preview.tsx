@@ -96,6 +96,7 @@ export function SoundBackButton() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push("/discover"))}
+      data-own-nav=""
       aria-label="Back"
       className="pressable -ml-2 flex h-10 w-10 items-center justify-center rounded-full text-foreground"
     >

@@ -85,6 +85,7 @@ export function AdminChrome({ counts, children }: { counts: AdminQueueCounts; ch
           <div className="flex items-center gap-2 px-4 pt-5 sm:px-6 lg:hidden">
             <Link
               href="/admin"
+              data-own-nav=""
               className="pressable flex items-center gap-1 rounded-full py-1 pr-2 text-[0.9375rem] font-medium text-accent"
             >
               <BackIcon className="h-[18px] w-[18px]" />

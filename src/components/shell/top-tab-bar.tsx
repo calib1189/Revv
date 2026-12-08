@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { SearchIcon, StorefrontIcon } from "@/components/ui/icons";
 import { useTabPagerContext } from "@/components/shell/tab-pager-context";
 import { TAB_HREFS } from "@/components/shell/tab-order";
+import { SubPageBar } from "@/components/shell/sub-page-bar";
 
 const LABELS: Record<(typeof TAB_HREFS)[number], string> = {
   "/garage": "Garage",
@@ -21,7 +22,10 @@ function isActive(pathname: string, href: string) {
 
 // Notifications live in Inbox (its Notifications tab, counted in the
 // Inbox badge), so this corner holds the shop instead.
-export function TopTabBar() {
+/** Bottom-bar destinations: top-level screens with nothing to go back to. */
+const ROOT_PATHS = ["/friends", "/crews", "/messages"];
+
+export function TopTabBar({ username = null }: { username?: string | null }) {
   const pathname = usePathname();
   const { activeIndex, requestScrollToIndex, requestRefresh } = useTabPagerContext();
   // Once the swipeable pager (tab-pager-shell.tsx) is mounted, it's the
@@ -70,6 +74,20 @@ export function TopTabBar() {
     return () => observer.disconnect();
   }, [selected]);
 
+  // The four tabs get the tab bar. Every other page is a sub-page, the
+  // way Instagram's are: no tabs over its own title, just a way back.
+  // A page with its own back link (marked data-own-nav) gets only the
+  // status-bar strip (globals.css).
+  const isTabPage = onPager || TABS.some((t) => t.href === pathname);
+  if (!isTabPage) {
+    const isRoot = ROOT_PATHS.includes(pathname) || (username !== null && pathname === `/u/${username}`);
+    if (isRoot) {
+      return <div className="sticky top-0 z-[15] bg-background pt-[env(safe-area-inset-top)]" />;
+    }
+    // Keyed so each page starts with its title hidden.
+    return <SubPageBar key={pathname} pathname={pathname} />;
+  }
+
   return (
     <header
       className={`sticky top-0 z-[15] isolate rounded-none pt-[env(safe-area-inset-top)] will-change-transform ${
@@ -116,7 +134,7 @@ export function TopTabBar() {
                 // active tab changed its width, which nudged every other
                 // label sideways on each switch and left the sliding
                 // underline chasing a target that moved as it travelled.
-                className={`relative flex flex-shrink-0 items-center whitespace-nowrap px-0.5 text-[0.9375rem] font-semibold tracking-[-0.01em] transition-colors duration-200 active:opacity-60 ${
+                className={`relative flex flex-shrink-0 items-center whitespace-nowrap px-0.5 text-[0.875rem] font-semibold tracking-[-0.01em] transition-colors duration-200 active:opacity-60 ${
                   isImmersive ? "[text-shadow:0_1px_4px_rgb(0_0_0_/_0.7)]" : ""
                 } ${
                   active

@@ -27,6 +27,9 @@ export function PageHeader({
       {back && (
         <Link
           href={back.href}
+          // Marks the page as having its own way back: the shell's back
+          // bar steps aside (globals.css, [data-own-nav]).
+          data-own-nav=""
           className="-ml-1.5 mb-2 inline-flex items-center gap-0.5 rounded-full py-1 pl-0.5 pr-2 text-[0.9375rem] font-medium text-accent"
         >
           <BackIcon className="h-5 w-5" />
