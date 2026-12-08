@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { listSavedPosts } from "@/lib/db/saves";
-import { composePostCards } from "@/lib/feed/compose-post-cards";
-import { PostCard } from "@/features/feed/post-card";
+import { composeThumbnails } from "@/lib/feed/compose-thumbnails";
+import { PostThumbnailGrid } from "@/features/profile/post-thumbnail-grid";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BookmarkIcon } from "@/components/ui/icons";
@@ -15,7 +15,10 @@ export default async function SavedPage() {
 
   const supabase = await createClient();
   const posts = await listSavedPosts(supabase, user.id);
-  const cards = await composePostCards(supabase, posts, user.id);
+  // A grid, the way saved posts look everywhere else (your profile's
+  // Saved tab, Instagram): a full card per post made a few saves a long
+  // scroll.
+  const cards = await composeThumbnails(supabase, posts);
 
   return (
     <div className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
@@ -37,10 +40,8 @@ export default async function SavedPage() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-6">
-          {cards.map((card) => (
-            <PostCard key={card.post.id} data={card} />
-          ))}
+        <div className="-mx-4 overflow-hidden sm:mx-0 sm:rounded-[14px]">
+          <PostThumbnailGrid posts={cards} />
         </div>
       )}
     </div>
