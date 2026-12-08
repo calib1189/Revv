@@ -1,6 +1,6 @@
 /** Remembers, per browser, the last day of battle results someone has
- * watched through, so they lead the feed and the battle page until then
- * and step aside after. A cookie rather than local storage because the
+ * seen (on screen in the feed, or watched through on the battle page), so
+ * they lead until then and are gone after: once a day, not again. A cookie rather than local storage because the
  * server places the slide before the page is sent. */
 export const BATTLE_SEEN_COOKIE = "sorza_battle_seen";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 14;

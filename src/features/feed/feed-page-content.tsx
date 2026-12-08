@@ -86,10 +86,9 @@ export async function FeedPageContent() {
       // car's battle stays up so you can share it.
       battle={todayBattle && !todayBattle.ended && (!todayBattle.myVote || todayBattle.isOwner) ? todayBattle : null}
       battlesLeft={battlesLeft}
-      // Yesterday's results, all of them: they lead the feed until they've
-      // been watched through here, then sit a few posts in.
-      battleResults={yesterdayBattles}
-      battleResultFirst={shouldLeadWithResults(yesterdayBattles, seenBattleDay)}
+      // Yesterday's results, all of them, leading the feed once: after
+      // they've been on screen here they're gone until the next day's.
+      battleResults={shouldLeadWithResults(yesterdayBattles, seenBattleDay) ? yesterdayBattles : []}
       viewerUsername={viewerUsername}
       drop={drop}
       isAuthenticated={Boolean(user)}
