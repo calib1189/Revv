@@ -44,7 +44,11 @@ const RESTORE_TIMEOUT_MS = 900;
 export const SWIPE_BACK_FALLBACK_ATTR = "data-swipe-back-fallback";
 
 function fallbackLink(): HTMLAnchorElement | null {
-  return document.querySelector<HTMLAnchorElement>(`a[${SWIPE_BACK_FALLBACK_ATTR}]`);
+  // The page's own back link first (a reel's arrow), then the shell's
+  // back bar (components/shell/sub-page-bar.tsx), which comes earlier in
+  // the document but only knows the page's general parent.
+  const all = [...document.querySelectorAll<HTMLAnchorElement>(`a[${SWIPE_BACK_FALLBACK_ATTR}]`)];
+  return all.find((a) => !a.closest("[data-subbar]")) ?? all[0] ?? null;
 }
 
 /** Whether going back in history leaves the app's pages: this entry is

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BackIcon } from "@/components/ui/icons";
 import { canGoBackInApp } from "@/lib/navigation/back";
+import { SWIPE_BACK_FALLBACK_ATTR } from "@/lib/native/swipe-back";
 
 /** A back chevron that behaves like an app's: back to the page you came
  * from when there is one in this visit, otherwise to `fallbackHref`
@@ -22,6 +23,8 @@ export function BackButton({
     <Link
       href={fallbackHref}
       aria-label={label}
+      // Where the app's swipe-back goes when there's no earlier page.
+      {...{ [SWIPE_BACK_FALLBACK_ATTR]: "" }}
       onClick={(e) => {
         if (!canGoBackInApp()) return;
         e.preventDefault();
