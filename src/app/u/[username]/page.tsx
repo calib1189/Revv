@@ -42,6 +42,7 @@ import { getPointsBalance } from "@/lib/db/points";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PointsIcon } from "@/components/ui/points-icon";
+import { ProfileShareButton } from "@/features/profile/profile-share-button";
 import { SettingsIcon, PersonPlusIcon } from "@/components/ui/icons";
 import { VerifiedSeal } from "@/features/profile/verified-credential";
 import { AccountSwitcherButton } from "@/features/auth/account-switcher";
@@ -240,6 +241,8 @@ export default async function ProfilePage({
   const otherAccounts = isOwnProfile ? await listOtherAccounts(supabase, profile.id) : null;
 
   const actionButtonClass = "h-10 w-full px-3 py-0 text-[0.9375rem] font-semibold";
+  const ownProfileButtonClass =
+    "pressable flex h-9 min-w-0 flex-1 items-center justify-center rounded-[10px] bg-fill text-[0.875rem] font-semibold text-foreground";
   const credential = {
     username: profile.username,
     isFounder: profile.is_founder,
@@ -286,6 +289,16 @@ export default async function ProfilePage({
             canAdd={otherAccounts?.canAdd ?? false}
           />
           <div className="flex items-center gap-2">
+            {/* Shop lives up here with the other own-profile controls:
+                the coin balance at a glance, one tap to spend it. */}
+            <Link
+              href="/store"
+              aria-label={`Shop, ${pointsBalance} Coins`}
+              className="pressable glass-raised elev-1 flex h-10 items-center gap-1.5 rounded-full pl-2 pr-3.5 text-foreground"
+            >
+              <PointsIcon className="h-[1.125rem] w-[1.125rem]" />
+              <span className="numeral text-[0.875rem] font-semibold">{formatCompactNumber(pointsBalance)}</span>
+            </Link>
             <Link
               href="/invite"
               aria-label="Invite friends"
@@ -437,19 +450,14 @@ export default async function ProfilePage({
         />
 
         {isOwnProfile ? (
-          <div className="mt-6 flex w-full max-w-md gap-2.5">
-            <Link href="/settings/profile" className="min-w-0 flex-1">
-              <Button variant="secondary" className={actionButtonClass}>
-                Edit Profile
-              </Button>
+          /* Instagram's pair: two soft filled buttons that sit quietly
+              under the bio rather than outlined pills competing with the
+              name. Shop moved to the top row as the coin chip. */
+          <div className="mt-6 flex w-full max-w-md gap-2">
+            <Link href="/settings/profile" className={ownProfileButtonClass}>
+              Edit profile
             </Link>
-            <Link href="/store" className="min-w-0 flex-1">
-              <Button variant="secondary" className={`${actionButtonClass} gap-1.5`}>
-                <PointsIcon className="h-[1.125rem] w-[1.125rem]" />
-                Shop
-                <span className="numeral text-[0.875rem] text-muted">{pointsBalance}</span>
-              </Button>
-            </Link>
+            <ProfileShareButton username={profile.username} className={ownProfileButtonClass} />
           </div>
         ) : currentUser ? (
           <div className="mt-6 w-full max-w-md">

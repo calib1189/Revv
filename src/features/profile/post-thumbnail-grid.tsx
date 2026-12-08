@@ -36,7 +36,7 @@ export function PostThumbnailGrid({
   if (posts.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-3 gap-1">
+    <div className="grid grid-cols-3 gap-0.5">
       {posts.map((post, index) => (
         <Link
           key={post.postId}
