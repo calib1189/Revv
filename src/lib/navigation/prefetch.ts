@@ -42,6 +42,32 @@ export function shouldPrefetch(href: string, now: number, seen: Map<string, numb
   return true;
 }
 
+/** How long after launch the bottom bar's screens are preloaded: after
+ * the first screen has had the network to itself. */
+export const LAUNCH_PREFETCH_DELAY_MS = 2500;
+let launched = false;
+
+/** Preloads the screens a few taps away from anywhere (the bottom bar:
+ * your profile, Friends, Crews, Messages, Notifications), once per app
+ * session, shortly after launch, so the first tap on each is instant. */
+export function useLaunchPrefetch(hrefs: readonly string[]) {
+  const router = useRouter();
+  const key = hrefs.join("\n");
+  useEffect(() => {
+    if (launched || !key) return;
+    const timer = window.setTimeout(() => {
+      const connection = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+      if (!prefetchAllowed(connection)) return;
+      launched = true;
+      const now = Date.now();
+      for (const href of key.split("\n")) {
+        if (shouldPrefetch(href, now)) router.prefetch(href, { kind: PrefetchKind.FULL });
+      }
+    }, LAUNCH_PREFETCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [key, router]);
+}
+
 /** Preloads pages the viewer is likely to open from what's on screen,
  * once it has stayed on screen for DWELL_MS: the whole page, data
  * included, so the tap opens it instantly, the way TikTok has a profile

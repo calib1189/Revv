@@ -11,16 +11,16 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "20mb",
     },
-    // Keep a page you've just been on for 30 seconds, so opening it again
-    // (a car, a profile, a tab you left) is instant instead of a fresh
-    // server round trip each time. Next 15 dropped this default to 0.
-    // `static` is how long a page the feed preloaded (lib/navigation/
-    // prefetch.ts) stays usable: 2 minutes rather than the default 5, so
-    // a preloaded profile is never far behind. Any action that
-    // revalidates clears both, so your own changes always show.
+    // Keep a page you've been on, or one preloaded for you (the feed's
+    // dwell preload and the launch preload, lib/navigation/prefetch.ts),
+    // for 10 minutes, so going back to it is instant the way it is in
+    // TikTok or Instagram instead of a fresh server round trip. Any action
+    // that revalidates clears both, so your own changes always show, and
+    // screens that change on their own (notifications, messages, friends)
+    // refresh themselves in the background on each visit (RefreshOnVisit).
     staleTimes: {
-      dynamic: 30,
-      static: 120,
+      dynamic: 600,
+      static: 600,
     },
   },
   // The build-poster renderer (features/posters/poster-art.tsx) reads its

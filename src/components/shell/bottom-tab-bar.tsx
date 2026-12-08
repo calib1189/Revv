@@ -6,6 +6,7 @@ import { UsersIcon, CommentIcon, PersonIcon, CrewIcon } from "@/components/ui/ic
 import { CreateMenu } from "@/components/shell/create-menu";
 import { useTabPagerContext } from "@/components/shell/tab-pager-context";
 import { TAB_HREFS } from "@/components/shell/tab-order";
+import { useLaunchPrefetch } from "@/lib/navigation/prefetch";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -82,6 +83,7 @@ export function BottomTabBar({
   const pathname = usePathname();
   const { activeIndex } = useTabPagerContext();
   const profileHref = username ? `/u/${username}` : "/settings/profile";
+  useLaunchPrefetch(username ? [profileHref, "/messages", "/notifications", "/friends", "/crews"] : []);
   // Same rule as TopTabBar's immersive header: over the full-bleed video
   // feed the bar goes solid black in both themes, the way TikTok's does,
   // rather than a bright light-theme panel sitting on dark video.

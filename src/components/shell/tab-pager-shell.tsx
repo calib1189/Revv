@@ -25,6 +25,11 @@ export const HEADER_HEIGHT = "calc(3.5rem + env(safe-area-inset-top))";
  *
  * Rendered identically by every route that uses it (only `initialHref`
  * differs) — see tabs-shell-content.tsx for why. */
+/** When, after launch, the Garage's photos start loading if the app
+ * opened on another tab, and how many: its cars, not the whole page. */
+const GARAGE_WARM_DELAY_MS = 1500;
+const GARAGE_WARM_IMAGES = 8;
+
 export function TabPagerShell({
   tabs,
   initialHref,
@@ -69,6 +74,25 @@ export function TabPagerShell({
     // route mounts its own shell instance).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Shortly after launch, the Garage's photos load even when the app opened
+  // on another tab: off-screen they're lazy, and a lazy image three
+  // screens to the side otherwise waits until you're already looking at
+  // it.
+  useEffect(() => {
+    if (!ready) return;
+    const garageIndex = hrefs.indexOf("/garage");
+    if (garageIndex < 0 || garageIndex === initialIndex) return;
+    const timer = window.setTimeout(() => {
+      const panel = containerRef.current?.children[garageIndex];
+      if (!panel) return;
+      for (const img of Array.from(panel.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')).slice(0, GARAGE_WARM_IMAGES)) {
+        img.loading = "eager";
+      }
+    }, GARAGE_WARM_DELAY_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -146,7 +170,10 @@ export function TabPagerShell({
       >
         {tabs.map((tab, i) => {
           const isFeed = tab.href === "/feed";
-          const far = ready && Math.abs(i - settledIndex) > 1;
+          // Garage is the exception: it's home, the tab people jump to from
+          // anywhere, so it's always drawn and ready (its decorations are
+          // paused while idle like any neighbour's).
+          const far = ready && tab.href !== "/garage" && Math.abs(i - settledIndex) > 1;
           // The neighbours stay drawn so a swipe reveals them, but their
           // always-running decorations (tier rings and lines, animated
           // backdrops) hold still until they're the tab on screen:

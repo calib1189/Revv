@@ -1,3 +1,4 @@
+import { RefreshOnVisit } from "@/components/shell/refresh-on-visit";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
@@ -46,8 +47,11 @@ export default async function FriendsPage() {
     profiles.map((p) => [p.id, p.avatar_media_id ? (urlByMediaId.get(p.avatar_media_id) ?? null) : null]),
   );
 
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
+  const renderedAt = Date.now();
   return (
     <div className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+      <RefreshOnVisit renderedAt={renderedAt} />
       <h1 className="mb-5 text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Friends</h1>
       <div className="mb-6">
         <StoryTray tray={storyTray} me={me} />

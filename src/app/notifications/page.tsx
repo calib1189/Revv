@@ -1,3 +1,4 @@
+import { RefreshOnVisit } from "@/components/shell/refresh-on-visit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -112,8 +113,11 @@ export default async function NotificationsPage() {
     groups[age < DAY_MS ? 0 : age < 7 * DAY_MS ? 1 : 2].items.push(n);
   }
 
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
+  const renderedAt = Date.now();
   return (
     <div className="mx-auto w-full max-w-lg flex-1 pb-16 pt-3 sm:pt-8">
+      <RefreshOnVisit renderedAt={renderedAt} />
       {/* Same shape as the inbox it opens from (app/messages/page.tsx). */}
       <header className="grid h-12 grid-cols-[1fr_auto_1fr] items-center px-4">
         <Link href="/messages" aria-label="Back to inbox" className="pressable -ml-2 flex h-9 w-9 items-center justify-center rounded-full">

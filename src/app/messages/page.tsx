@@ -1,3 +1,4 @@
+import { RefreshOnVisit } from "@/components/shell/refresh-on-visit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -68,8 +69,11 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
     : "Likes, comments and new followers show up here";
   const systemLine = system.latest ? `SORZA ${NOTIFICATION_VERBS[system.latest.kind] ?? "sent you a notice"}` : null;
 
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
+  const renderedAt = Date.now();
   return (
     <div className="mx-auto w-full max-w-lg flex-1 pb-16 pt-3 sm:pt-8">
+      <RefreshOnVisit renderedAt={renderedAt} />
       <header className="flex h-12 items-center justify-between px-4">
         <span className="h-9 w-9" aria-hidden />
         <h1 className="text-[1.0625rem] font-bold">Inbox</h1>
