@@ -11,7 +11,7 @@ import { ConversationScreen } from "@/features/messages/conversation-screen";
 import { MarkReadOnView } from "@/features/messages/mark-read-on-view";
 import { relativeTime } from "@/lib/format/relative-time";
 import { getMediaById, publicMediaUrl } from "@/lib/db/media";
-import { BackIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { BackIcon } from "@/components/ui/icons";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { ReactableMessage } from "@/features/reactions/reactable-message";
 import { GifImage } from "@/features/gifs/gif-image";
@@ -65,27 +65,28 @@ export default async function ConversationPage({
     <ConversationScreen
       composer={<MessageForm conversationId={conversationId} />}
       header={
-        /* Messages-style header: back on the left, the other person's
-            photo and name stacked in the centre, tapping through to their
+        /* Instagram-style header: back on the left, then the other
+            person's photo and name in a row, tapping through to their
             profile. */
-        <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center px-3 py-2">
+        <div className="flex items-center gap-1 px-2 py-2">
           <Link
             href="/messages"
             data-own-nav=""
             aria-label="Back to inbox"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-accent"
+            className="pressable flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-foreground"
           >
-            <BackIcon className="h-5 w-5" />
+            <BackIcon className="h-[1.375rem] w-[1.375rem]" />
           </Link>
-          <Link href={`/u/${username}`} className="flex flex-col items-center gap-1">
-            <Avatar username={username} avatarUrl={avatarUrl} className="h-10 w-10 text-sm" />
-            <span className="flex max-w-full items-center gap-0.5 text-[0.75rem] font-medium">
-              <span className="truncate">{otherProfile?.display_name || username}</span>
-              {otherProfile?.is_verified && <VerifiedBadge className="ml-0.5 h-3 w-3" />}
-              <ChevronRightIcon className="h-3 w-3 flex-shrink-0 text-muted" />
+          <Link href={`/u/${username}`} className="flex min-w-0 flex-1 items-center gap-2.5 active:opacity-70">
+            <Avatar username={username} avatarUrl={avatarUrl} className="h-9 w-9 flex-shrink-0 text-sm" />
+            <span className="flex min-w-0 flex-col">
+              <span className="flex items-center gap-1 text-[0.9375rem] font-semibold leading-tight">
+                <span className="truncate">{otherProfile?.display_name || username}</span>
+                {otherProfile?.is_verified && <VerifiedBadge className="h-3.5 w-3.5 flex-shrink-0" />}
+              </span>
+              <span className="truncate text-[0.75rem] leading-tight text-muted">@{username}</span>
             </span>
           </Link>
-          <span />
         </div>
       }
     >
@@ -126,11 +127,22 @@ export default async function ConversationPage({
                   </p>
                 )}
                 <div
-                  className={`flex ${isMine ? "justify-end" : "justify-start"} ${
+                  className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"} ${
                     sameSenderAsPrev ? "mt-0.5" : "mt-2"
                   }`}
                 >
-                  <div className="max-w-[78%]">
+                  {/* Their photo sits beside the last message of each
+                      run, the way Instagram's does; earlier messages in
+                      the run keep the space so the bubbles line up. */}
+                  {!isMine &&
+                    (lastInRun ? (
+                      <Link href={`/u/${username}`} aria-label={username} className="mb-0.5 flex-shrink-0">
+                        <Avatar username={username} avatarUrl={avatarUrl} className="h-7 w-7 text-[0.6875rem]" />
+                      </Link>
+                    ) : (
+                      <span aria-hidden className="w-7 flex-shrink-0" />
+                    ))}
+                  <div className={isMine ? "max-w-[78%]" : "max-w-[72%]"}>
                     <ReactableMessage messageId={message.id} isMine={isMine} text={message.body} initial={reactions.get(message.id) ?? NO_REACTIONS}>
                       {gif ? (
                         /* A GIF stands on its own, no bubble behind it. */
@@ -139,7 +151,7 @@ export default async function ConversationPage({
                         <div
                           className={`select-none rounded-[20px] px-3.5 py-2 text-[0.9375rem] leading-snug ${
                             isMine
-                              ? `bg-accent text-accent-foreground ${lastInRun ? "rounded-br-[6px]" : ""}`
+                              ? `dm-gradient ${lastInRun ? "rounded-br-[6px]" : ""}`
                               : `bg-foreground/[0.09] text-foreground ${lastInRun ? "rounded-bl-[6px]" : ""}`
                           }`}
                         >

@@ -8,12 +8,13 @@ import { ArrowUpIcon } from "@/components/ui/icons";
 
 const initialState: SendMessageState = { error: null };
 
-/** Messages-style composer: a rounded field with a GIF button and a
- * circular send button tucked inside its right edge. */
+/** Instagram-style composer: one soft pill. Empty, it offers a GIF;
+ * once there's text, a round send button takes that spot. */
 export function MessageForm({ conversationId }: { conversationId: string }) {
   const action = sendMessageAction.bind(null, conversationId);
   const [state, formAction, isPending] = useActionState(action, initialState);
   const [gifOpen, setGifOpen] = useState(false);
+  const [hasText, setHasText] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const wasPending = useRef(false);
 
@@ -34,28 +35,34 @@ export function MessageForm({ conversationId }: { conversationId: string }) {
   }
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-1.5">
+    <form ref={formRef} action={formAction} onReset={() => setHasText(false)} className="flex flex-col gap-1.5">
       {state.error && <p className="px-2 text-[0.8125rem] text-danger">{state.error}</p>}
       {gifOpen && <GifPicker onPick={sendGif} onClose={() => setGifOpen(false)} disabled={isPending} />}
-      <div className="flex items-center gap-1 rounded-full border border-border bg-background/60 py-1 pl-4 pr-1">
+      <div className="flex min-h-11 items-center gap-1 rounded-full bg-foreground/[0.07] py-1 pl-4 pr-1">
         <input
           name="body"
-          placeholder="Message"
+          placeholder="Message..."
           maxLength={4000}
           autoComplete="off"
           aria-label="Message"
           onFocus={() => setGifOpen(false)}
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-foreground placeholder:text-muted/60 focus:outline-none"
+          onInput={(e) => setHasText(e.currentTarget.value.trim().length > 0)}
+          className="min-w-0 flex-1 bg-transparent py-1.5 text-[0.9375rem] text-foreground placeholder:text-muted/70 focus:outline-none"
         />
-        <GifButton open={gifOpen} onClick={() => setGifOpen((o) => !o)} />
-        <button
-          type="submit"
-          disabled={isPending}
-          aria-label="Send"
-          className="pressable flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground disabled:opacity-50"
-        >
-          <ArrowUpIcon className="h-4 w-4" />
-        </button>
+        {hasText ? (
+          <button
+            type="submit"
+            disabled={isPending}
+            aria-label="Send"
+            className="dm-gradient pressable flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+          >
+            <ArrowUpIcon className="h-[1.125rem] w-[1.125rem]" />
+          </button>
+        ) : (
+          <span className="flex h-9 items-center pr-1.5">
+            <GifButton open={gifOpen} onClick={() => setGifOpen((o) => !o)} />
+          </span>
+        )}
       </div>
     </form>
   );

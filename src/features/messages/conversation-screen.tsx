@@ -38,7 +38,7 @@ export function ConversationScreen({
       className="fixed inset-x-0 z-[60] flex flex-col bg-background"
       style={viewport ? { top: viewport.top, height: viewport.height } : { top: 0, bottom: 0 }}
     >
-      <div className="flex-shrink-0 border-b border-border pt-[env(safe-area-inset-top)]">
+      <div className="flex-shrink-0 border-b border-border/60 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto w-full max-w-lg">{header}</div>
       </div>
 
@@ -47,7 +47,7 @@ export function ConversationScreen({
       </div>
 
       <div
-        className={`flex-shrink-0 border-t border-border px-3 pt-2.5 ${
+        className={`flex-shrink-0 px-3 pt-2 ${
           keyboardOpen ? "pb-2.5" : "pb-[max(0.625rem,env(safe-area-inset-bottom))]"
         }`}
       >
