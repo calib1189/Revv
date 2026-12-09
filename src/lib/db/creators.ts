@@ -97,7 +97,7 @@ export async function listPurchasesBy(
     const [points, tees, posters, decals, ads, meets, promos] = await Promise.all([
       supabase
         .from("points_purchases")
-        .select("user_id, amount_cents, refunded_at, created_at")
+        .select("user_id, provider, amount_cents, refunded_at, created_at")
         .in("user_id", ids)
         .gte("created_at", since)
         .then((r) => r.data ?? [], none),
@@ -148,7 +148,13 @@ export async function listPurchasesBy(
         .then((r) => r.data ?? [], none),
     ]);
     for (const p of points) {
-      purchases.push({ buyerId: p.user_id, amountCents: p.amount_cents, createdAt: p.created_at, refunded: Boolean(p.refunded_at) });
+      purchases.push({
+        buyerId: p.user_id,
+        amountCents: p.amount_cents,
+        createdAt: p.created_at,
+        refunded: Boolean(p.refunded_at),
+        store: p.provider,
+      });
     }
     for (const o of [...tees, ...posters, ...decals]) {
       purchases.push({ buyerId: o.user_id, amountCents: o.amount_cents, createdAt: o.created_at });

@@ -24,13 +24,13 @@ export function EarningsSummary({ report, viewer }: { report: CreatorEarningsRep
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Owed now" value={formatCentsExact(earnings.balanceCents)} strong />
         <Stat label="Signed up" value={String(earnings.referredCount)} />
-        <Stat label="Spent in app" value={formatCentsExact(earnings.revenueCents)} />
+        <Stat label="Spent (after store fees)" value={formatCentsExact(earnings.revenueCents)} />
         <Stat label="Paid so far" value={formatCentsExact(earnings.paidCents)} />
       </div>
       <p className="text-[0.8125rem] leading-relaxed text-muted">
         {formatShare(partner.referral_share_bps)} of what people who joined through{" "}
         {partner.ref_code ? `the code ${partner.ref_code} or ${theirs} username` : `${theirs} invites`} spend in their first{" "}
-        {partner.referral_months} months: {formatCentsExact(earnings.referralEarnedCents)} from{" "}
+        {partner.referral_months} months, after Apple&apos;s and Google&apos;s fees: {formatCentsExact(earnings.referralEarnedCents)} from{" "}
         {earnings.payingCount} {earnings.payingCount === 1 ? "buyer" : "buyers"}
         {earnings.creditsCents > 0 ? `, plus ${formatCentsExact(earnings.creditsCents)} from merch and sponsorships` : ""}.
       </p>

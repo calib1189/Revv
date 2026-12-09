@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, computeCreatorEarnings, type CreatorDeal } from "@/lib/creators/earnings";
+import { addMonths, afterStoreFee, computeCreatorEarnings, type CreatorDeal } from "@/lib/creators/earnings";
 
 const deal: CreatorDeal = {
   referralShareBps: 1500,
@@ -17,7 +17,35 @@ describe("addMonths", () => {
   });
 });
 
+describe("afterStoreFee", () => {
+  it("takes the store's 15% off Apple and Google purchases", () => {
+    expect(afterStoreFee(999, "apple")).toBe(849); // 85% of 999 is 849.15, rounded down
+    expect(afterStoreFee(1000, "google")).toBe(850);
+  });
+
+  it("leaves web (Stripe) and other purchases whole", () => {
+    expect(afterStoreFee(999, "stripe")).toBe(999);
+    expect(afterStoreFee(999, undefined)).toBe(999);
+  });
+});
+
 describe("computeCreatorEarnings", () => {
+  it("pays the share after Apple's and Google's cut", () => {
+    const result = computeCreatorEarnings({
+      deal,
+      referrals: [{ inviteeId: "a", joinedAt: "2026-12-10T00:00:00.000Z" }],
+      purchases: [
+        { buyerId: "a", amountCents: 1000, createdAt: "2026-12-11T00:00:00.000Z", store: "apple" },
+        { buyerId: "a", amountCents: 1000, createdAt: "2026-12-12T00:00:00.000Z", store: "google" },
+        { buyerId: "a", amountCents: 1000, createdAt: "2026-12-13T00:00:00.000Z", store: "stripe" },
+      ],
+      ledger: [],
+    });
+    // 850 + 850 + 1000 after store fees; 15% of 2700.
+    expect(result.revenueCents).toBe(2700);
+    expect(result.referralEarnedCents).toBe(405);
+  });
+
   it("pays the share of what referred people spend inside the window", () => {
     const result = computeCreatorEarnings({
       deal,

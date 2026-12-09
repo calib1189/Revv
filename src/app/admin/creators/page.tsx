@@ -34,7 +34,8 @@ export default async function AdminCreatorsPage() {
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Creators on a revenue-share deal. Anyone who signs up through their link (or types their username or code
           under &quot;Did someone invite you?&quot;) is theirs, and they earn their share of what that person spends.
-          Shares are of the full price paid, before store fees. Pay out by hand, then record it here.
+          Shares are of what SORZA keeps: Apple&apos;s and Google&apos;s 15% comes off in-app purchases first; web
+          purchases count in full. Pay out by hand, then record it here.
         </p>
       </div>
 

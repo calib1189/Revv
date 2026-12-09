@@ -5,10 +5,22 @@
  *
  * A purchase counts when it was made by someone they invited, on or after
  * the day the deal started, within `referralMonths` of that person
- * joining, and it wasn't refunded. The share is taken of the full price
- * paid (before any app store fee), rounded down to whole cents once on
- * the total.
+ * joining, and it wasn't refunded. The share is taken of what SORZA
+ * keeps: Apple's and Google's cut comes off in-app purchases first
+ * (afterStoreFee); web purchases count in full. Rounded down to whole
+ * cents once on the total.
  */
+
+/** What Apple and Google keep of an in-app purchase: 15% under their
+ * small-business programs (it's 30% for anyone outside them). */
+export const STORE_FEE_BPS: Record<string, number> = { apple: 1500, google: 1500 };
+
+/** A purchase's price after the app store's cut, rounded down to whole
+ * cents. Web (Stripe) purchases have no store cut. */
+export function afterStoreFee(amountCents: number, store: string | undefined): number {
+  const fee = store ? (STORE_FEE_BPS[store] ?? 0) : 0;
+  return Math.floor((amountCents * (10000 - fee)) / 10000);
+}
 
 export interface CreatorDeal {
   referralShareBps: number;
@@ -26,6 +38,8 @@ export interface ReferredPurchase {
   amountCents: number;
   createdAt: string;
   refunded?: boolean;
+  /** Where it was paid: "apple" and "google" take a store cut first. */
+  store?: string;
 }
 
 export interface LedgerAmount {
@@ -37,7 +51,8 @@ export interface CreatorEarnings {
   referredCount: number;
   /** Referred people who've spent anything that counts. */
   payingCount: number;
-  /** What referred people spent that counts toward the share. */
+  /** What referred people spent that counts toward the share, after
+   * the app stores' cut. */
   revenueCents: number;
   referralEarnedCents: number;
   creditsCents: number;
@@ -88,8 +103,9 @@ export function computeCreatorEarnings({
     if (!window || p.refunded || p.amountCents <= 0) continue;
     const at = new Date(p.createdAt).getTime();
     if (at < window.from || at >= window.until) continue;
-    revenueCents += p.amountCents;
-    perPerson.set(p.buyerId, (perPerson.get(p.buyerId) ?? 0) + p.amountCents);
+    const net = afterStoreFee(p.amountCents, p.store);
+    revenueCents += net;
+    perPerson.set(p.buyerId, (perPerson.get(p.buyerId) ?? 0) + net);
   }
 
   const referralEarnedCents = Math.floor((revenueCents * deal.referralShareBps) / 10000);
