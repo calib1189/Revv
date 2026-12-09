@@ -1,5 +1,8 @@
 import { RANK_LABELS, RANK_TEXT_COLORS, tierProgress } from "@/lib/rating/rank";
 import type { RankMovement } from "@/lib/leaderboard/movement";
+import type { BuildRatingSubscores } from "@/lib/providers/rating-provider";
+import { SUBSCORE_ORDER, subscoreLabels } from "@/lib/rating/subscore-labels";
+import type { VehicleKind } from "@/lib/vehicles/category";
 
 /**
  * What the iPhone home screen widget shows for a car: everything is
@@ -27,6 +30,11 @@ export interface WidgetCar {
   movement: string | null;
   /** "1.25 to Diamond", or null at the top tier or unrated. */
   nextTier: string | null;
+  /** 0–1 through the current tier's band (1 at the top tier), for the
+   * progress bar; null unrated. */
+  progress: number | null;
+  /** The five rating categories, 0–100, in display order; empty unrated. */
+  subscores: { label: string; value: number }[];
   /** Where the widget opens in the app. */
   url: string;
 }
@@ -42,6 +50,8 @@ export interface WidgetCarInput {
   score: number | null;
   rank: number | null;
   movement: RankMovement | undefined;
+  subscores?: BuildRatingSubscores | null;
+  kind?: VehicleKind;
 }
 
 export function formatMovement(movement: RankMovement | undefined): string | null {
@@ -75,6 +85,15 @@ export function buildWidgetCar(input: WidgetCarInput, siteUrl: string): WidgetCa
       progress?.next && progress.pointsToNext != null
         ? `${progress.pointsToNext.toFixed(2)} to ${RANK_LABELS[progress.next]}`
         : null,
+    progress: progress ? Math.round(progress.withinTier * 1000) / 1000 : null,
+    subscores:
+      input.score != null && input.subscores
+        ? SUBSCORE_ORDER.map((key) => ({
+            // "Wheels/Fitment" is too long for a widget row.
+            label: key === "wheelsFitment" ? "Fitment" : subscoreLabels(input.kind)[key],
+            value: Math.round(input.subscores![key]),
+          }))
+        : [],
     url: `${siteUrl}/garage/${input.vehicleId}`,
   };
 }

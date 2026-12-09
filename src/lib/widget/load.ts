@@ -6,7 +6,8 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 import { getMediaById, publicMediaUrl } from "@/lib/db/media";
 import { loadRankMovement } from "@/lib/leaderboard/load-movement";
 import { computeRankPosition } from "@/lib/rating/rank-position";
-import { isOnMainBoard } from "@/lib/vehicles/category";
+import { isOnMainBoard, vehicleKind } from "@/lib/vehicles/category";
+import { parseSubscores } from "@/lib/rating/parse-subscores";
 import { SITE_URL } from "@/lib/site-url";
 import { buildWidgetCar, type WidgetCar } from "@/lib/widget/car";
 
@@ -51,6 +52,8 @@ export async function loadWidgetCar(supabase: SupabaseClient<Database>, vehicleI
       score,
       rank,
       movement,
+      subscores: parseSubscores(build?.ai_rating_subscores),
+      kind: vehicleKind(vehicle.category),
     },
     SITE_URL,
   );

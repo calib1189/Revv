@@ -30,6 +30,13 @@ struct WidgetCar: Codable {
     let rank: Int?
     let movement: String?
     let nextTier: String?
+    let progress: Double?
+    let subscores: [Subscore]?
+
+    struct Subscore: Codable, Hashable {
+        let label: String
+        let value: Int
+    }
 }
 
 enum CarState {
@@ -162,7 +169,15 @@ extension WidgetCar {
         tierColor: "#5be3a9",
         rank: 24,
         movement: "▲3",
-        nextTier: "1.60 to Diamond"
+        nextTier: "1.60 to Diamond",
+        progress: 0.68,
+        subscores: [
+            .init(label: "Appearance", value: 91),
+            .init(label: "Performance", value: 84),
+            .init(label: "Fitment", value: 88),
+            .init(label: "Interior", value: 72),
+            .init(label: "Modifications", value: 86),
+        ]
     )
 }
 
@@ -182,7 +197,7 @@ extension Color {
     }
 }
 
-private let ground = Color(red: 0.04, green: 0.04, blue: 0.045)
+private let ground = Color(red: 0.043, green: 0.043, blue: 0.051)
 private let brand = Color(red: 1, green: 0.27, blue: 0.2)
 
 private func deepLink(_ car: WidgetCar?) -> URL? {
@@ -190,8 +205,12 @@ private func deepLink(_ car: WidgetCar?) -> URL? {
     return URL(string: "sorza://garage?id=\(car.vehicleId)")
 }
 
-/// The photo, or a quiet dark fill without one.
-struct CarBackdrop: View {
+extension WidgetCar {
+    var tint: Color { Color(hex: tierColor) }
+}
+
+/// The photo, cropped to fill, or a quiet dark fill without one.
+struct CarPhoto: View {
     let photo: UIImage?
     var body: some View {
         GeometryReader { geo in
@@ -202,8 +221,21 @@ struct CarBackdrop: View {
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
             } else {
-                LinearGradient(colors: [Color(white: 0.14), ground], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Color(white: 0.16), ground], startPoint: .top, endPoint: .bottom)
             }
+        }
+    }
+}
+
+/// The dark panel behind the numbers, lit from one corner in the tier's
+/// colour, so a Diamond car's widget looks different from a Gold one's.
+struct TierGlow: View {
+    let car: WidgetCar
+    var at: UnitPoint = .topTrailing
+    var body: some View {
+        ZStack {
+            ground
+            RadialGradient(colors: [car.tint.opacity(0.28), .clear], center: at, startRadius: 0, endRadius: 260)
         }
     }
 }
@@ -211,9 +243,19 @@ struct CarBackdrop: View {
 struct Wordmark: View {
     var body: some View {
         Text("SORZA")
-            .font(.system(size: 10, weight: .heavy))
-            .tracking(1.6)
+            .font(.system(size: 9, weight: .black))
+            .tracking(1.8)
             .foregroundStyle(.white.opacity(0.9))
+    }
+}
+
+struct MicroLabel: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 8, weight: .black))
+            .tracking(1.4)
+            .foregroundStyle(.white.opacity(0.45))
     }
 }
 
@@ -222,50 +264,81 @@ struct RankChip: View {
     var body: some View {
         if let rank = car.rank {
             HStack(spacing: 3) {
-                Text("#\(rank)").font(.system(size: 12, weight: .bold)).monospacedDigit()
+                Text("#\(rank)").font(.system(size: 11, weight: .bold)).monospacedDigit()
                 if let movement = car.movement {
                     Text(movement)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(movement.hasPrefix("▼") ? Color(red: 1, green: 0.45, blue: 0.42) : Color(red: 0.4, green: 0.9, blue: 0.6))
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(movement.hasPrefix("▼") ? Color(red: 1, green: 0.45, blue: 0.42) : Color(red: 0.37, green: 0.89, blue: 0.6))
                 }
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(.black.opacity(0.45), in: Capsule())
+            .padding(.vertical, 2.5)
+            .background(.black.opacity(0.42), in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.15), lineWidth: 0.5))
         }
     }
 }
 
-struct ScoreBlock: View {
+struct TierLabel: View {
+    let car: WidgetCar
+    var body: some View {
+        if let tier = car.tier {
+            Text(tier.uppercased())
+                .font(.system(size: 9, weight: .black))
+                .tracking(1.4)
+                .foregroundStyle(car.tint)
+                .shadow(color: car.tint.opacity(0.5), radius: 5)
+        } else {
+            Text("TAP TO RATE")
+                .font(.system(size: 9, weight: .black))
+                .tracking(1.4)
+                .foregroundStyle(brand)
+        }
+    }
+}
+
+struct ScoreText: View {
     let car: WidgetCar
     let size: CGFloat
-    var alignment: HorizontalAlignment = .leading
     var body: some View {
-        VStack(alignment: alignment, spacing: 1) {
-            if let score = car.score {
-                Text(score)
-                    .font(.system(size: size, weight: .bold))
-                    .monospacedDigit()
-                    .tracking(-0.5)
-                    .foregroundStyle(.white)
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
-                if let tier = car.tier {
-                    Text(tier.uppercased())
-                        .font(.system(size: 10, weight: .heavy))
-                        .tracking(1.2)
-                        .foregroundStyle(Color(hex: car.tierColor))
-                }
-            } else {
-                Text("Not rated")
-                    .font(.system(size: size * 0.55, weight: .bold))
-                    .foregroundStyle(.white)
-                Text("TAP TO RATE")
-                    .font(.system(size: 10, weight: .heavy))
-                    .tracking(1.2)
-                    .foregroundStyle(brand)
+        Text(car.score ?? "Not rated")
+            .font(.system(size: car.score == nil ? size * 0.6 : size, weight: .bold))
+            .monospacedDigit()
+            .tracking(car.score == nil ? 0 : -1)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+}
+
+/// How far through the tier the car is, in the tier's colour.
+struct TierBar: View {
+    let car: WidgetCar
+    var height: CGFloat = 3
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.15))
+                Capsule()
+                    .fill(LinearGradient(colors: [car.tint.opacity(0.65), car.tint], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(height, geo.size.width * CGFloat(car.progress ?? 0)))
+                    .shadow(color: car.tint.opacity(0.8), radius: 4)
             }
+        }
+        .frame(height: height)
+        .opacity(car.score == nil ? 0 : 1)
+    }
+}
+
+struct NextTierText: View {
+    let car: WidgetCar
+    var body: some View {
+        if car.score != nil {
+            Text(car.nextTier ?? "Top tier")
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.55))
+                .lineLimit(1)
         }
     }
 }
@@ -274,21 +347,28 @@ struct SmallCarView: View {
     let car: WidgetCar
     let photo: UIImage?
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            CarBackdrop(photo: photo)
+        ZStack {
+            CarPhoto(photo: photo)
             LinearGradient(
-                colors: [.black.opacity(0.35), .clear, .black.opacity(0.85)],
+                stops: [
+                    .init(color: .black.opacity(0.45), location: 0),
+                    .init(color: .clear, location: 0.32),
+                    .init(color: .clear, location: 0.42),
+                    .init(color: .black.opacity(0.92), location: 1),
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Wordmark()
                     Spacer(minLength: 4)
                     RankChip(car: car)
                 }
                 Spacer(minLength: 0)
-                ScoreBlock(car: car, size: 30)
+                TierLabel(car: car)
+                ScoreText(car: car, size: 34)
+                TierBar(car: car).padding(.top, 4)
             }
             .padding(12)
         }
@@ -299,47 +379,143 @@ struct MediumCarView: View {
     let car: WidgetCar
     let photo: UIImage?
     var body: some View {
-        ZStack {
-            CarBackdrop(photo: photo)
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0.15),
-                    .init(color: .black.opacity(0.55), location: 0.55),
-                    .init(color: .black.opacity(0.9), location: 1),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
-            HStack(alignment: .bottom, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Wordmark()
-                    Spacer(minLength: 0)
-                    Text(car.title)
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                    Text("@\(car.username)")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 4) {
-                    RankChip(car: car)
-                    Spacer(minLength: 0)
-                    ScoreBlock(car: car, size: 34, alignment: .trailing)
-                    if let next = car.nextTier {
-                        Text(next)
-                            .font(.system(size: 10, weight: .semibold))
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                TierGlow(car: car)
+                CarPhoto(photo: photo)
+                    .frame(width: geo.size.width * 0.56)
+                    .overlay(
+                        LinearGradient(
+                            stops: [.init(color: .clear, location: 0.55), .init(color: ground, location: 1)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .overlay(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black.opacity(0.4), location: 0),
+                                .init(color: .clear, location: 0.3),
+                                .init(color: .clear, location: 0.5),
+                                .init(color: .black.opacity(0.85), location: 1),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Wordmark()
+                        Spacer(minLength: 0)
+                        Text(car.title)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                        Text("@\(car.username)")
+                            .font(.system(size: 10.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.65))
                             .lineLimit(1)
                     }
+                    .padding(.trailing, 14)
+                    .frame(width: geo.size.width * 0.56 - 12, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Spacer(minLength: 0)
+                            RankChip(car: car)
+                        }
+                        Spacer(minLength: 0)
+                        MicroLabel(text: "SORZA SCORE")
+                        ScoreText(car: car, size: 36)
+                        TierLabel(car: car)
+                        TierBar(car: car).padding(.top, 4)
+                        NextTierText(car: car)
+                    }
                 }
-                .frame(maxWidth: 150, alignment: .trailing)
+                .padding(12)
+                .padding(.trailing, 2)
             }
-            .padding(14)
+        }
+    }
+}
+
+struct LargeCarView: View {
+    let car: WidgetCar
+    let photo: UIImage?
+    var body: some View {
+        ZStack {
+            TierGlow(car: car, at: .bottomTrailing)
+            VStack(spacing: 0) {
+                ZStack {
+                    CarPhoto(photo: photo)
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black.opacity(0.45), location: 0),
+                            .init(color: .clear, location: 0.3),
+                            .init(color: .clear, location: 0.55),
+                            .init(color: ground, location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack {
+                            Wordmark()
+                            Spacer(minLength: 4)
+                            RankChip(car: car)
+                        }
+                        Spacer(minLength: 0)
+                        Text(car.title)
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text("\(car.subtitle) · @\(car.username)")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.65))
+                            .lineLimit(1)
+                    }
+                    .padding(14)
+                }
+                .frame(maxHeight: .infinity)
+                .layoutPriority(1)
+
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        MicroLabel(text: "SORZA SCORE")
+                        ScoreText(car: car, size: 38)
+                        TierLabel(car: car)
+                        Spacer(minLength: 0)
+                        TierBar(car: car)
+                        NextTierText(car: car)
+                    }
+                    .frame(width: 118, alignment: .leading)
+                    VStack(spacing: 0) {
+                        ForEach(car.subscores ?? [], id: \.self) { sub in
+                            VStack(spacing: 3) {
+                                HStack {
+                                    Text(sub.label).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+                                    Spacer(minLength: 4)
+                                    Text("\(sub.value)").font(.system(size: 10, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                                }
+                                GeometryReader { geo in
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(.white.opacity(0.12))
+                                        Capsule()
+                                            .fill(car.tint.opacity(0.55 + Double(sub.value) / 100 * 0.45))
+                                            .frame(width: geo.size.width * CGFloat(min(100, max(0, sub.value))) / 100)
+                                    }
+                                }
+                                .frame(height: 3)
+                            }
+                            .frame(maxHeight: .infinity)
+                        }
+                    }
+                }
+                .frame(height: 150)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 14)
+                .padding(.top, 6)
+            }
         }
     }
 }
@@ -358,7 +534,9 @@ struct NoCarView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(14)
-        .background(ground)
+        .background(
+            RadialGradient(colors: [brand.opacity(0.25), .clear], center: .topTrailing, startRadius: 0, endRadius: 220)
+        )
     }
 }
 
@@ -375,13 +553,16 @@ struct RectangularView: View {
             }
         case .car(let car, _):
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
-                    Text(car.score ?? "Not rated").font(.system(size: 20, weight: .bold)).monospacedDigit()
+                Text((["SORZA", car.tier?.uppercased()].compactMap { $0 }).joined(separator: " · "))
+                    .font(.system(size: 10, weight: .black))
+                    .tracking(1.2)
+                    .opacity(0.75)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(car.score ?? "Not rated").font(.system(size: 22, weight: .bold)).monospacedDigit()
                     if let rank = car.rank { Text("#\(rank)").font(.system(size: 13, weight: .bold)).monospacedDigit() }
+                    if let movement = car.movement { Text(movement).font(.system(size: 11, weight: .bold)) }
                 }
-                Text([car.tier, car.movement].compactMap { $0 }.joined(separator: " · "))
-                    .font(.system(size: 12, weight: .semibold))
-                Text(car.title).font(.system(size: 12)).lineLimit(1)
+                Text(car.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
             }
             .widgetAccentable()
         }
@@ -395,7 +576,10 @@ struct CircularView: View {
             Gauge(value: value, in: 0...100) {
                 Text("SORZA")
             } currentValueLabel: {
-                Text(String(Int(value.rounded(.down)))).monospacedDigit()
+                VStack(spacing: -1) {
+                    Text(String(Int(value.rounded(.down)))).font(.system(size: 18, weight: .bold)).monospacedDigit()
+                    Text("SORZA").font(.system(size: 6, weight: .black)).tracking(0.8)
+                }
             }
             .gaugeStyle(.accessoryCircularCapacity)
         } else {
@@ -442,10 +626,10 @@ struct SorzaWidgetView: View {
             switch entry.state {
             case .noCar: NoCarView()
             case .car(let car, let photo):
-                if family == .systemSmall {
-                    SmallCarView(car: car, photo: photo)
-                } else {
-                    MediumCarView(car: car, photo: photo)
+                switch family {
+                case .systemSmall: SmallCarView(car: car, photo: photo)
+                case .systemLarge: LargeCarView(car: car, photo: photo)
+                default: MediumCarView(car: car, photo: photo)
                 }
             }
         }
@@ -481,8 +665,8 @@ struct SorzaCarWidget: Widget {
             SorzaWidgetView(entry: entry)
         }
         .configurationDisplayName("My car")
-        .description("Your car's SORZA score, tier and place on the leaderboard.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .description("Your car's SORZA score, tier, rating breakdown and place on the leaderboard.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
         .edgeToEdge()
     }
 }
