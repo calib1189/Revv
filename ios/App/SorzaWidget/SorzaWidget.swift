@@ -343,13 +343,25 @@ extension View {
     func textOnPhoto() -> some View { shadow(color: .black.opacity(0.55), radius: 3, y: 1) }
 }
 
+/// The real SORZA wordmark (SorzaWordmark.png, rendered from the same
+/// SVG the posters and cards use), white with the red A accent.
 struct Wordmark: View {
+    var height: CGFloat = 7.5
     var body: some View {
-        Text("SORZA")
-            .font(.system(size: 9, weight: .black))
-            .tracking(1.8)
-            .foregroundStyle(.white)
-            .textOnPhoto()
+        if let image = UIImage(named: "SorzaWordmark") {
+            Image(uiImage: image)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(height: height)
+                .textOnPhoto()
+        } else {
+            Text("SORZA")
+                .font(.system(size: 9, weight: .black))
+                .tracking(1.8)
+                .foregroundStyle(.white)
+                .textOnPhoto()
+        }
     }
 }
 

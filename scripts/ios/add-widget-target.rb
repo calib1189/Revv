@@ -24,10 +24,12 @@ widget = project.new_target(:app_extension, NAME, :ios, "16.0", nil, :swift)
 
 group = project.main_group.new_group(NAME, NAME)
 source = group.new_reference("SorzaWidget.swift")
+wordmark = group.new_reference("SorzaWordmark.png")
 group.new_reference("Info.plist")
 group.new_reference("SorzaWidget.entitlements")
 widget.add_file_references([source])
 widget.add_system_frameworks(%w[WidgetKit SwiftUI])
+widget.add_resources([wordmark])
 
 widget.build_configurations.each do |config|
   s = config.build_settings

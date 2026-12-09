@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { WORDMARK_DATA_URI } from "@/lib/brand/wordmark";
 
 export const alt = "SORZA: rate your car with AI and climb the leaderboard";
 export const size = { width: 1200, height: 630 };
@@ -22,7 +23,8 @@ export default function OgImage() {
           color: "#f4f4f5",
         }}
       >
-        <div style={{ display: "flex", fontSize: 38, fontWeight: 700, letterSpacing: 8 }}>SORZA</div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the OG renderer only draws plain <img> */}
+        <img src={WORDMARK_DATA_URI} alt="" width={319} height={32} style={{ width: 319, height: 32 }} />
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 88, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>Rate your car with AI.</div>
           <div style={{ display: "flex", marginTop: 22, fontSize: 36, color: "rgba(244,244,245,0.72)" }}>

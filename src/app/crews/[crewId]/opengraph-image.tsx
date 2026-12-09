@@ -5,6 +5,7 @@ import { getCrewStats } from "@/lib/db/crew-stats";
 import { coverPhoto } from "@/lib/og/cover-photo";
 import { rankForScore, RANK_LABELS, RANK_TEXT_COLORS } from "@/lib/rating/rank";
 import { CREW_SCORE_SLOTS } from "@/lib/crews/crew-score";
+import { WORDMARK_DATA_URI } from "@/lib/brand/wordmark";
 
 export const alt = "A crew on SORZA";
 export const size = { width: 1200, height: 630 };
@@ -70,7 +71,8 @@ export default async function OgImage({ params }: { params: Promise<{ crewId: st
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ display: "flex", color: "#f4f4f5", fontSize: 34, fontWeight: 700, letterSpacing: 6 }}>SORZA</div>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the OG renderer only draws plain <img> */}
+            <img src={WORDMARK_DATA_URI} alt="" width={279} height={28} style={{ width: 279, height: 28 }} />
             <div style={{ display: "flex", color: "rgba(244,244,245,0.85)", fontSize: 26 }}>Join the crew</div>
           </div>
 
