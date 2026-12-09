@@ -34,11 +34,14 @@ export function InviteView({
   username,
   invitees,
   inviterSlot,
+  creatorSlot,
   challenge,
 }: {
   username: string;
   invitees: InviteeRow[];
   inviterSlot?: ReactNode;
+  /** A creator partner's earnings (features/creators), above everything. */
+  creatorSlot?: ReactNode;
   challenge?: InviteChallengeState | null;
 }) {
   const counted = countedInvites(invitees.map((i) => ({ hasCar: i.counts })));
@@ -55,6 +58,7 @@ export function InviteView({
       </p>
 
       <div className="mt-6 flex flex-col gap-8">
+        {creatorSlot}
         {challenge && <ChallengeCard challenge={challenge} waiting={waiting > 0 && counted === 0} />}
         <InviteLinkCard url={`${SITE_URL}${invitePath(username)}`} username={username} />
 

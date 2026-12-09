@@ -2,6 +2,7 @@ import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { getProfileByUserId, getProfileByUsername } from "@/lib/db/profiles";
+import { creatorForRefCode } from "@/lib/db/creators";
 import { getReferralForInvitee, insertReferral, type Referral } from "@/lib/db/referrals";
 import { canNameInviter, parseInviterInput } from "@/lib/invites/tiers";
 import { sendPushToUser } from "@/lib/push/send";
@@ -25,11 +26,18 @@ export async function recordInvite(
   const username = parseInviterInput(inviterInput);
   if (!username) return { ok: false, error: "Enter the username of the person who invited you." };
 
-  const [invitee, existing, inviter] = await Promise.all([
+  const [invitee, existing, byUsername] = await Promise.all([
     getProfileByUserId(supabase, inviteeId),
     getReferralForInvitee(supabase, inviteeId),
     getProfileByUsername(supabase, username),
   ]);
+  // Not a username: maybe a creator partner's invite code (0150), as in
+  // sorza.net/download?ref=sixgarage.
+  let inviter = byUsername;
+  if (!inviter) {
+    const creatorId = await creatorForRefCode(supabase, username).catch(() => null);
+    inviter = creatorId ? await getProfileByUserId(supabase, creatorId) : null;
+  }
   if (existing) return { ok: false, error: "You've already said who invited you." };
   if (!invitee || !canNameInviter(invitee.created_at, Date.now())) {
     return { ok: false, error: "Only accounts in their first week can add who invited them." };

@@ -275,6 +275,56 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["announcement_views"]["Insert"]>;
         Relationships: never[];
       };
+      creator_partners: {
+        Row: {
+          user_id: string;
+          ref_code: string | null;
+          referral_share_bps: number;
+          referral_months: number;
+          sponsorship_share_bps: number;
+          merch_share_bps: number;
+          started_at: string;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          ref_code?: string | null;
+          referral_share_bps?: number;
+          referral_months?: number;
+          sponsorship_share_bps?: number;
+          merch_share_bps?: number;
+          started_at?: string;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["creator_partners"]["Insert"]>;
+        Relationships: never[];
+      };
+      creator_ledger: {
+        Row: {
+          id: string;
+          partner_id: string;
+          kind: "credit" | "payout";
+          amount_cents: number;
+          note: string;
+          happened_at: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          partner_id: string;
+          kind: "credit" | "payout";
+          amount_cents: number;
+          note: string;
+          happened_at?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["creator_ledger"]["Insert"]>;
+        Relationships: never[];
+      };
       referrals: {
         Row: {
           invitee_id: string;

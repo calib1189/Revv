@@ -18,7 +18,18 @@ const EMBLEMS = ["bronze", "gold", "emerald", "diamond", "cosmic"] as const;
  * their real browser if the button does nothing. Visitors inside a
  * social app's browser get that instruction as a callout.
  */
-export function GetAppPage({ inApp, platform }: { inApp: InAppBrowser | null; platform: "ios" | "android" | "other" }) {
+export function GetAppPage({
+  inApp,
+  platform,
+  inviteCode = null,
+}: {
+  inApp: InAppBrowser | null;
+  platform: "ios" | "android" | "other";
+  /** From ?ref=: someone's username or creator code. An app installed
+   * from the store can't see the link, so the page says what to type
+   * when the app asks who invited them. */
+  inviteCode?: string | null;
+}) {
   const browser = platform === "ios" ? "Safari" : platform === "android" ? "Chrome" : "Safari/Chrome";
   const escape = `If tapping doesn't work, tap the three dots (•••) in the top corner and select 'Open in ${browser}'.`;
 
@@ -63,6 +74,13 @@ export function GetAppPage({ inApp, platform }: { inApp: InAppBrowser | null; pl
 
         <StoreBadges platform={platform} className="justify-center pt-1" />
       </div>
+
+      {inviteCode && (
+        <p className="mt-6 max-w-[34ch] text-[0.875rem] leading-relaxed text-muted">
+          Invited by <span className="font-semibold text-foreground">{inviteCode}</span>. When the app asks
+          &quot;Did someone invite you?&quot;, type <span className="font-semibold text-foreground">{inviteCode}</span>.
+        </p>
+      )}
 
       <p className="mt-5 text-[0.8125rem] text-muted">
         On a computer?{" "}

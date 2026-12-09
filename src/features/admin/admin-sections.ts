@@ -154,6 +154,13 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
         color: "#64d2ff",
       },
       {
+        href: "/admin/creators",
+        label: "Creators",
+        description: "Revenue-share deals, what each is owed, payouts",
+        icon: ReceiptIcon,
+        color: "#ffd60a",
+      },
+      {
         href: "/admin/analytics",
         label: "Analytics",
         description: "Totals and activity over 30 days",
