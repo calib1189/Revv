@@ -1,4 +1,5 @@
 import SwiftUI
+import Vision
 import WidgetKit
 
 // The SORZA home screen and lock screen widget: your car, its SORZA
@@ -40,10 +41,17 @@ struct WidgetCar: Codable {
     }
 }
 
+/// The car's photo, with where the car is in it (0–1 of the image, from
+/// the top left) when Vision found it.
+struct CarImage {
+    let image: UIImage
+    let focus: CGRect?
+}
+
 enum CarState {
     /// Signed out, or no car yet.
     case noCar
-    case car(WidgetCar, UIImage?)
+    case car(WidgetCar, CarImage?)
 }
 
 struct CarEntry: TimelineEntry {
@@ -65,22 +73,32 @@ private enum Store {
         return try? JSONDecoder().decode(WidgetCar.self, from: data)
     }
 
-    static func savedPhoto(for car: WidgetCar) -> UIImage? {
+    static func savedPhoto(for car: WidgetCar) -> CarImage? {
         guard car.photoUrl != nil,
               defaults?.string(forKey: "photoUrl") == car.photoUrl,
               let file = photoFile,
-              let data = try? Data(contentsOf: file) else { return nil }
-        return UIImage(data: data)
+              let data = try? Data(contentsOf: file),
+              let image = UIImage(data: data) else { return nil }
+        var focus: CGRect?
+        if let box = defaults?.array(forKey: "photoFocus") as? [Double], box.count == 4 {
+            focus = CGRect(x: box[0], y: box[1], width: box[2], height: box[3])
+        }
+        return CarImage(image: image, focus: focus)
     }
 
     static func save(car: WidgetCar, data: Data) {
         defaults?.set(data, forKey: "car")
     }
 
-    static func save(photo: Data, url: String) {
+    static func save(photo: Data, url: String, focus: CGRect?) {
         guard let file = photoFile else { return }
         try? photo.write(to: file, options: .atomic)
         defaults?.set(url, forKey: "photoUrl")
+        if let focus {
+            defaults?.set([focus.minX, focus.minY, focus.width, focus.height].map { Double($0) }, forKey: "photoFocus")
+        } else {
+            defaults?.removeObject(forKey: "photoFocus")
+        }
     }
 }
 
@@ -93,6 +111,23 @@ private func downscaled(_ image: UIImage, maxWidth: CGFloat = 700) -> UIImage {
     return UIGraphicsImageRenderer(size: size, format: format).image { _ in
         image.draw(in: CGRect(origin: .zero, size: size))
     }
+}
+
+/// Where the car is in the photo, found once when the photo is saved:
+/// Apple's on-device saliency detection, which picks out the main
+/// subject. Small specks (a sign, a cone) are ignored; what's left is
+/// joined into one box. Nil when it finds nothing, and the photo is then
+/// simply centred.
+private func findCar(in image: UIImage) -> CGRect? {
+    guard let cgImage = image.cgImage else { return nil }
+    let request = VNGenerateObjectnessBasedSaliencyImageRequest()
+    try? VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([request])
+    guard let objects = request.results?.first?.salientObjects else { return nil }
+    let boxes = objects.map(\.boundingBox).filter { $0.width * $0.height >= 0.02 }
+    guard var box = boxes.first else { return nil }
+    for other in boxes.dropFirst() { box = box.union(other) }
+    // Vision measures from the bottom left; the views from the top left.
+    return CGRect(x: box.minX, y: 1 - box.maxY, width: box.width, height: box.height)
 }
 
 private func loadState() async -> CarState {
@@ -121,9 +156,10 @@ private func loadState() async -> CarState {
            (result.1 as? HTTPURLResponse)?.statusCode == 200,
            let image = UIImage(data: result.0) {
             let small = downscaled(image)
-            photo = small
+            let focus = findCar(in: small)
+            photo = CarImage(image: small, focus: focus)
             if let jpeg = small.jpegData(compressionQuality: 0.8) {
-                Store.save(photo: jpeg, url: photoUrl)
+                Store.save(photo: jpeg, url: photoUrl, focus: focus)
             }
         }
     }
@@ -211,16 +247,66 @@ extension WidgetCar {
     var tint: Color { Color(hex: tierColor) }
 }
 
-/// The photo, cropped to fill, or a quiet dark fill without one.
+/// The part of a widget the car should sit in: what's left once the
+/// text, ring or score card is drawn over the photo. Fractions of the
+/// widget, from the top left.
+struct ClearArea {
+    var x0: CGFloat = 0, x1: CGFloat = 1, y0: CGFloat = 0, y1: CGFloat = 1
+    static let whole = ClearArea()
+}
+
+/// How big to draw the photo and where, so the car lands in the middle of
+/// the clear area. The photo always covers the whole widget (no edge ever
+/// shows). Beyond that it zooms in, up to 1.6x, for two reasons: so a car
+/// that's small in the shot fills about 85% of the clear area, and so
+/// there's room to slide the car into the clear area at all. It never
+/// zooms so far that any of the car is cut off by the widget's edge.
+func photoLayout(image: CGSize, focus: CGRect?, in box: CGSize, clear: ClearArea) -> (size: CGSize, offset: CGPoint) {
+    guard image.width > 0, image.height > 0, box.width > 0, box.height > 0 else { return (box, .zero) }
+    let cover = max(box.width / image.width, box.height / image.height)
+    let target = CGPoint(x: box.width * (clear.x0 + clear.x1) / 2, y: box.height * (clear.y0 + clear.y1) / 2)
+    var center = CGPoint(x: 0.5, y: 0.5)
+    var scale = cover
+    if let focus, focus.width > 0, focus.height > 0 {
+        center = CGPoint(x: min(max(focus.midX, 0), 1), y: min(max(focus.midY, 0), 1))
+        let carW = focus.width * image.width
+        let carH = focus.height * image.height
+        let clearW = box.width * (clear.x1 - clear.x0)
+        let clearH = box.height * (clear.y1 - clear.y0)
+        // The car at 85% of the clear area.
+        let fill = min(clearW * 0.85 / carW, clearH * 0.85 / carH)
+        // Room to move the car's centre onto the target.
+        let roomX = center.x < 1 && center.x > 0
+            ? max((box.width - target.x) / ((1 - center.x) * image.width), target.x / (center.x * image.width))
+            : cover
+        let roomY = center.y < 1 && center.y > 0
+            ? max((box.height - target.y) / ((1 - center.y) * image.height), target.y / (center.y * image.height))
+            : cover
+        // The whole car still inside the widget.
+        let fits = min(box.width / carW, box.height / carH)
+        let ceiling = min(cover * 1.6, max(cover, fits))
+        scale = min(max(cover, fill, roomX, roomY), ceiling)
+    }
+    let size = CGSize(width: image.width * scale, height: image.height * scale)
+    let x = min(0, max(box.width - size.width, target.x - center.x * size.width))
+    let y = min(0, max(box.height - size.height, target.y - center.y * size.height))
+    return (size, CGPoint(x: x, y: y))
+}
+
+/// The photo framed on the car (photoLayout), or a quiet dark fill
+/// without one.
 struct CarPhoto: View {
-    let photo: UIImage?
+    let photo: CarImage?
+    var clear: ClearArea = .whole
     var body: some View {
         GeometryReader { geo in
             if let photo {
-                Image(uiImage: photo)
+                let layout = photoLayout(image: photo.image.size, focus: photo.focus, in: geo.size, clear: clear)
+                Image(uiImage: photo.image)
                     .resizable()
-                    .scaledToFill()
-                    .frame(width: geo.size.width, height: geo.size.height)
+                    .frame(width: layout.size.width, height: layout.size.height)
+                    .offset(x: layout.offset.x, y: layout.offset.y)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                     .clipped()
             } else {
                 LinearGradient(colors: [Color(white: 0.16), ground], startPoint: .top, endPoint: .bottom)
@@ -341,10 +427,10 @@ struct TierBar: View {
 
 struct SmallCarView: View {
     let car: WidgetCar
-    let photo: UIImage?
+    let photo: CarImage?
     var body: some View {
         ZStack {
-            CarPhoto(photo: photo)
+            CarPhoto(photo: photo, clear: ClearArea(y1: 0.72))
             BottomScrim(from: 0.45)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -405,10 +491,10 @@ struct ScoreRing: View {
 
 struct MediumCarView: View {
     let car: WidgetCar
-    let photo: UIImage?
+    let photo: CarImage?
     var body: some View {
         ZStack {
-            CarPhoto(photo: photo)
+            CarPhoto(photo: photo, clear: ClearArea(x1: 0.58))
             BottomScrim(from: 0.5)
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -445,10 +531,10 @@ struct MediumCarView: View {
 
 struct LargeCarView: View {
     let car: WidgetCar
-    let photo: UIImage?
+    let photo: CarImage?
     var body: some View {
         ZStack {
-            CarPhoto(photo: photo)
+            CarPhoto(photo: photo, clear: ClearArea(y1: 0.52))
             BottomScrim(from: 0.3)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
