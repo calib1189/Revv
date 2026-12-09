@@ -120,8 +120,8 @@ function useScoreChange(from: number | null, to: number | null, ms = 1700, delay
   return value;
 }
 
-/** The score inside a ring that fills to how far you are through your
- * tier: the one signature piece of the sheet. On a first look it counts
+/** The score inside a ring that fills to the score out of 100 (full is a
+ * perfect 100): the one signature piece of the sheet. On a first look it counts
  * up; when the score changed since you last looked, `changing` is the
  * score on its way from the old number to the new, and the ring and its
  * colour follow it (through a tier change, if there is one). */
@@ -136,7 +136,10 @@ function ScoreRing({ hero, changing }: { hero: PulseData["hero"]; changing: numb
     const id = setTimeout(() => setArmed(true), 250);
     return () => clearTimeout(id);
   }, [armed]);
-  const progress = changing !== null ? tierProgress(changing).withinTier : armed ? (hero.withinTier ?? 0) : 0;
+  // Out of 100, so a full ring means a perfect score and the ring always
+  // agrees with the number inside it (an 85 is 85% of the way round).
+  const target = changing ?? hero.score;
+  const progress = target !== null && (changing !== null || armed) ? Math.min(1, Math.max(0, target / 100)) : 0;
   return (
     <span className="relative block h-[132px] w-[132px] flex-shrink-0">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>

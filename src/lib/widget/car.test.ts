@@ -40,6 +40,7 @@ describe("buildWidgetCar", () => {
     );
     expect(car.progress).toBeGreaterThanOrEqual(0);
     expect(car.progress).toBeLessThanOrEqual(1);
+    expect(car.fill).toBe(0.899);
     expect(car.subscores.map((s) => s.label)).toEqual(["Appearance", "Performance", "Fitment", "Interior", "Modifications"]);
     expect(car.subscores[0].value).toBe(91);
     expect(buildWidgetCar({ ...base, subscores: car.subscores as never }, SITE).subscores).toEqual([]);

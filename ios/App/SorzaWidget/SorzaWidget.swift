@@ -31,6 +31,7 @@ struct WidgetCar: Codable {
     let movement: String?
     let nextTier: String?
     let progress: Double?
+    let fill: Double?
     let subscores: [Subscore]?
 
     struct Subscore: Codable, Hashable {
@@ -171,6 +172,7 @@ extension WidgetCar {
         movement: "▲3",
         nextTier: "1.60 to Diamond",
         progress: 0.68,
+        fill: 0.884,
         subscores: [
             .init(label: "Appearance", value: 91),
             .init(label: "Performance", value: 84),
@@ -360,9 +362,10 @@ struct SmallCarView: View {
     }
 }
 
-/// The app's score ring (Pulse): the tier's colour, filled as far as the
-/// car has come through its tier, the rest a faint track, with the
-/// score inside in the same colour.
+/// The app's score ring (Pulse): the tier's colour, filled to the score
+/// out of 100 (a full ring is a perfect 100), the rest a faint track,
+/// with the score inside in the same colour. It sits straight on the
+/// photo, on a soft shadow so it reads over a bright one.
 struct ScoreRing: View {
     let car: WidgetCar
     var body: some View {
@@ -370,10 +373,10 @@ struct ScoreRing: View {
             let size = min(geo.size.width, geo.size.height)
             let line = size * 0.067
             ZStack {
-                Circle().stroke(.white.opacity(0.1), lineWidth: line)
+                Circle().stroke(.white.opacity(0.25), lineWidth: line)
                 if car.score != nil {
                     Circle()
-                        .trim(from: 0, to: CGFloat(max(0.02, car.progress ?? 0)))
+                        .trim(from: 0, to: CGFloat(max(0.02, car.fill ?? 0)))
                         .stroke(car.tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
@@ -392,6 +395,7 @@ struct ScoreRing: View {
                 }
                 .padding(line * 1.6)
             }
+            .shadow(color: .black.opacity(0.6), radius: 6)
             .padding(line / 2)
             .frame(width: size, height: size)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -430,11 +434,9 @@ struct MediumCarView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
                 ScoreRing(car: car)
-                    .padding(11)
+                    .padding(4)
                     .frame(width: 138)
                     .frame(maxHeight: .infinity)
-                    .background(ground.opacity(0.8), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.1), lineWidth: 0.5))
             }
             .padding(10)
         }

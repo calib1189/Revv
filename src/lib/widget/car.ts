@@ -33,6 +33,8 @@ export interface WidgetCar {
   /** 0–1 through the current tier's band (1 at the top tier), for the
    * progress bar; null unrated. */
   progress: number | null;
+  /** The score out of 100 as 0–1, for the ring: full means 100/100. */
+  fill: number | null;
   /** The five rating categories, 0–100, in display order; empty unrated. */
   subscores: { label: string; value: number }[];
   /** Where the widget opens in the app. */
@@ -86,6 +88,7 @@ export function buildWidgetCar(input: WidgetCarInput, siteUrl: string): WidgetCa
         ? `${progress.pointsToNext.toFixed(2)} to ${RANK_LABELS[progress.next]}`
         : null,
     progress: progress ? Math.round(progress.withinTier * 1000) / 1000 : null,
+    fill: input.score == null ? null : Math.min(1, Math.max(0, Math.round(input.score * 10) / 1000)),
     subscores:
       input.score != null && input.subscores
         ? SUBSCORE_ORDER.map((key) => ({
