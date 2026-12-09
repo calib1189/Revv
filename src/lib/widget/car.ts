@@ -1,0 +1,80 @@
+import { RANK_LABELS, RANK_TEXT_COLORS, tierProgress } from "@/lib/rating/rank";
+import type { RankMovement } from "@/lib/leaderboard/movement";
+
+/**
+ * What the iPhone home screen widget shows for a car: everything is
+ * already formatted, so the Swift side (ios/App/SorzaWidget) only lays
+ * it out and never has to know how scores, tiers or ranks work. Read
+ * live from the car's active build every time; nothing here is stored.
+ */
+export interface WidgetCar {
+  vehicleId: string;
+  /** Nickname, else make and model: what the leaderboard calls it. */
+  title: string;
+  /** "2004 Nissan 350Z", under the title. */
+  subtitle: string;
+  username: string;
+  /** A resized copy of the car's main photo, or null without one. */
+  photoUrl: string | null;
+  /** "89.85", or null before the car's been rated. */
+  score: string | null;
+  tier: string | null;
+  /** The tier's colour as hex, for drawing on the dark widget. */
+  tierColor: string | null;
+  /** Place on the leaderboard, for an approved car on a board. */
+  rank: number | null;
+  /** "▲3", "▼1" or "NEW" over the last day, or null if it didn't move. */
+  movement: string | null;
+  /** "1.25 to Diamond", or null at the top tier or unrated. */
+  nextTier: string | null;
+  /** Where the widget opens in the app. */
+  url: string;
+}
+
+export interface WidgetCarInput {
+  vehicleId: string;
+  nickname: string | null;
+  year: number | null;
+  make: string;
+  model: string;
+  username: string;
+  photoUrl: string | null;
+  score: number | null;
+  rank: number | null;
+  movement: RankMovement | undefined;
+}
+
+export function formatMovement(movement: RankMovement | undefined): string | null {
+  if (!movement) return null;
+  if (movement.kind === "new") return "NEW";
+  if (movement.places === 0) return null;
+  return `${movement.kind === "up" ? "▲" : "▼"}${movement.places}`;
+}
+
+/** Photos go through the site's image resizer, so a widget refresh pulls
+ * a few dozen kilobytes from the CDN instead of the full upload from
+ * storage. 640 wide covers the medium widget at 3x. */
+export function widgetPhotoUrl(siteUrl: string, source: string): string {
+  return `${siteUrl}/_next/image?url=${encodeURIComponent(source)}&w=640&q=75`;
+}
+
+export function buildWidgetCar(input: WidgetCarInput, siteUrl: string): WidgetCar {
+  const progress = input.score == null ? null : tierProgress(input.score);
+  return {
+    vehicleId: input.vehicleId,
+    title: input.nickname?.trim() || `${input.make} ${input.model}`.trim() || "My car",
+    subtitle: [input.year, input.make, input.model].filter(Boolean).join(" "),
+    username: input.username,
+    photoUrl: input.photoUrl ? widgetPhotoUrl(siteUrl, input.photoUrl) : null,
+    score: input.score == null ? null : input.score.toFixed(2),
+    tier: progress ? RANK_LABELS[progress.tier] : null,
+    tierColor: progress ? RANK_TEXT_COLORS[progress.tier] : null,
+    rank: input.score == null ? null : input.rank,
+    movement: input.score == null ? null : formatMovement(input.movement),
+    nextTier:
+      progress?.next && progress.pointsToNext != null
+        ? `${progress.pointsToNext.toFixed(2)} to ${RANK_LABELS[progress.next]}`
+        : null,
+    url: `${siteUrl}/garage/${input.vehicleId}`,
+  };
+}

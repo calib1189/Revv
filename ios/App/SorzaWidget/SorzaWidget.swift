@@ -1,0 +1,495 @@
+import SwiftUI
+import WidgetKit
+
+// The SORZA home screen and lock screen widget: your car, its SORZA
+// score, tier and place on the leaderboard.
+//
+// The app tells it which car (HomeWidgetPlugin in MainViewController.swift
+// writes the car id into the shared App Group); the widget fetches that
+// car's details from /api/widget/car/[id] on its own schedule, already
+// formatted by src/lib/widget/car.ts. The last good answer and photo are
+// kept in the App Group, so a phone with no signal still shows the car.
+//
+// This target is added to the Xcode project at build time by
+// scripts/ios/add-widget-target.rb (run in the iOS TestFlight workflow).
+
+private let appGroup = "group.com.sorza.app"
+private let refreshMinutes = 30.0
+
+// MARK: - Data
+
+struct WidgetCar: Codable {
+    let vehicleId: String
+    let title: String
+    let subtitle: String
+    let username: String
+    let photoUrl: String?
+    let score: String?
+    let tier: String?
+    let tierColor: String?
+    let rank: Int?
+    let movement: String?
+    let nextTier: String?
+}
+
+enum CarState {
+    /// Signed out, or no car yet.
+    case noCar
+    case car(WidgetCar, UIImage?)
+}
+
+struct CarEntry: TimelineEntry {
+    let date: Date
+    let state: CarState
+}
+
+private enum Store {
+    static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
+
+    static var photoFile: URL? {
+        FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+            .appendingPathComponent("widget-car-photo.jpg")
+    }
+
+    static func savedCar() -> WidgetCar? {
+        guard let data = defaults?.data(forKey: "car") else { return nil }
+        return try? JSONDecoder().decode(WidgetCar.self, from: data)
+    }
+
+    static func savedPhoto(for car: WidgetCar) -> UIImage? {
+        guard car.photoUrl != nil,
+              defaults?.string(forKey: "photoUrl") == car.photoUrl,
+              let file = photoFile,
+              let data = try? Data(contentsOf: file) else { return nil }
+        return UIImage(data: data)
+    }
+
+    static func save(car: WidgetCar, data: Data) {
+        defaults?.set(data, forKey: "car")
+    }
+
+    static func save(photo: Data, url: String) {
+        guard let file = photoFile else { return }
+        try? photo.write(to: file, options: .atomic)
+        defaults?.set(url, forKey: "photoUrl")
+    }
+}
+
+/// Small enough to sit well inside the widget's memory limit.
+private func downscaled(_ image: UIImage, maxWidth: CGFloat = 700) -> UIImage {
+    guard image.size.width > maxWidth else { return image }
+    let size = CGSize(width: maxWidth, height: image.size.height * maxWidth / image.size.width)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+        image.draw(in: CGRect(origin: .zero, size: size))
+    }
+}
+
+private func loadState() async -> CarState {
+    guard let defaults = Store.defaults,
+          let vehicleId = defaults.string(forKey: "vehicleId") else { return .noCar }
+    let site = defaults.string(forKey: "siteUrl") ?? "https://sorza.net"
+
+    var car = Store.savedCar().flatMap { $0.vehicleId == vehicleId ? $0 : nil }
+    if let url = URL(string: "\(site)/api/widget/car/\(vehicleId)") {
+        var request = URLRequest(url: url, timeoutInterval: 12)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let result = try? await URLSession.shared.data(for: request),
+           (result.1 as? HTTPURLResponse)?.statusCode == 200,
+           let fresh = try? JSONDecoder().decode(WidgetCar.self, from: result.0) {
+            car = fresh
+            Store.save(car: fresh, data: result.0)
+        }
+    }
+    guard let car else { return .noCar }
+
+    var photo = Store.savedPhoto(for: car)
+    if photo == nil, let photoUrl = car.photoUrl, let url = URL(string: photoUrl) {
+        var request = URLRequest(url: url, timeoutInterval: 12)
+        request.setValue("image/jpeg,image/png,image/*", forHTTPHeaderField: "Accept")
+        if let result = try? await URLSession.shared.data(for: request),
+           (result.1 as? HTTPURLResponse)?.statusCode == 200,
+           let image = UIImage(data: result.0) {
+            let small = downscaled(image)
+            photo = small
+            if let jpeg = small.jpegData(compressionQuality: 0.8) {
+                Store.save(photo: jpeg, url: photoUrl)
+            }
+        }
+    }
+    return .car(car, photo)
+}
+
+struct Provider: TimelineProvider {
+    func placeholder(in context: Context) -> CarEntry {
+        CarEntry(date: Date(), state: .car(.sample, nil))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (CarEntry) -> Void) {
+        if context.isPreview {
+            // The widget gallery: show their real car if it's saved,
+            // otherwise the sample.
+            if let car = Store.savedCar() {
+                completion(CarEntry(date: Date(), state: .car(car, Store.savedPhoto(for: car))))
+            } else {
+                completion(placeholder(in: context))
+            }
+            return
+        }
+        Task { completion(CarEntry(date: Date(), state: await loadState())) }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<CarEntry>) -> Void) {
+        Task {
+            let entry = CarEntry(date: Date(), state: await loadState())
+            let next = Date().addingTimeInterval(refreshMinutes * 60)
+            completion(Timeline(entries: [entry], policy: .after(next)))
+        }
+    }
+}
+
+extension WidgetCar {
+    static let sample = WidgetCar(
+        vehicleId: "",
+        title: "Your car",
+        subtitle: "Rated by SORZA",
+        username: "you",
+        photoUrl: nil,
+        score: "88.40",
+        tier: "Emerald",
+        tierColor: "#5be3a9",
+        rank: 24,
+        movement: "▲3",
+        nextTier: "1.60 to Diamond"
+    )
+}
+
+// MARK: - Look
+
+extension Color {
+    init(hex: String?, fallback: Color = .white) {
+        guard let hex, hex.hasPrefix("#"), hex.count == 7, let value = UInt32(hex.dropFirst(), radix: 16) else {
+            self = fallback
+            return
+        }
+        self.init(
+            red: Double((value >> 16) & 0xff) / 255,
+            green: Double((value >> 8) & 0xff) / 255,
+            blue: Double(value & 0xff) / 255
+        )
+    }
+}
+
+private let ground = Color(red: 0.04, green: 0.04, blue: 0.045)
+private let brand = Color(red: 1, green: 0.27, blue: 0.2)
+
+private func deepLink(_ car: WidgetCar?) -> URL? {
+    guard let car, !car.vehicleId.isEmpty else { return URL(string: "sorza://garage") }
+    return URL(string: "sorza://garage?id=\(car.vehicleId)")
+}
+
+/// The photo, or a quiet dark fill without one.
+struct CarBackdrop: View {
+    let photo: UIImage?
+    var body: some View {
+        GeometryReader { geo in
+            if let photo {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+            } else {
+                LinearGradient(colors: [Color(white: 0.14), ground], startPoint: .top, endPoint: .bottom)
+            }
+        }
+    }
+}
+
+struct Wordmark: View {
+    var body: some View {
+        Text("SORZA")
+            .font(.system(size: 10, weight: .heavy))
+            .tracking(1.6)
+            .foregroundStyle(.white.opacity(0.9))
+    }
+}
+
+struct RankChip: View {
+    let car: WidgetCar
+    var body: some View {
+        if let rank = car.rank {
+            HStack(spacing: 3) {
+                Text("#\(rank)").font(.system(size: 12, weight: .bold)).monospacedDigit()
+                if let movement = car.movement {
+                    Text(movement)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(movement.hasPrefix("▼") ? Color(red: 1, green: 0.45, blue: 0.42) : Color(red: 0.4, green: 0.9, blue: 0.6))
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(.black.opacity(0.45), in: Capsule())
+        }
+    }
+}
+
+struct ScoreBlock: View {
+    let car: WidgetCar
+    let size: CGFloat
+    var alignment: HorizontalAlignment = .leading
+    var body: some View {
+        VStack(alignment: alignment, spacing: 1) {
+            if let score = car.score {
+                Text(score)
+                    .font(.system(size: size, weight: .bold))
+                    .monospacedDigit()
+                    .tracking(-0.5)
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                if let tier = car.tier {
+                    Text(tier.uppercased())
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1.2)
+                        .foregroundStyle(Color(hex: car.tierColor))
+                }
+            } else {
+                Text("Not rated")
+                    .font(.system(size: size * 0.55, weight: .bold))
+                    .foregroundStyle(.white)
+                Text("TAP TO RATE")
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(1.2)
+                    .foregroundStyle(brand)
+            }
+        }
+    }
+}
+
+struct SmallCarView: View {
+    let car: WidgetCar
+    let photo: UIImage?
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            CarBackdrop(photo: photo)
+            LinearGradient(
+                colors: [.black.opacity(0.35), .clear, .black.opacity(0.85)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Wordmark()
+                    Spacer(minLength: 4)
+                    RankChip(car: car)
+                }
+                Spacer(minLength: 0)
+                ScoreBlock(car: car, size: 30)
+            }
+            .padding(12)
+        }
+    }
+}
+
+struct MediumCarView: View {
+    let car: WidgetCar
+    let photo: UIImage?
+    var body: some View {
+        ZStack {
+            CarBackdrop(photo: photo)
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.15),
+                    .init(color: .black.opacity(0.55), location: 0.55),
+                    .init(color: .black.opacity(0.9), location: 1),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+            HStack(alignment: .bottom, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Wordmark()
+                    Spacer(minLength: 0)
+                    Text(car.title)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    Text("@\(car.username)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 4) {
+                    RankChip(car: car)
+                    Spacer(minLength: 0)
+                    ScoreBlock(car: car, size: 34, alignment: .trailing)
+                    if let next = car.nextTier {
+                        Text(next)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.65))
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: 150, alignment: .trailing)
+            }
+            .padding(14)
+        }
+    }
+}
+
+struct NoCarView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Wordmark()
+            Spacer(minLength: 0)
+            Text("Add your car")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.white)
+            Text("Open SORZA and get it rated.")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.65))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(14)
+        .background(ground)
+    }
+}
+
+// Lock screen.
+
+struct RectangularView: View {
+    let state: CarState
+    var body: some View {
+        switch state {
+        case .noCar:
+            VStack(alignment: .leading) {
+                Text("SORZA").font(.system(size: 12, weight: .heavy))
+                Text("Add your car").font(.system(size: 13, weight: .semibold))
+            }
+        case .car(let car, _):
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    Text(car.score ?? "Not rated").font(.system(size: 20, weight: .bold)).monospacedDigit()
+                    if let rank = car.rank { Text("#\(rank)").font(.system(size: 13, weight: .bold)).monospacedDigit() }
+                }
+                Text([car.tier, car.movement].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 12, weight: .semibold))
+                Text(car.title).font(.system(size: 12)).lineLimit(1)
+            }
+            .widgetAccentable()
+        }
+    }
+}
+
+struct CircularView: View {
+    let state: CarState
+    var body: some View {
+        if case .car(let car, _) = state, let score = car.score, let value = Double(score) {
+            Gauge(value: value, in: 0...100) {
+                Text("SORZA")
+            } currentValueLabel: {
+                Text(String(Int(value.rounded(.down)))).monospacedDigit()
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+        } else {
+            ZStack {
+                AccessoryWidgetBackground()
+                Text("S").font(.system(size: 20, weight: .heavy))
+            }
+        }
+    }
+}
+
+struct InlineView: View {
+    let state: CarState
+    var body: some View {
+        if case .car(let car, _) = state, let score = car.score {
+            Text(["SORZA \(score)", car.rank.map { "#\($0)" }, car.tier].compactMap { $0 }.joined(separator: " · "))
+        } else {
+            Text("SORZA: add your car")
+        }
+    }
+}
+
+struct SorzaWidgetView: View {
+    @Environment(\.widgetFamily) var family
+    let entry: CarEntry
+
+    var body: some View {
+        content
+            .widgetURL(link)
+            .widgetBackground(ground)
+    }
+
+    private var link: URL? {
+        if case .car(let car, _) = entry.state { return deepLink(car) }
+        return deepLink(nil)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch family {
+        case .accessoryRectangular: RectangularView(state: entry.state)
+        case .accessoryCircular: CircularView(state: entry.state)
+        case .accessoryInline: InlineView(state: entry.state)
+        default:
+            switch entry.state {
+            case .noCar: NoCarView()
+            case .car(let car, let photo):
+                if family == .systemSmall {
+                    SmallCarView(car: car, photo: photo)
+                } else {
+                    MediumCarView(car: car, photo: photo)
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    /// iOS 17 asks every widget to name its background; earlier versions
+    /// just draw it.
+    @ViewBuilder func widgetBackground(_ color: Color) -> some View {
+        if #available(iOS 17.0, *) {
+            containerBackground(color, for: .widget)
+        } else {
+            background(color)
+        }
+    }
+}
+
+extension WidgetConfiguration {
+    /// The photo runs to the widget's edges on iOS 17, which otherwise
+    /// adds its own margins.
+    func edgeToEdge() -> some WidgetConfiguration {
+        if #available(iOS 17.0, *) {
+            return contentMarginsDisabled()
+        }
+        return self
+    }
+}
+
+struct SorzaCarWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "SorzaCarWidget", provider: Provider()) { entry in
+            SorzaWidgetView(entry: entry)
+        }
+        .configurationDisplayName("My car")
+        .description("Your car's SORZA score, tier and place on the leaderboard.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .edgeToEdge()
+    }
+}
+
+@main
+struct SorzaWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        SorzaCarWidget()
+    }
+}

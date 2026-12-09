@@ -14,5 +14,12 @@
 	<array>
 		<string>applinks:sorza.net</string>
 	</array>
+	<!-- Shared with the SorzaWidget extension: the app writes which car
+	     the home screen widget shows (HomeWidgetPlugin), the widget reads
+	     it. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.sorza.app</string>
+	</array>
 </dict>
 </plist>

@@ -82,6 +82,13 @@ export function NativeAppBridge() {
         if (!url.startsWith("sorza://")) return;
         await Browser.close().catch(() => {});
         const parsed = new URL(url);
+        // A tap on the home screen widget (ios/App/SorzaWidget):
+        // sorza://garage?id=<car> opens that car.
+        if (parsed.hostname === "garage") {
+          const id = parsed.searchParams.get("id") ?? "";
+          if (/^[0-9a-f-]{36}$/i.test(id)) routerRef.current.push(`/garage/${id}`);
+          return;
+        }
         const targetPath = SORZA_SCHEME_ROUTES[parsed.hostname];
         if (!targetPath) return;
         // A real full-page navigation, not client routing — these are

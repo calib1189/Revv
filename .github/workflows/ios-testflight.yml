@@ -122,6 +122,16 @@ jobs:
           echo "All native plugins present:"
           cat "$CONFIG"
 
+      # The home screen widget (ios/App/SorzaWidget) is added to the
+      # Xcode project here rather than committed, since the project is
+      # edited on Windows with no Xcode. Signing picks up its App ID and
+      # the shared App Group (group.com.sorza.app) through the same
+      # cloud-managed -allowProvisioningUpdates as the app.
+      - name: Add widget extension
+        run: |
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
+          ruby scripts/ios/add-widget-target.rb
+
       # Apple rejects uploads built with an SDK older than its current
       # minimum, and that minimum moves every year. Rather than pin a
       # version that will quietly go stale, use the newest Xcode the

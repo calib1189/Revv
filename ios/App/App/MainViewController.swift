@@ -5,6 +5,7 @@ import TikTokOpenSDKCore
 import TikTokOpenShareSDK
 import UIKit
 import WebKit
+import WidgetKit
 
 /// Apple's own "Enjoying SORZA?" star prompt, called from the web side
 /// (src/lib/native/app-review.ts) after an owner's build lands a good
@@ -280,6 +281,42 @@ public class TikTokSharePlugin: CAPPlugin, CAPBridgedPlugin {
 /// instead of at compile time, and worse than the bug being fixed. Polling
 /// the public, KVO-free `isLoading` property instead is fully additive: it
 /// cannot change what Capacitor itself observes or does with the webview.
+/// Tells the home screen widget (the SorzaWidget extension) which car to
+/// show, called from src/lib/native/home-widget.ts on app open. The car
+/// id and the site's address go into the App Group both targets share;
+/// the widget fetches the car's score and rank itself. A nil car (signed
+/// out, or no cars yet) makes the widget invite them to add one.
+@objc(HomeWidgetPlugin)
+public class HomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "HomeWidgetPlugin"
+    public let jsName = "HomeWidget"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setCar", returnType: CAPPluginReturnPromise)
+    ]
+
+    static let appGroup = "group.com.sorza.app"
+
+    @objc func setCar(_ call: CAPPluginCall) {
+        guard let defaults = UserDefaults(suiteName: HomeWidgetPlugin.appGroup) else {
+            call.resolve()
+            return
+        }
+        let vehicleId = call.getString("vehicleId")
+        let changed = defaults.string(forKey: "vehicleId") != vehicleId
+        defaults.set(vehicleId, forKey: "vehicleId")
+        if let site = call.getString("siteUrl"), site.hasPrefix("https://") {
+            defaults.set(site, forKey: "siteUrl")
+        }
+        if changed {
+            // A different car: drop the old one's saved details so the
+            // widget never shows the wrong car while it refetches.
+            defaults.removeObject(forKey: "car")
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
+}
+
 class MainViewController: CAPBridgeViewController {
     private static let retryURL = URL(string: "https://sorza.net")
     // Checked at 4s, 8s, 12s: long enough that a real but slow load isn't
@@ -291,6 +328,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppReviewPlugin())
         bridge?.registerPluginInstance(PointsStorePlugin())
         bridge?.registerPluginInstance(TikTokSharePlugin())
+        bridge?.registerPluginInstance(HomeWidgetPlugin())
     }
 
     override func viewDidLoad() {
