@@ -360,6 +360,45 @@ struct SmallCarView: View {
     }
 }
 
+/// The app's score ring (Pulse): the tier's colour, filled as far as the
+/// car has come through its tier, the rest a faint track, with the
+/// score inside in the same colour.
+struct ScoreRing: View {
+    let car: WidgetCar
+    var body: some View {
+        GeometryReader { geo in
+            let size = min(geo.size.width, geo.size.height)
+            let line = size * 0.067
+            ZStack {
+                Circle().stroke(.white.opacity(0.1), lineWidth: line)
+                if car.score != nil {
+                    Circle()
+                        .trim(from: 0, to: CGFloat(max(0.02, car.progress ?? 0)))
+                        .stroke(car.tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                VStack(spacing: 3) {
+                    Text(car.score ?? "Not rated")
+                        .font(.system(size: car.score == nil ? size * 0.13 : size * 0.22, weight: .bold))
+                        .monospacedDigit()
+                        .tracking(-0.8)
+                        .foregroundStyle(car.score == nil ? .white : car.tint)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text((car.tier ?? "TAP TO RATE").uppercased())
+                        .font(.system(size: 8, weight: .black))
+                        .tracking(1.3)
+                        .foregroundStyle(car.tier == nil ? brand : .white.opacity(0.6))
+                }
+                .padding(line * 1.6)
+            }
+            .padding(line / 2)
+            .frame(width: size, height: size)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 struct MediumCarView: View {
     let car: WidgetCar
     let photo: UIImage?
@@ -369,7 +408,11 @@ struct MediumCarView: View {
             BottomScrim(from: 0.5)
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Wordmark()
+                    HStack {
+                        Wordmark()
+                        Spacer(minLength: 4)
+                        RankChip(car: car)
+                    }
                     Spacer(minLength: 0)
                     Text(car.title)
                         .font(.system(size: 16, weight: .bold))
@@ -386,25 +429,12 @@ struct MediumCarView: View {
                 .padding(6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
-                ScoreCard {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            if let rank = car.rank {
-                                Text("#\(rank)").font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white)
-                            }
-                            Spacer(minLength: 0)
-                            if let movement = car.movement {
-                                Text(movement).font(.system(size: 9, weight: .bold)).foregroundStyle(movementColor(movement))
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        ScoreText(car: car, size: 30)
-                        TierLabel(car: car)
-                        TierBar(car: car)
-                    }
-                    .frame(width: 88)
+                ScoreRing(car: car)
+                    .padding(11)
+                    .frame(width: 138)
                     .frame(maxHeight: .infinity)
-                }
+                    .background(ground.opacity(0.8), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.1), lineWidth: 0.5))
             }
             .padding(10)
         }
