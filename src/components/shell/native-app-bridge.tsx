@@ -83,7 +83,12 @@ export function NativeAppBridge() {
         await Browser.close().catch(() => {});
         const parsed = new URL(url);
         // A tap on the home screen widget (ios/App/SorzaWidget):
-        // sorza://garage?id=<car> opens that car.
+        // sorza://garage?id=<car> opens that car, sorza://leaderboard
+        // (the score ring and rank) opens the leaderboard.
+        if (parsed.hostname === "leaderboard") {
+          routerRef.current.push("/leaderboard");
+          return;
+        }
         if (parsed.hostname === "garage") {
           const id = parsed.searchParams.get("id") ?? "";
           if (/^[0-9a-f-]{36}$/i.test(id)) routerRef.current.push(`/garage/${id}`);

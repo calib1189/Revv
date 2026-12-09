@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import Vision
 import WidgetKit
@@ -10,6 +11,10 @@ import WidgetKit
 // car's details from /api/widget/car/[id] on its own schedule, already
 // formatted by src/lib/widget/car.ts. The last good answer and photo are
 // kept in the App Group, so a phone with no signal still shows the car.
+//
+// Interactive on iOS 17: with more than one car, a button flips to the
+// next one (NextCarIntent) without opening the app. The score ring and
+// rank open the leaderboard; anywhere else opens the car.
 //
 // This target is added to the Xcode project at build time by
 // scripts/ios/add-widget-target.rb (run in the iOS TestFlight workflow).
@@ -51,7 +56,7 @@ struct CarImage {
 enum CarState {
     /// Signed out, or no car yet.
     case noCar
-    case car(WidgetCar, CarImage?)
+    case car(WidgetCar, CarImage?, CarPosition)
 }
 
 struct CarEntry: TimelineEntry {
@@ -59,46 +64,67 @@ struct CarEntry: TimelineEntry {
     let state: CarState
 }
 
+/// Everything is saved per car, so flipping between cars shows each one
+/// straight away from what was saved last time.
 private enum Store {
     static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
 
-    static var photoFile: URL? {
+    static var vehicleIds: [String] { defaults?.stringArray(forKey: "vehicleIds") ?? [] }
+    static var vehicleId: String? { defaults?.string(forKey: "vehicleId") }
+
+    static func photoFile(_ id: String) -> URL? {
         FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
-            .appendingPathComponent("widget-car-photo.jpg")
+            .appendingPathComponent("widget-photo-\(id).jpg")
     }
 
-    static func savedCar() -> WidgetCar? {
-        guard let data = defaults?.data(forKey: "car") else { return nil }
+    static func savedCar(_ id: String) -> WidgetCar? {
+        guard let data = defaults?.data(forKey: "car-\(id)") else { return nil }
         return try? JSONDecoder().decode(WidgetCar.self, from: data)
     }
 
+    /// When this car's details were last fetched.
+    static func fetchedAt(_ id: String) -> Date? {
+        defaults?.object(forKey: "fetchedAt-\(id)") as? Date
+    }
+
     static func savedPhoto(for car: WidgetCar) -> CarImage? {
+        let id = car.vehicleId
         guard car.photoUrl != nil,
-              defaults?.string(forKey: "photoUrl") == car.photoUrl,
-              let file = photoFile,
+              defaults?.string(forKey: "photoUrl-\(id)") == car.photoUrl,
+              let file = photoFile(id),
               let data = try? Data(contentsOf: file),
               let image = UIImage(data: data) else { return nil }
         var focus: CGRect?
-        if let box = defaults?.array(forKey: "photoFocus") as? [Double], box.count == 4 {
+        if let box = defaults?.array(forKey: "photoFocus-\(id)") as? [Double], box.count == 4 {
             focus = CGRect(x: box[0], y: box[1], width: box[2], height: box[3])
         }
         return CarImage(image: image, focus: focus)
     }
 
     static func save(car: WidgetCar, data: Data) {
-        defaults?.set(data, forKey: "car")
+        defaults?.set(data, forKey: "car-\(car.vehicleId)")
+        defaults?.set(Date(), forKey: "fetchedAt-\(car.vehicleId)")
     }
 
-    static func save(photo: Data, url: String, focus: CGRect?) {
-        guard let file = photoFile else { return }
+    static func save(photo: Data, for car: WidgetCar, url: String, focus: CGRect?) {
+        let id = car.vehicleId
+        guard let file = photoFile(id) else { return }
         try? photo.write(to: file, options: .atomic)
-        defaults?.set(url, forKey: "photoUrl")
+        defaults?.set(url, forKey: "photoUrl-\(id)")
         if let focus {
-            defaults?.set([focus.minX, focus.minY, focus.width, focus.height].map { Double($0) }, forKey: "photoFocus")
+            defaults?.set([focus.minX, focus.minY, focus.width, focus.height].map { Double($0) }, forKey: "photoFocus-\(id)")
         } else {
-            defaults?.removeObject(forKey: "photoFocus")
+            defaults?.removeObject(forKey: "photoFocus-\(id)")
         }
+    }
+
+    /// Moves the widget on to the person's next car, wrapping round.
+    static func showNextCar() {
+        let ids = vehicleIds
+        guard ids.count > 1 else { return }
+        let index = vehicleId.flatMap { ids.firstIndex(of: $0) } ?? -1
+        defaults?.set(ids[(index + 1) % ids.count], forKey: "vehicleId")
     }
 }
 
@@ -130,20 +156,26 @@ private func findCar(in image: UIImage) -> CGRect? {
     return CGRect(x: box.minX, y: 1 - box.maxY, width: box.width, height: box.height)
 }
 
+/// A car fetched this recently is shown as saved, with no network call:
+/// that's what makes flipping between cars instant.
+private let freshFor: TimeInterval = 10 * 60
+
 private func loadState() async -> CarState {
     guard let defaults = Store.defaults,
-          let vehicleId = defaults.string(forKey: "vehicleId") else { return .noCar }
+          let vehicleId = Store.vehicleId else { return .noCar }
     let site = defaults.string(forKey: "siteUrl") ?? "https://sorza.net"
 
-    var car = Store.savedCar().flatMap { $0.vehicleId == vehicleId ? $0 : nil }
-    if let url = URL(string: "\(site)/api/widget/car/\(vehicleId)") {
+    var car = Store.savedCar(vehicleId)
+    let fresh = Store.fetchedAt(vehicleId).map { Date().timeIntervalSince($0) < freshFor } ?? false
+    if !fresh || car == nil, let url = URL(string: "\(site)/api/widget/car/\(vehicleId)") {
         var request = URLRequest(url: url, timeoutInterval: 12)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let result = try? await URLSession.shared.data(for: request),
            (result.1 as? HTTPURLResponse)?.statusCode == 200,
-           let fresh = try? JSONDecoder().decode(WidgetCar.self, from: result.0) {
-            car = fresh
-            Store.save(car: fresh, data: result.0)
+           let latest = try? JSONDecoder().decode(WidgetCar.self, from: result.0),
+           latest.vehicleId == vehicleId {
+            car = latest
+            Store.save(car: latest, data: result.0)
         }
     }
     guard let car else { return .noCar }
@@ -159,24 +191,48 @@ private func loadState() async -> CarState {
             let focus = findCar(in: small)
             photo = CarImage(image: small, focus: focus)
             if let jpeg = small.jpegData(compressionQuality: 0.8) {
-                Store.save(photo: jpeg, url: photoUrl, focus: focus)
+                Store.save(photo: jpeg, for: car, url: photoUrl, focus: focus)
             }
         }
     }
-    return .car(car, photo)
+    return .car(car, photo, CarPosition.current)
+}
+
+/// Which of the person's cars is showing, for the flip button.
+struct CarPosition {
+    let index: Int
+    let count: Int
+
+    static var current: CarPosition {
+        let ids = Store.vehicleIds
+        let index = Store.vehicleId.flatMap { ids.firstIndex(of: $0) } ?? 0
+        return CarPosition(index: index, count: max(ids.count, 1))
+    }
+}
+
+/// The flip button: on to the person's next car, without opening the app.
+@available(iOS 17.0, *)
+struct NextCarIntent: AppIntent {
+    static var title: LocalizedStringResource = "Next car"
+    static var description = IntentDescription("Show your next car on the SORZA widget.")
+
+    func perform() async throws -> some IntentResult {
+        Store.showNextCar()
+        return .result()
+    }
 }
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> CarEntry {
-        CarEntry(date: Date(), state: .car(.sample, nil))
+        CarEntry(date: Date(), state: .car(.sample, nil, CarPosition(index: 0, count: 1)))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (CarEntry) -> Void) {
         if context.isPreview {
             // The widget gallery: show their real car if it's saved,
             // otherwise the sample.
-            if let car = Store.savedCar() {
-                completion(CarEntry(date: Date(), state: .car(car, Store.savedPhoto(for: car))))
+            if let id = Store.vehicleId, let car = Store.savedCar(id) {
+                completion(CarEntry(date: Date(), state: .car(car, Store.savedPhoto(for: car), .current)))
             } else {
                 completion(placeholder(in: context))
             }
@@ -243,8 +299,47 @@ private func deepLink(_ car: WidgetCar?) -> URL? {
     return URL(string: "sorza://garage?id=\(car.vehicleId)")
 }
 
+private let leaderboardLink = URL(string: "sorza://leaderboard")!
+
 extension WidgetCar {
     var tint: Color { Color(hex: tierColor) }
+}
+
+/// Opens the leaderboard when tapped. Only used on the medium and large
+/// widgets: iOS makes a small widget one tap target.
+struct LeaderboardLink<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        Link(destination: leaderboardLink) { content }
+    }
+}
+
+/// "2/3 ›": flips to the person's next car. Only with more than one car,
+/// and only on iOS 17, where widgets can have buttons.
+struct NextCarButton: View {
+    let position: CarPosition
+    var body: some View {
+        if position.count > 1 {
+            if #available(iOS 17.0, *) {
+                Button(intent: NextCarIntent()) {
+                    HStack(spacing: 3) {
+                        Text("\(position.index + 1)/\(position.count)")
+                            .font(.system(size: 10, weight: .bold))
+                            .monospacedDigit()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 8, weight: .heavy))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(.black.opacity(0.55), in: Capsule())
+                    .overlay(Capsule().stroke(.white.opacity(0.2), lineWidth: 0.5))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
 }
 
 /// The part of a widget the car should sit in: what's left once the
@@ -440,6 +535,7 @@ struct TierBar: View {
 struct SmallCarView: View {
     let car: WidgetCar
     let photo: CarImage?
+    let position: CarPosition
     var body: some View {
         ZStack {
             CarPhoto(photo: photo, clear: ClearArea(y1: 0.72))
@@ -452,7 +548,11 @@ struct SmallCarView: View {
                 }
                 Spacer(minLength: 0)
                 ScoreText(car: car, size: 32).textOnPhoto()
-                TierLabel(car: car).textOnPhoto()
+                HStack(alignment: .center) {
+                    TierLabel(car: car).textOnPhoto()
+                    Spacer(minLength: 4)
+                    NextCarButton(position: position)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
@@ -504,6 +604,7 @@ struct ScoreRing: View {
 struct MediumCarView: View {
     let car: WidgetCar
     let photo: CarImage?
+    let position: CarPosition
     var body: some View {
         ZStack {
             CarPhoto(photo: photo, clear: ClearArea(x1: 0.58))
@@ -513,9 +614,11 @@ struct MediumCarView: View {
                     HStack {
                         Wordmark()
                         Spacer(minLength: 4)
-                        RankChip(car: car)
+                        LeaderboardLink { RankChip(car: car) }
                     }
                     Spacer(minLength: 0)
+                    NextCarButton(position: position)
+                        .padding(.bottom, 5)
                     Text(car.title)
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.white)
@@ -531,7 +634,7 @@ struct MediumCarView: View {
                 .padding(6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
-                ScoreRing(car: car)
+                LeaderboardLink { ScoreRing(car: car) }
                     .padding(4)
                     .frame(width: 138)
                     .frame(maxHeight: .infinity)
@@ -544,15 +647,17 @@ struct MediumCarView: View {
 struct LargeCarView: View {
     let car: WidgetCar
     let photo: CarImage?
+    let position: CarPosition
     var body: some View {
         ZStack {
             CarPhoto(photo: photo, clear: ClearArea(y1: 0.52))
             BottomScrim(from: 0.3)
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
+                HStack(spacing: 6) {
                     Wordmark()
                     Spacer(minLength: 4)
-                    RankChip(car: car)
+                    NextCarButton(position: position)
+                    LeaderboardLink { RankChip(car: car) }
                 }
                 .padding(6)
                 Spacer(minLength: 0)
@@ -573,7 +678,7 @@ struct LargeCarView: View {
                 ScoreCard {
                     HStack(alignment: .top, spacing: 16) {
                         VStack(alignment: .leading, spacing: 6) {
-                            ScoreText(car: car, size: 34)
+                            LeaderboardLink { ScoreText(car: car, size: 34) }
                             TierLabel(car: car)
                             Spacer(minLength: 0)
                             TierBar(car: car)
@@ -650,7 +755,7 @@ struct RectangularView: View {
                 Text("SORZA").font(.system(size: 12, weight: .heavy))
                 Text("Add your car").font(.system(size: 13, weight: .semibold))
             }
-        case .car(let car, _):
+        case .car(let car, _, _):
             VStack(alignment: .leading, spacing: 0) {
                 Text((["SORZA", car.tier?.uppercased()].compactMap { $0 }).joined(separator: " · "))
                     .font(.system(size: 10, weight: .black))
@@ -671,7 +776,7 @@ struct RectangularView: View {
 struct CircularView: View {
     let state: CarState
     var body: some View {
-        if case .car(let car, _) = state, let score = car.score, let value = Double(score) {
+        if case .car(let car, _, _) = state, let score = car.score, let value = Double(score) {
             Gauge(value: value, in: 0...100) {
                 Text("SORZA")
             } currentValueLabel: {
@@ -693,7 +798,7 @@ struct CircularView: View {
 struct InlineView: View {
     let state: CarState
     var body: some View {
-        if case .car(let car, _) = state, let score = car.score {
+        if case .car(let car, _, _) = state, let score = car.score {
             Text(["SORZA \(score)", car.rank.map { "#\($0)" }, car.tier].compactMap { $0 }.joined(separator: " · "))
         } else {
             Text("SORZA: add your car")
@@ -712,7 +817,7 @@ struct SorzaWidgetView: View {
     }
 
     private var link: URL? {
-        if case .car(let car, _) = entry.state { return deepLink(car) }
+        if case .car(let car, _, _) = entry.state { return deepLink(car) }
         return deepLink(nil)
     }
 
@@ -724,11 +829,11 @@ struct SorzaWidgetView: View {
         default:
             switch entry.state {
             case .noCar: NoCarView()
-            case .car(let car, let photo):
+            case .car(let car, let photo, let position):
                 switch family {
-                case .systemSmall: SmallCarView(car: car, photo: photo)
-                case .systemLarge: LargeCarView(car: car, photo: photo)
-                default: MediumCarView(car: car, photo: photo)
+                case .systemSmall: SmallCarView(car: car, photo: photo, position: position)
+                case .systemLarge: LargeCarView(car: car, photo: photo, position: position)
+                default: MediumCarView(car: car, photo: photo, position: position)
                 }
             }
         }

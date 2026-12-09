@@ -296,21 +296,23 @@ public class HomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     static let appGroup = "group.com.sorza.app"
 
+    /// The app tells the widget which cars it can show (vehicleIds, in
+    /// flip order) and which to start on (vehicleId). A car the person
+    /// flipped to on the widget is kept as long as it's still theirs.
     @objc func setCar(_ call: CAPPluginCall) {
         guard let defaults = UserDefaults(suiteName: HomeWidgetPlugin.appGroup) else {
             call.resolve()
             return
         }
-        let vehicleId = call.getString("vehicleId")
-        let changed = defaults.string(forKey: "vehicleId") != vehicleId
-        defaults.set(vehicleId, forKey: "vehicleId")
+        let suggested = call.getString("vehicleId")
+        var ids = (call.getArray("vehicleIds") ?? []).compactMap { $0 as? String }
+        if ids.isEmpty, let suggested { ids = [suggested] }
+        let current = defaults.string(forKey: "vehicleId")
+        let shown: String? = current.flatMap { ids.contains($0) ? $0 : nil } ?? suggested ?? ids.first
+        defaults.set(ids, forKey: "vehicleIds")
+        defaults.set(shown, forKey: "vehicleId")
         if let site = call.getString("siteUrl"), site.hasPrefix("https://") {
             defaults.set(site, forKey: "siteUrl")
-        }
-        if changed {
-            // A different car: drop the old one's saved details so the
-            // widget never shows the wrong car while it refetches.
-            defaults.removeObject(forKey: "car")
         }
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()

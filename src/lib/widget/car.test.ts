@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWidgetCar, formatMovement, widgetPhotoUrl } from "@/lib/widget/car";
+import { buildWidgetCar, formatMovement, orderWidgetVehicles, widgetPhotoUrl } from "@/lib/widget/car";
 
 const SITE = "https://sorza.net";
 const base = {
@@ -76,5 +76,22 @@ describe("formatMovement", () => {
     expect(formatMovement({ kind: "new" })).toBe("NEW");
     expect(formatMovement({ kind: "down", places: 2 })).toBe("▼2");
     expect(formatMovement({ kind: "up", places: 0 })).toBeNull();
+  });
+});
+
+describe("orderWidgetVehicles", () => {
+  it("puts rated cars best first, then unrated oldest first", () => {
+    expect(
+      orderWidgetVehicles([
+        { id: "newest-unrated", score: null },
+        { id: "mid", score: 81.2 },
+        { id: "oldest-unrated", score: null },
+        { id: "best", score: 92.05 },
+      ]),
+    ).toEqual(["best", "mid", "oldest-unrated", "newest-unrated"]);
+  });
+
+  it("is empty with no cars", () => {
+    expect(orderWidgetVehicles([])).toEqual([]);
   });
 });

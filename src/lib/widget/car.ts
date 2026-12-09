@@ -100,3 +100,12 @@ export function buildWidgetCar(input: WidgetCarInput, siteUrl: string): WidgetCa
     url: `${siteUrl}/garage/${input.vehicleId}`,
   };
 }
+
+/** The order the widget flips through someone's cars: rated cars best
+ * score first, then unrated ones in reverse of the order given (the
+ * owner's list is newest first, so unrated go oldest first). */
+export function orderWidgetVehicles(cars: { id: string; score: number | null }[]): string[] {
+  const rated = cars.filter((c) => c.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const unrated = cars.filter((c) => c.score == null).reverse();
+  return [...rated, ...unrated].map((c) => c.id);
+}

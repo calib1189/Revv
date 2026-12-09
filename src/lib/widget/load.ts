@@ -9,7 +9,7 @@ import { computeRankPosition } from "@/lib/rating/rank-position";
 import { isOnMainBoard, vehicleKind } from "@/lib/vehicles/category";
 import { parseSubscores } from "@/lib/rating/parse-subscores";
 import { SITE_URL } from "@/lib/site-url";
-import { buildWidgetCar, type WidgetCar } from "@/lib/widget/car";
+import { buildWidgetCar, orderWidgetVehicles, type WidgetCar } from "@/lib/widget/car";
 
 /** One car's widget, from public data only (the widget asks with no
  * sign-in). Null when the car doesn't exist or isn't visible. The rank
@@ -61,17 +61,17 @@ export async function loadWidgetCar(supabase: SupabaseClient<Database>, vehicleI
 
 /** The car someone's widget shows: their highest-rated one, else the
  * first they added. Null with no cars. */
-export async function pickWidgetVehicleId(supabase: SupabaseClient<Database>, userId: string): Promise<string | null> {
+/** Most cars the widget will flip through. */
+export const WIDGET_MAX_CARS = 10;
+
+/** The person's cars in the order the widget flips through them: rated
+ * cars best score first, then unrated ones oldest first. */
+export async function listWidgetVehicleIds(supabase: SupabaseClient<Database>, userId: string): Promise<string[]> {
   const vehicles = await listVehiclesByOwner(supabase, userId);
-  if (vehicles.length === 0) return null;
+  if (vehicles.length === 0) return [];
   const builds = await listActiveBuildsByVehicleIds(
     supabase,
     vehicles.map((v) => v.id),
   );
-  let best: { id: string; score: number } | null = null;
-  for (const v of vehicles) {
-    const score = builds.get(v.id)?.score;
-    if (score != null && (!best || score > best.score)) best = { id: v.id, score };
-  }
-  return best?.id ?? vehicles[vehicles.length - 1].id;
+  return orderWidgetVehicles(vehicles.map((v) => ({ id: v.id, score: builds.get(v.id)?.score ?? null }))).slice(0, WIDGET_MAX_CARS);
 }
