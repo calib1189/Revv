@@ -32,7 +32,15 @@ export async function InviterSection({
 
   if (referral) {
     const [inviter] = await getProfilesByIds(supabase, [referral.referrer_id]).catch(() => []);
-    return inviter ? <InvitedBy username={inviter.username} /> : null;
+    // Still in their first week: a promo code can go in on its own.
+    const promo = canNameInviter(profile.created_at, now) ? <NameInviterForm promoOnly /> : null;
+    if (!inviter) return promo;
+    return (
+      <div className="flex flex-col gap-3">
+        <InvitedBy username={inviter.username} />
+        {promo}
+      </div>
+    );
   }
   if (!canNameInviter(profile.created_at, now)) return null;
 

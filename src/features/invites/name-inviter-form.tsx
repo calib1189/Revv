@@ -7,29 +7,40 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UsersIcon } from "@/components/ui/icons";
 
-const initialState: NameInviterState = { error: null, inviterUsername: null };
+const initialState: NameInviterState = { error: null, inviterUsername: null, promoMessage: null };
 
-/** "Who invited you?" for a new account that came in without an invite
- * link remembered (the App Store, or a confirm email opened elsewhere). */
-export function NameInviterForm({ defaultValue = "" }: { defaultValue?: string }) {
+/** "Got an invite or promo code?" for a new account: who invited them
+ * (when no invite link was remembered: the App Store, or a confirm email
+ * opened elsewhere), or a promo code like SORZA300. With `promoOnly`
+ * (they already have an inviter) it just takes promo codes. */
+export function NameInviterForm({ defaultValue = "", promoOnly = false }: { defaultValue?: string; promoOnly?: boolean }) {
   const [state, formAction, isPending] = useActionState(nameInviterAction, initialState);
 
   if (state.inviterUsername) return <InvitedBy username={state.inviterUsername} />;
 
   return (
     <form action={formAction} className="glass-raised elev-1 rounded-[22px] p-4">
+      {promoOnly && <input type="hidden" name="mode" value="promo" />}
       <label htmlFor="inviter" className="block text-[0.9375rem] font-semibold">
-        Did someone invite you?
+        {promoOnly ? "Got a promo code?" : "Got an invite or promo code?"}
       </label>
       <p className="mt-0.5 text-[0.8125rem] leading-snug text-muted">
-        Add their username and you each get {REFERRAL_POINTS} Coins once you add your ride.
+        {promoOnly
+          ? "Enter it for free Coins."
+          : `Enter who invited you and you each get ${REFERRAL_POINTS} Coins once you add your ride. Promo codes go here too.`}
       </p>
+      {state.promoMessage && (
+        <p role="status" className="mt-2 text-[0.875rem] font-semibold text-success">
+          {state.promoMessage}
+        </p>
+      )}
       <div className="mt-3 flex gap-2">
         <Input
+          key={state.promoMessage ?? "input"}
           id="inviter"
           name="inviter"
-          defaultValue={defaultValue}
-          placeholder="@username"
+          defaultValue={state.promoMessage ? "" : defaultValue}
+          placeholder={promoOnly ? "Code" : "@username or code"}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
