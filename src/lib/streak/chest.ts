@@ -30,20 +30,20 @@ type Entry =
  * the old weekly track paid spread over its seven days
  * (economy.test.ts), and a cosmetic about once a month. */
 export const CHEST_TABLE: readonly Entry[] = [
-  { tier: "common", chance: 0.55, points: 3 },
-  { tier: "uncommon", chance: 0.28, points: 5 },
-  { tier: "rare", chance: 0.13, points: 10 },
+  { tier: "common", chance: 0.55, points: 5 },
+  { tier: "uncommon", chance: 0.28, points: 8 },
+  { tier: "rare", chance: 0.13, points: 15 },
   { tier: "rare", chance: 0.03, item: true },
   { tier: "epic", chance: 0.008, item: true },
   { tier: "legendary", chance: 0.002, item: true },
 ];
 
 /** A cosmetic draw that finds you own them all pays this instead. */
-export const DUPLICATE_POINTS = 10;
+export const DUPLICATE_POINTS = 15;
 
 /** What a chest pays while its table (0132) isn't there yet: no draw,
  * just a common garage's points. */
-export const FALLBACK_CHEST_POINTS = 3;
+export const FALLBACK_CHEST_POINTS = 5;
 
 export interface ChestPrize {
   tier: ChestTier;

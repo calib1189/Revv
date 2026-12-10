@@ -22,9 +22,9 @@ describe("the chest table", () => {
 
 describe("drawChest", () => {
   it("makes most chests points", () => {
-    expect(drawChest(0.1, 0, { firstChest: false, owned: none })).toEqual({ tier: "common", points: 3, itemId: null });
-    expect(drawChest(0.6, 0, { firstChest: false, owned: none })).toEqual({ tier: "uncommon", points: 5, itemId: null });
-    expect(drawChest(0.9, 0, { firstChest: false, owned: none })).toEqual({ tier: "rare", points: 10, itemId: null });
+    expect(drawChest(0.1, 0, { firstChest: false, owned: none })).toEqual({ tier: "common", points: 5, itemId: null });
+    expect(drawChest(0.6, 0, { firstChest: false, owned: none })).toEqual({ tier: "uncommon", points: 8, itemId: null });
+    expect(drawChest(0.9, 0, { firstChest: false, owned: none })).toEqual({ tier: "rare", points: 15, itemId: null });
   });
 
   it("sometimes a cosmetic, rarer the higher it goes", () => {

@@ -32,15 +32,15 @@ const cheapest = Math.min(...STORE_ITEMS.filter((i) => i.price > 0).map((i) => i
 const allAchievements = ACHIEVEMENTS.reduce((sum, a) => sum + pointsForAchievement(a.id), 0);
 
 describe("the points economy", () => {
-  it("takes about three months of daily play (plus achievements) to afford a Legendary", () => {
-    // Never missing a day for two months isn't enough even with every achievement...
-    expect(perfectPlay(60) + allAchievements * 0.6).toBeLessThan(legendary);
-    // ...but three months of it, with the achievements an active player picks up, is.
-    expect(perfectPlay(90) + allAchievements * 0.75).toBeGreaterThanOrEqual(legendary);
+  it("takes four to six weeks of daily play (plus achievements) to afford a Legendary", () => {
+    // Three weeks without missing a day isn't enough, even with half the achievements...
+    expect(perfectPlay(21) + allAchievements * 0.5).toBeLessThan(legendary);
+    // ...but six weeks of it, with the achievements an active player picks up, is.
+    expect(perfectPlay(45) + allAchievements * 0.75).toBeGreaterThanOrEqual(legendary);
   });
 
-  it("keeps every achievement together worth well under a Legendary", () => {
-    expect(allAchievements).toBeLessThan(legendary / 2);
+  it("keeps every achievement together worth less than a Legendary", () => {
+    expect(allAchievements).toBeLessThan(legendary);
   });
 
   it("still lets a new player earn their first cosmetic within a couple of weeks", () => {

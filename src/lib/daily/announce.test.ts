@@ -30,7 +30,7 @@ describe("announceCopy", () => {
   });
 
   it("uses the usual points on a custom day that didn't change them", () => {
-    expect(announceCopy({ ...base, created_by: "admin" }).title).toBe("25 Coins to whoever wins today");
+    expect(announceCopy({ ...base, created_by: "admin" }).title).toBe("40 Coins to whoever wins today");
   });
 });
 
