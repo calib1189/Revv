@@ -196,6 +196,8 @@ export default async function NotificationsPage() {
                                   ? `/battle/${n.target_id}`
                                 : n.target_type === "shop_review" && n.target_id && placeIdByReviewId.get(n.target_id)
                                   ? `/discover/shop/${encodeURIComponent(placeIdByReviewId.get(n.target_id)!)}`
+                                : n.target_type === "coins"
+                                  ? "/store"
                                 : n.target_type === "ad_campaign"
                                   ? // No dedicated page for an advertiser to view their
                                     // own campaign yet — this at least lands somewhere

@@ -31,6 +31,8 @@ export const NOTIFICATION_VERBS: Record<string, string> = {
   battle_upset: "says your car pulled off an upset in its Build Battle",
   battle_lost: "says your car lost its Build Battle. Improve it and come back",
   battle_refunded: "refunded your Build Battle spot: your car didn't get a battle in time",
+  // lib/promo/thanks-300.ts, actor-less.
+  coins_thanks: "sent you 300 free Coins. Thank you for being one of our first 300 members",
 };
 
 /** Kinds with no actor: an admin decision or an automated check. The
@@ -45,4 +47,5 @@ export const SYSTEM_NOTIFICATION_KINDS = new Set([
   "battle_upset",
   "battle_lost",
   "battle_refunded",
+  "coins_thanks",
 ]);
