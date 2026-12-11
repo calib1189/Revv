@@ -128,7 +128,8 @@ export function VehicleBay({
       fill
       priority={priority}
       sizes="(min-width: 1024px) 960px, 100vw"
-      className="object-cover transition-transform duration-[900ms] ease-[var(--ease-ios)] group-hover:scale-[1.035]"
+      draggable={false}
+      className="select-none object-cover [-webkit-touch-callout:none] transition-transform duration-[900ms] ease-[var(--ease-ios)] group-hover:scale-[1.035]"
     />
   ) : (
     <div className="flex h-full items-center justify-center bg-neutral-900 text-sm text-white/50">
@@ -139,7 +140,7 @@ export function VehicleBay({
   return (
     <Link
       href={`/garage/${vehicle.id}`}
-      className="pressable group relative flex aspect-[4/5] flex-col overflow-hidden rounded-[28px] bg-neutral-950 elev-3 sm:aspect-[16/10]"
+      className="pressable group relative flex aspect-[4/5] flex-col overflow-hidden rounded-[28px] bg-neutral-950 elev-3 [-webkit-touch-callout:none] sm:aspect-[16/10]"
     >
       {backdropItem ? (
         <>
@@ -147,7 +148,7 @@ export function VehicleBay({
             className={`absolute inset-0 ${backdropItem.effectClassName ?? ""}`}
             style={{ backgroundImage: backdropItem.value }}
           />
-          <div className="relative mx-3 mt-3 min-h-0 flex-1 overflow-hidden rounded-[20px] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)] sm:mx-4 sm:mt-4">
+          <div className="relative mx-3 mt-3 min-h-0 flex-1 transform-gpu overflow-hidden rounded-[20px] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)] sm:mx-4 sm:mt-4">
             {photo}
             <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-gradient-to-b from-black/65 via-black/20 to-transparent" />
             <div className="absolute inset-x-0 top-0 p-4 sm:p-6">

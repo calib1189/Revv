@@ -56,9 +56,13 @@ export function GarageShowroom({ children }: { children: ReactNode }) {
         aria-roledescription="carousel"
       >
         {slides.map((slide, i) => (
+          // No press-shrink while the finger is on a card here: a press
+          // here is usually a swipe, and on iOS a card scaling with
+          // its rounded, clipped photo mid-scroll could drop the photo
+          // and leave only the backdrop showing until you let go.
           <div
             key={i}
-            className="w-[86%] flex-shrink-0 snap-start sm:w-[82%]"
+            className="w-[86%] flex-shrink-0 snap-start sm:w-[82%] [&_.pressable:active]:[transform:none]"
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${slides.length}`}
           >
