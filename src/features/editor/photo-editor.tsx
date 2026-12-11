@@ -4,7 +4,7 @@ import { useObjectUrl } from "@/features/editor/use-object-url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Compositor, elementSource } from "@/features/editor/compositor";
 import { capturePreviewSource } from "@/features/editor/capture-preview-source";
-import { aspectNeedsPan } from "@/features/editor/crop";
+import { aspectNeedsPan, panOffsetAfterDrag } from "@/features/editor/crop";
 import {
   type AspectRatioId,
   type Rotation,
@@ -353,23 +353,25 @@ export function PhotoEditor({
     }
 
     e.preventDefault();
-    const imgAspect = imgDims.width / Math.max(1, imgDims.height);
-    const rawTargetAspect =
-      state.aspect === "9:16"
-        ? 9 / 16
-        : state.aspect === "1:1"
-          ? 1
-          : state.aspect === "4:5"
-            ? 4 / 5
-            : imgAspect;
-    const targetAspect =
-      state.rotation === 90 || state.rotation === 270 ? 1 / rawTargetAspect : rawTargetAspect;
-    const panAxisIsX = imgAspect > targetAspect;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startOffset = state.panOffset;
+    const { aspect, rotation } = state;
 
     function move(ev: PointerEvent) {
-      const fracX = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
-      const fracY = clamp((ev.clientY - rect.top) / rect.height, 0, 1);
-      updateState({ panOffset: panAxisIsX ? fracX : fracY });
+      updateState({
+        panOffset: panOffsetAfterDrag({
+          aspect,
+          rotation,
+          startOffset,
+          dx: ev.clientX - startX,
+          dy: ev.clientY - startY,
+          viewWidth: rect.width,
+          viewHeight: rect.height,
+          sourceWidth: imgDims.width,
+          sourceHeight: imgDims.height,
+        }),
+      });
     }
     function up() {
       window.removeEventListener("pointermove", move);

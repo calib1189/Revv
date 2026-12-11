@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cropRectForAspect, aspectNeedsPan } from "./crop";
+import { cropRectForAspect, aspectNeedsPan, panOffsetAfterDrag } from "./crop";
 
 describe("cropRectForAspect", () => {
   it("never crops for 'original'", () => {
@@ -84,5 +84,48 @@ describe("aspectNeedsPan", () => {
   it("is true when the target aspect actually crops the clip", () => {
     expect(aspectNeedsPan("9:16", 1920, 1080)).toBe(true);
     expect(aspectNeedsPan("1:1", 1920, 1080)).toBe(true);
+  });
+});
+
+describe("panOffsetAfterDrag", () => {
+  // A portrait photo cropped square: the window slides up and down.
+  const portrait = { aspect: "1:1" as const, sourceWidth: 1000, sourceHeight: 2000, viewWidth: 300, viewHeight: 300 };
+
+  it("doesn't move until the finger does", () => {
+    expect(panOffsetAfterDrag({ ...portrait, startOffset: 0.5, dx: 0, dy: 0 })).toBe(0.5);
+  });
+
+  it("moves the picture with the finger: dragging up shows more of the bottom", () => {
+    expect(panOffsetAfterDrag({ ...portrait, startOffset: 0.5, dx: 0, dy: -100 })).toBeGreaterThan(0.5);
+    expect(panOffsetAfterDrag({ ...portrait, startOffset: 0.5, dx: 0, dy: 100 })).toBeLessThan(0.5);
+  });
+
+  it("moves by exactly the dragged distance", () => {
+    // Hidden part is 300px on screen (the photo is 600px tall at this size).
+    expect(panOffsetAfterDrag({ ...portrait, startOffset: 0.5, dx: 0, dy: -150 })).toBeCloseTo(1, 5);
+  });
+
+  it("ignores the other direction and stops at the edges", () => {
+    expect(panOffsetAfterDrag({ ...portrait, startOffset: 0.5, dx: 200, dy: 0 })).toBe(0.5);
+    expect(panOffsetAfterDrag({ ...portrait, startOffset: 0.9, dx: 0, dy: -1000 })).toBe(1);
+    expect(panOffsetAfterDrag({ ...portrait, startOffset: 0.1, dx: 0, dy: 1000 })).toBe(0);
+  });
+
+  it("pans sideways for a landscape clip cropped to 9:16", () => {
+    const landscape = { aspect: "9:16" as const, sourceWidth: 1920, sourceHeight: 1080, viewWidth: 270, viewHeight: 480 };
+    expect(panOffsetAfterDrag({ ...landscape, startOffset: 0.5, dx: -50, dy: 0 })).toBeGreaterThan(0.5);
+    expect(panOffsetAfterDrag({ ...landscape, startOffset: 0.5, dx: 0, dy: -50 })).toBe(0.5);
+  });
+
+  it("follows the finger when the picture is rotated a quarter turn", () => {
+    // Rotated 90 clockwise, the source's top is on the right of the screen,
+    // so dragging right brings more of the source's bottom (on the left) into view.
+    const rotated = { ...portrait, rotation: 90 as const };
+    expect(panOffsetAfterDrag({ ...rotated, startOffset: 0.5, dx: 100, dy: 0 })).toBeGreaterThan(0.5);
+    expect(panOffsetAfterDrag({ ...rotated, startOffset: 0.5, dx: 0, dy: 100 })).toBe(0.5);
+  });
+
+  it("never moves an uncropped picture", () => {
+    expect(panOffsetAfterDrag({ ...portrait, aspect: "original", startOffset: 0.5, dx: 0, dy: -100 })).toBe(0.5);
   });
 });

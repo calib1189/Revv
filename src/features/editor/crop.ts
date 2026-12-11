@@ -57,3 +57,51 @@ export function aspectNeedsPan(
   const rect = cropRectForAspect(aspect, 0, videoWidth, videoHeight, rotation);
   return rect.width < 0.999 || rect.height < 0.999;
 }
+
+/** Where the crop window lands after dragging the picture. The picture
+ * follows the finger: drag it up and you see more of its bottom. Works
+ * from the offset at the start of the drag and how far the finger has
+ * moved since, so a press never jumps the frame to wherever it landed.
+ *
+ * `dx`/`dy` are the finger's movement in screen px; `viewWidth` and
+ * `viewHeight` are the on-screen size of the cropped preview. Rotation
+ * is the output rotation (clockwise, as drawFrame draws it), which
+ * changes which screen direction a source axis runs in. */
+export function panOffsetAfterDrag({
+  aspect,
+  startOffset,
+  dx,
+  dy,
+  viewWidth,
+  viewHeight,
+  sourceWidth,
+  sourceHeight,
+  rotation = 0,
+}: {
+  aspect: AspectRatioId;
+  startOffset: number;
+  dx: number;
+  dy: number;
+  viewWidth: number;
+  viewHeight: number;
+  sourceWidth: number;
+  sourceHeight: number;
+  rotation?: Rotation;
+}): number {
+  const rect = cropRectForAspect(aspect, 0.5, sourceWidth, sourceHeight, rotation);
+  const axisIsX = rect.width < 0.999;
+  const visible = axisIsX ? rect.width : rect.height;
+  if (visible >= 0.999) return startOffset;
+
+  // The finger's movement along the source axis being panned.
+  const sideways = rotation === 90 || rotation === 270;
+  let along: number;
+  if (axisIsX) along = rotation === 0 ? dx : rotation === 90 ? dy : rotation === 180 ? -dx : -dy;
+  else along = rotation === 0 ? dy : rotation === 90 ? -dx : rotation === 180 ? -dy : dx;
+
+  // On-screen length of that axis's visible part, and of the hidden rest.
+  const shown = axisIsX !== sideways ? viewWidth : viewHeight;
+  const hidden = shown * (1 / visible - 1);
+  if (hidden <= 0) return startOffset;
+  return Math.min(1, Math.max(0, startOffset - along / hidden));
+}
