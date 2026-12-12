@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideOnboardingNudge, onboardingNudgePayload, type NudgeCar } from "./nudges";
+import { decideOnboardingNudge, onboardingNudgePayload, shouldSendEarlyAddCar, type NudgeCar } from "./nudges";
 
 const DAY = 24;
 function car(overrides: Partial<NudgeCar> = {}): NudgeCar {
@@ -70,5 +70,30 @@ describe("onboardingNudgePayload", () => {
     expect(onboardingNudgePayload({ kind: "rate_car", car: car({ hasPhoto: false }) }).body).toBe(
       "Add a photo of your 2017 BMW 540i and SORZA will score it free.",
     );
+  });
+});
+
+describe("shouldSendEarlyAddCar", () => {
+  const base = { accountAgeHours: 2, carCount: 0, alreadySent: false, localHour: 14 };
+
+  it("goes a few hours after signup to someone with no car", () => {
+    expect(shouldSendEarlyAddCar(base)).toBe(true);
+  });
+
+  it("waits an hour, and gives up after six (the next-day nudge takes over)", () => {
+    expect(shouldSendEarlyAddCar({ ...base, accountAgeHours: 0.5 })).toBe(false);
+    expect(shouldSendEarlyAddCar({ ...base, accountAgeHours: 6 })).toBe(false);
+  });
+
+  it("never goes twice, or to someone who added a car", () => {
+    expect(shouldSendEarlyAddCar({ ...base, alreadySent: true })).toBe(false);
+    expect(shouldSendEarlyAddCar({ ...base, carCount: 1 })).toBe(false);
+  });
+
+  it("only at a waking hour, 9am to 9pm their time", () => {
+    expect(shouldSendEarlyAddCar({ ...base, localHour: 8 })).toBe(false);
+    expect(shouldSendEarlyAddCar({ ...base, localHour: 9 })).toBe(true);
+    expect(shouldSendEarlyAddCar({ ...base, localHour: 21 })).toBe(true);
+    expect(shouldSendEarlyAddCar({ ...base, localHour: 23 })).toBe(false);
   });
 });

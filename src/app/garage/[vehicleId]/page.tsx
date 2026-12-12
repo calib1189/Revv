@@ -473,6 +473,20 @@ export default async function VehiclePage({
                 limitingFactors={activeBuild?.ai_rating_limiting_factors ?? null}
                 fallback={activeBuild?.ai_rating_summary ?? null}
               />
+              {/* Most visitors here came from a shared score ("Think yours
+                  can beat it?"), so answer the dare on the spot. A
+                  visitor's ?ref= is already remembered (CaptureInviteRef),
+                  so signing up from here still credits whoever shared it. */}
+              <div className="mt-5 border-t border-border pt-5 text-center">
+                <p className="text-[0.9375rem] font-semibold">Think yours can beat {score.toFixed(2)}?</p>
+                <Link
+                  href={user ? "/score" : "/signup"}
+                  className="pressable mt-3 flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-white text-[1rem] font-semibold text-black"
+                >
+                  Score your car free
+                  <ChevronRightIcon className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
           )
         )}

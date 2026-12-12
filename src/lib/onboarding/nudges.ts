@@ -42,6 +42,48 @@ export function decideOnboardingNudge({
   return car ? { kind: "rate_car", car } : null;
 }
 
+/** The early "add your car" push: a few hours after signup, while
+ * they still remember why they downloaded it, to someone who joined and
+ * left without adding a car. Once per person (its own daily_push_log
+ * slot), on top of the next-day nudge above, and only at a waking hour
+ * of theirs (not quiet hours, 9am to 9pm). Most new accounts that never
+ * add a car are gone by the time the next-day one goes out. */
+export const EARLY_ADD_CAR = {
+  minHours: 1,
+  maxHours: 6,
+  firstHour: 9,
+  lastHour: 21,
+  /** daily_push_log slot under kind "add_car"; the next-day nudge is 0. */
+  slot: 1,
+} as const;
+
+export function shouldSendEarlyAddCar({
+  accountAgeHours,
+  carCount,
+  alreadySent,
+  localHour,
+}: {
+  accountAgeHours: number;
+  carCount: number;
+  alreadySent: boolean;
+  localHour: number;
+}): boolean {
+  return (
+    !alreadySent &&
+    carCount === 0 &&
+    accountAgeHours >= EARLY_ADD_CAR.minHours &&
+    accountAgeHours < EARLY_ADD_CAR.maxHours &&
+    localHour >= EARLY_ADD_CAR.firstHour &&
+    localHour <= EARLY_ADD_CAR.lastHour
+  );
+}
+
+export const EARLY_ADD_CAR_PAYLOAD: PushPayload = {
+  title: "SORZA",
+  body: "Your garage is empty. Add your car and see what it scores and where it ranks. Takes a minute.",
+  url: "/garage/new",
+};
+
 export function onboardingNudgePayload(nudge: OnboardingNudge): PushPayload {
   if (nudge.kind === "add_car") {
     return { title: "SORZA", body: "Add your ride. SORZA scores it free and shows you where it ranks.", url: "/garage/new" };
