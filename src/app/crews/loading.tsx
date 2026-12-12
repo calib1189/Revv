@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { PageLoader } from "@/components/ui/page-loader";
 
 export default function CrewsLoading() {
-  return <PageSkeleton width="3xl" control variant="cards" />;
+  return <PageLoader />;
 }

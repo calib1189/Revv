@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { PageLoader } from "@/components/ui/page-loader";
 
 export default function NotificationsLoading() {
-  return <PageSkeleton control />;
+  return <PageLoader />;
 }

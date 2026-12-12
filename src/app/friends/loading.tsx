@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { PageLoader } from "@/components/ui/page-loader";
 
 export default function FriendsLoading() {
-  return <PageSkeleton control />;
+  return <PageLoader />;
 }
