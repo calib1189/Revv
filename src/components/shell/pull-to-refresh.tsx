@@ -29,13 +29,41 @@ function verticalScroller(from: Element | null): Element | null {
   return null;
 }
 
-/** Moves the indicator without re-rendering on every touch frame. */
-function paintIndicator(el: HTMLElement | null, offset: number, animate: boolean) {
+const EASE = "cubic-bezier(.2,.8,.2,1)";
+
+/** Moves the indicator, and slides the content being pulled down by the
+ * same amount, so the logo always sits in the gap that opens above the
+ * page and never over its text. Written straight to style: no re-render
+ * on every touch frame. */
+function paintIndicator(
+  el: HTMLElement | null,
+  content: HTMLElement | null,
+  offset: number,
+  animate: boolean,
+  inset = 0,
+  cover = 0,
+) {
   if (!el) return;
   const p = pullProgress(offset);
-  el.style.transition = animate ? "transform 260ms cubic-bezier(.2,.8,.2,1), opacity 200ms" : "none";
-  el.style.transform = `translate3d(-50%, ${offset - 48}px, 0) scale(${0.6 + 0.4 * p})`;
+  el.style.transition = animate ? `transform 260ms ${EASE}, opacity 200ms` : "none";
+  el.style.transform = `translate3d(-50%, ${offset - 54 + inset}px, 0) scale(${0.6 + 0.4 * p})`;
   el.style.opacity = String(offset <= 0 ? 0 : Math.min(1, p * 1.4));
+  if (!content) return;
+  content.style.transition = animate ? `transform 260ms ${EASE}` : "none";
+  // Content that runs under the header, or has controls floating over its
+  // top (data-pull-inset, the feed's category chips), slides further by
+  // what covers it, so the gap opens below all of that.
+  content.style.transform = `translate3d(0, ${offset + cover * Math.min(1, p)}px, 0)`;
+  if (offset <= 0) {
+    // Drop the transform once it's back, so it doesn't change how
+    // anything fixed inside the page is positioned.
+    setTimeout(() => {
+      if (content.style.transform === "translate3d(0px, 0px, 0px)") {
+        content.style.transform = "";
+        content.style.transition = "";
+      }
+    }, animate ? 300 : 0);
+  }
 }
 
 function atTop(scroller: Element | null): boolean {
@@ -55,6 +83,11 @@ export function PullToRefresh() {
   const [refreshing, setRefreshing] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
+  // What slides down with the pull: the scroll box being pulled, or the
+  // page's <main> when the page itself scrolls.
+  const content = useRef<HTMLElement | null>(null);
+  const inset = useRef(0);
+  const cover = useRef(0);
   const shownAt = useRef(0);
 
   useEffect(() => {
@@ -73,6 +106,13 @@ export function PullToRefresh() {
       if (document.body.style.overflow === "hidden") return;
       scroller = verticalScroller(target);
       if (!atTop(scroller)) return;
+      content.current = (scroller as HTMLElement | null) ?? document.querySelector("main");
+      inset.current = Number(content.current?.dataset.pullInset ?? 0) || 0;
+      // How far the content's top sits under the header (the indicator's
+      // own top edge is the header's bottom).
+      const headerBottom = wrap.current?.offsetTop ?? 0;
+      const contentTop = content.current?.getBoundingClientRect().top ?? headerBottom;
+      cover.current = Math.max(0, headerBottom - contentTop) + inset.current;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       state = "deciding";
@@ -93,7 +133,7 @@ export function PullToRefresh() {
         startY = e.touches[0].clientY;
       }
       offset = pullOffset(e.touches[0].clientY - startY);
-      paintIndicator(wrap.current, offset, false);
+      paintIndicator(wrap.current, content.current, offset, false, inset.current, cover.current);
     }
 
     function onEnd() {
@@ -105,11 +145,11 @@ export function PullToRefresh() {
       if (offset >= PULL_THRESHOLD) {
         busy.current = true;
         shownAt.current = Date.now();
-        paintIndicator(wrap.current, PULL_THRESHOLD, true);
+        paintIndicator(wrap.current, content.current, PULL_THRESHOLD, true, inset.current, cover.current);
         setRefreshing(true);
         startTransition(() => router.refresh());
       } else {
-        paintIndicator(wrap.current, 0, true);
+        paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current);
       }
       offset = 0;
     }
@@ -132,7 +172,7 @@ export function PullToRefresh() {
     if (!refreshing || isPending) return;
     const wait = Math.max(0, 450 - (Date.now() - shownAt.current));
     const t = setTimeout(() => {
-      paintIndicator(wrap.current, 0, true);
+      paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current);
       setRefreshing(false);
       busy.current = false;
     }, wait);

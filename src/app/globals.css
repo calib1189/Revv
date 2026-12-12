@@ -3149,6 +3149,8 @@ a.place-flash.pressable {
 }
 /* each part a third of a lap apart; the tail trails its beam */
 .sl-lap-1 .sl-beam { animation-delay: calc(var(--sl-t) / -3); }
+/* the slash's beam runs in its own red */
+.sl-lap-2 .sl-beam { stroke: #ff2d38; }
 .sl-lap-2 .sl-beam { animation-delay: calc(var(--sl-t) * -2 / 3); }
 .sl-lap-0 .sl-beam-tail { animation-delay: calc(var(--sl-t) / -9); }
 .sl-lap-1 .sl-beam-tail { animation-delay: calc(var(--sl-t) / -3 - var(--sl-t) / 9); }

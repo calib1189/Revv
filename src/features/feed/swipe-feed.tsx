@@ -298,6 +298,8 @@ export function SwipeFeed({
           ref={scrollContainerRef}
           className={`feed-scroller no-scrollbar ${feedHeight} snap-y snap-mandatory overflow-y-auto`}
           onScroll={scrolled ? undefined : () => setScrolled(true)}
+          // pull-to-refresh opens its gap below the chips (2.75rem)
+          data-pull-inset={44}
           // The tab bar and category chips float over the top of every
           // slide: a slide's own top-corner controls (Tap for sound, photo
           // count) sit below them instead of under them.

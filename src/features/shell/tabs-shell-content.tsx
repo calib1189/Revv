@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { SorzaLoader } from "@/components/ui/sorza-loader";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { TabPagerShell } from "@/components/shell/tab-pager-shell";
 import { TAB_HREFS } from "@/components/shell/tab-order";
@@ -83,6 +84,12 @@ const PANEL_LABELS: Record<(typeof TAB_HREFS)[number], string> = {
 
 /** What a panel shows while its data streams in. */
 function PanelSkeleton({ href }: { href: string }) {
-  if (href === "/feed") return <div className="h-full w-full animate-pulse bg-surface" aria-busy="true" />;
-  return <PageSkeleton width="3xl" variant="cards" control={href !== "/garage"} />;
+  if (href === "/feed" || href === "/garage") {
+    return (
+      <div className="flex h-full min-h-[60svh] w-full items-center justify-center" aria-busy="true">
+        <SorzaLoader className="h-16 w-16 text-foreground" />
+      </div>
+    );
+  }
+  return <PageSkeleton width="3xl" variant="cards" control />;
 }
