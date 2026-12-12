@@ -140,7 +140,18 @@ export async function listRankedFeedPosts(
     cursor,
     limit = 8,
     vehicleIds,
-  }: { viewerId: string | null; cursor?: string | null; limit?: number; vehicleIds?: string[] },
+    skipIds = [],
+  }: {
+    viewerId: string | null;
+    cursor?: string | null;
+    limit?: number;
+    vehicleIds?: string[];
+    /** Posts the viewer already had on screen before refreshing the feed:
+     * they go to the very back (after everything watched before), so a
+     * refresh brings a different set, signed in or not. Oldest-skipped
+     * first; the caller sends the same list with every page. */
+    skipIds?: string[];
+  },
 ): Promise<RankedFeedResult> {
   if (vehicleIds && vehicleIds.length === 0) return { items: [], hasMore: false };
   const decoded = cursor ? decodeCursor(cursor) : null;
@@ -201,6 +212,8 @@ export async function listRankedFeedPosts(
   if (vehicleRows.error) throw vehicleRows.error;
   const followingSet = new Set(followingIds);
 
+  const asOfMs = Date.parse(asOf);
+  const skipOrder = new Map(skipIds.map((id, i) => [id, i]));
   const vehicleById = new Map((vehicleRows.data ?? []).map((v) => [v.id, v]));
   const now = Date.now();
 
@@ -226,7 +239,10 @@ export async function listRankedFeedPosts(
       },
       postAffinity,
     );
-    const lastSeenAt = lastSeen.get(post.id) ?? 0;
+    // A skipped post ranks as watched just after this session began, in
+    // the order it was skipped: behind every post watched before.
+    const skipAt = skipOrder.get(post.id);
+    const lastSeenAt = skipAt !== undefined ? asOfMs + 1 + skipAt : (lastSeen.get(post.id) ?? 0);
     return { post, id: post.id, score, seen: lastSeenAt > 0, lastSeenAt };
   });
 

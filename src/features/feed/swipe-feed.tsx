@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Spinner } from "@/components/ui/spinner";
 import { loadMoreFeedPostsAction, loadFeedByCategoryAction } from "@/features/feed/actions";
@@ -21,6 +21,7 @@ import { StoriesPeek } from "@/features/stories/stories-peek";
 import type { TrayPerson } from "@/lib/stories/load";
 import { HEADER_HEIGHT } from "@/components/shell/tab-pager-shell";
 import { useTabPagerContext } from "@/components/shell/tab-pager-context";
+import { PULL_REFRESH_EVENT, type PullRefreshDetail } from "@/lib/shell/pull-refresh";
 import type { VehicleCategory } from "@/lib/vehicles/category";
 import type { PostCardData } from "@/features/feed/post-card";
 
@@ -141,38 +142,68 @@ export function SwipeFeed({
     scrollFixRef.current = 0;
   }, [battleDone]);
 
-  // Tapping the already-active "For You" tab (top-tab-bar.tsx) is a
-  // refresh gesture — back to the unfiltered view, latest posts, top of
-  // the list. Registered once: it always resets to the same unfiltered
-  // state regardless of whatever category is selected when it fires, so
-  // it doesn't need to depend on `category`.
+  // Every post already loaded when the feed is refreshed. A refresh sends
+  // them along (and every page after it does too) so they go to the back:
+  // refreshing brings a different set of posts, signed in or not.
+  const skipRef = useRef<string[]>([]);
+  const postsRef = useRef(posts);
+  useLayoutEffect(() => {
+    postsRef.current = posts;
+  }, [posts]);
+  // The extra slides (the top builds, yesterday's battle results, the
+  // just-rated cards) only show the first time; after a refresh it's
+  // all new posts. Today's Daily and battle still lead until done.
+  const [refreshedOnce, setRefreshedOnce] = useState(false);
+
+  // Back to the unfiltered view, a fresh set of posts, top of the list.
+  // Shared by tapping the already-active "For You" tab (top-tab-bar.tsx),
+  // which shows a "Refreshing" pill, and pulling down at the top
+  // (pull-to-refresh.tsx), which shows its own logo instead. Reads only
+  // refs and state setters, so it never goes stale.
+  const refreshFeed = useCallback((showPill: boolean): Promise<void> => {
+    const generation = ++generationRef.current;
+    const shown = postsRef.current.map((p) => p.post.id);
+    skipRef.current = [...skipRef.current.filter((id) => !shown.includes(id)), ...shown].slice(-120);
+    // Straight to the top, like TikTok: an instant jump (a smooth one
+    // would have to glide past every post, and one-post-per-swipe
+    // snapping can stop it partway).
+    if (showPill) scrollContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
+    setCategory(null);
+    setIsLoading(true);
+    if (showPill) setRefreshing(true);
+    return loadFeedByCategoryAction(null, skipRef.current)
+      .then((fresh) => {
+        if (generation !== generationRef.current) return;
+        setPosts(fresh);
+        setHasMore(fresh.length > 0);
+        setRefreshedOnce(true);
+        scrollContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
+      })
+      .finally(() => {
+        if (generation === generationRef.current) {
+          setIsLoading(false);
+          setRefreshing(false);
+        }
+      });
+  }, []);
+
   useEffect(() => {
-    registerRefreshHandler("/feed", () => {
-      const generation = ++generationRef.current;
-      // Straight to the top the moment you tap, like TikTok: an instant
-      // jump (a smooth one would have to glide past every post, and
-      // one-post-per-swipe snapping can stop it partway), with a
-      // "Refreshing" pill until the fresh posts arrive.
-      scrollContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
-      setCategory(null);
-      setIsLoading(true);
-      setRefreshing(true);
-      loadFeedByCategoryAction(null)
-        .then((fresh) => {
-          if (generation !== generationRef.current) return;
-          setPosts(fresh);
-          setHasMore(fresh.length > 0);
-          scrollContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
-        })
-        .finally(() => {
-          if (generation === generationRef.current) {
-            setIsLoading(false);
-            setRefreshing(false);
-          }
-        });
-    });
+    registerRefreshHandler("/feed", () => void refreshFeed(true));
     return () => registerRefreshHandler("/feed", null);
-  }, [registerRefreshHandler]);
+  }, [registerRefreshHandler, refreshFeed]);
+
+  // Pulling down on the feed refreshes it here, not by reloading the page.
+  useEffect(() => {
+    function onPull(e: Event) {
+      const detail = (e as CustomEvent<PullRefreshDetail>).detail;
+      const box = scrollContainerRef.current;
+      if (!box || !detail.content || !(detail.content === box || detail.content.contains(box))) return;
+      e.preventDefault();
+      detail.promise = refreshFeed(false);
+    }
+    window.addEventListener(PULL_REFRESH_EVENT, onPull);
+    return () => window.removeEventListener(PULL_REFRESH_EVENT, onPull);
+  }, [refreshFeed]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -188,7 +219,7 @@ export function SwipeFeed({
             return;
           }
           const generation = generationRef.current;
-          loadMoreFeedPostsAction(last.rankCursor, category)
+          loadMoreFeedPostsAction(last.rankCursor, category, skipRef.current)
             .then((next) => {
               if (generation !== generationRef.current) return;
               // The ranking can shift between pages, so a post can come
@@ -212,6 +243,8 @@ export function SwipeFeed({
   }, [posts, hasMore, category]);
 
   function justRatedAt(index: number): JustRatedSlideData | null {
+    // Already shown before the refresh, so they'd be repeats.
+    if (refreshedOnce) return null;
     const k = JUST_RATED_INDEXES.indexOf(index);
     return k >= 0 ? (justRated[k] ?? null) : null;
   }
@@ -228,7 +261,7 @@ export function SwipeFeed({
     const generation = ++generationRef.current;
     setCategory(next);
     setIsLoading(true);
-    loadFeedByCategoryAction(next)
+    loadFeedByCategoryAction(next, skipRef.current)
       .then((fresh) => {
         if (generation !== generationRef.current) return;
         setPosts(fresh);
@@ -306,8 +339,9 @@ export function SwipeFeed({
           style={{ "--slide-top-inset": `calc(${HEADER_HEIGHT} + 2.75rem)` } as CSSProperties}
         >
           {category === null &&
+            !refreshedOnce &&
             topBuilds.map((b) => <JustRatedSlide key={`top-${b.vehicleId}`} data={b} slideHeight={feedHeight} />)}
-          {battleResults.length > 0 && category === null && (
+          {battleResults.length > 0 && category === null && !refreshedOnce && (
             <BattleResultSlide views={battleResults} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
           )}
           {daily && category === null && <DailyFeedSlide teaser={daily} slideHeight={feedHeight} />}
@@ -340,6 +374,7 @@ export function SwipeFeed({
               rather than never reaching their spot. */}
           {category === null &&
             !hasMore &&
+            !refreshedOnce &&
             justRated
               .filter((_, k) => (JUST_RATED_INDEXES[k] ?? Infinity) >= posts.length)
               .map((data) => <JustRatedSlide key={data.vehicleId} data={data} slideHeight={feedHeight} />)}

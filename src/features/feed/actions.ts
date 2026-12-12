@@ -42,13 +42,22 @@ async function resolveCategoryVehicleIds(
   return listVehicleIdsByCategory(supabase, category);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Posts already shown before a refresh, as sent by the client: only
+ * well-formed ids, and only the most recent 120. */
+function cleanSkipIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((id): id is string => typeof id === "string" && UUID.test(id)).slice(-120);
+}
+
 async function rankedFeedPage(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string | null,
   vehicleIds: string[] | undefined,
   cursor?: string | null,
+  skipIds: string[] = [],
 ): Promise<PostCardData[]> {
-  const { items } = await listRankedFeedPosts(supabase, { viewerId: userId, cursor, limit: 8, vehicleIds });
+  const { items } = await listRankedFeedPosts(supabase, { viewerId: userId, cursor, limit: 8, vehicleIds, skipIds });
   const cards = await composePostCards(supabase, items.map((item) => item.post), userId);
   return cards.map((card, i) => ({ ...card, rankCursor: items[i].cursor }));
 }
@@ -56,6 +65,7 @@ async function rankedFeedPage(
 export async function loadMoreFeedPostsAction(
   cursor: string,
   category?: string | null,
+  skipIds?: string[],
 ): Promise<PostCardData[]> {
   const supabase = await createClient();
   const resolvedCategory = category && isVehicleCategory(category) ? category : null;
@@ -63,7 +73,7 @@ export async function loadMoreFeedPostsAction(
     getCurrentUser(),
     resolveCategoryVehicleIds(supabase, resolvedCategory),
   ]);
-  return rankedFeedPage(supabase, user?.id ?? null, vehicleIds, cursor);
+  return rankedFeedPage(supabase, user?.id ?? null, vehicleIds, cursor, cleanSkipIds(skipIds));
 }
 
 /** Switching the FYP's category filter (category-filter-bar.tsx) replaces
@@ -71,6 +81,7 @@ export async function loadMoreFeedPostsAction(
  * fetch for a newly-selected category, not pagination. */
 export async function loadFeedByCategoryAction(
   category: string | null,
+  skipIds?: string[],
 ): Promise<PostCardData[]> {
   const supabase = await createClient();
   const resolvedCategory = category && isVehicleCategory(category) ? category : null;
@@ -78,7 +89,7 @@ export async function loadFeedByCategoryAction(
     getCurrentUser(),
     resolveCategoryVehicleIds(supabase, resolvedCategory),
   ]);
-  return rankedFeedPage(supabase, user?.id ?? null, vehicleIds);
+  return rankedFeedPage(supabase, user?.id ?? null, vehicleIds, null, cleanSkipIds(skipIds));
 }
 
 /** Fire-and-forget from the client when a post becomes visible in the

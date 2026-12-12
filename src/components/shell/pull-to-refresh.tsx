@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { SorzaLoader } from "@/components/ui/sorza-loader";
-import { classifyGesture, pullOffset, pullProgress, PULL_THRESHOLD } from "@/lib/shell/pull-refresh";
+import {
+  classifyGesture,
+  pullOffset,
+  pullProgress,
+  PULL_REFRESH_EVENT,
+  PULL_THRESHOLD,
+  type PullRefreshDetail,
+} from "@/lib/shell/pull-refresh";
 
 /** Touches that start in any of these never pull: things that take their
  * own drags (editors, maps, sliders, text), anything open on top of the
@@ -81,6 +88,8 @@ export function PullToRefresh() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [refreshing, setRefreshing] = useState(false);
+  // A screen's own refresh (see PULL_REFRESH_EVENT) still in flight.
+  const [ownPending, setOwnPending] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   // What slides down with the pull: the scroll box being pulled, or the
@@ -147,7 +156,14 @@ export function PullToRefresh() {
         shownAt.current = Date.now();
         paintIndicator(wrap.current, content.current, PULL_THRESHOLD, true, inset.current, cover.current);
         setRefreshing(true);
-        startTransition(() => router.refresh());
+        const detail: PullRefreshDetail = { content: content.current, promise: null };
+        const claimed = !window.dispatchEvent(new CustomEvent(PULL_REFRESH_EVENT, { cancelable: true, detail }));
+        if (claimed && detail.promise) {
+          setOwnPending(true);
+          detail.promise.catch(() => {}).finally(() => setOwnPending(false));
+        } else {
+          startTransition(() => router.refresh());
+        }
       } else {
         paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current);
       }
@@ -169,7 +185,7 @@ export function PullToRefresh() {
   // Once the fresh data is in (and the spinner has been seen for a beat),
   // tuck the indicator away.
   useEffect(() => {
-    if (!refreshing || isPending) return;
+    if (!refreshing || isPending || ownPending) return;
     const wait = Math.max(0, 450 - (Date.now() - shownAt.current));
     const t = setTimeout(() => {
       paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current);
@@ -177,7 +193,7 @@ export function PullToRefresh() {
       busy.current = false;
     }, wait);
     return () => clearTimeout(t);
-  }, [refreshing, isPending]);
+  }, [refreshing, isPending, ownPending]);
 
   return (
     <div

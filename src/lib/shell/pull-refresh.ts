@@ -22,3 +22,13 @@ export function classifyGesture(dx: number, dy: number): "pull" | "other" | null
   if (dy > 0 && dy > Math.abs(dx) * 1.2) return "pull";
   return "other";
 }
+
+/** Fired on window when a pull is released. A screen that refreshes
+ * itself (the feed) cancels it and hands back its own refresh as
+ * `promise`; otherwise the page's data is re-fetched (router.refresh). */
+export const PULL_REFRESH_EVENT = "sorza:pull-refresh";
+export interface PullRefreshDetail {
+  /** What was pulled: a scroll box, or the page's <main>. */
+  content: HTMLElement | null;
+  promise: Promise<unknown> | null;
+}
