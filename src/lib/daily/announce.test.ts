@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announceCopy, isAnnounceHour, isCustomChallenge } from "./announce";
+import { announceCopy, isAnnounceHour, isCustomChallenge, isMiddayPrizeHour, isPrizeDay, middayPrizeCopy } from "./announce";
 
 const base = { title: "Best Build On Sorza", created_by: null, prize: null, winner_points: null, sponsor_name: null };
 
@@ -42,5 +42,34 @@ describe("isAnnounceHour", () => {
     expect(isAnnounceHour(20, prefs)).toBe(true);
     expect(isAnnounceHour(21, prefs)).toBe(false);
     expect(isAnnounceHour(10, { quietHours: true, quietStart: 9, quietEnd: 12 })).toBe(false);
+  });
+});
+
+describe("midday prize push", () => {
+  const quiet = { quietHours: true, quietStart: 22, quietEnd: 8 };
+  it("goes only from 12 to 1pm, outside quiet hours", () => {
+    expect(isMiddayPrizeHour(12, quiet)).toBe(true);
+    expect(isMiddayPrizeHour(11, quiet)).toBe(false);
+    expect(isMiddayPrizeHour(13, quiet)).toBe(false);
+    expect(isMiddayPrizeHour(12, { quietHours: true, quietStart: 11, quietEnd: 14 })).toBe(false);
+  });
+
+  it("only on a prize day", () => {
+    expect(isPrizeDay(base)).toBe(false);
+    expect(isPrizeDay({ ...base, created_by: "admin" })).toBe(false);
+    expect(isPrizeDay({ ...base, winner_points: 5000 })).toBe(true);
+    expect(isPrizeDay({ ...base, prize: "a free detail" })).toBe(true);
+  });
+
+  it("tells people who haven't entered not to miss it, and entrants to get votes", () => {
+    const day = { ...base, title: "Vote For My Car", winner_points: 5000 };
+    expect(middayPrizeCopy(day, false)).toEqual({
+      title: "Don't miss your chance to win $50",
+      body: '"Vote For My Car" ends at midnight. Enter your car, get the most votes, and take $50 in SORZA Coins.',
+    });
+    expect(middayPrizeCopy(day, true)).toEqual({
+      title: "You're in the running for $50",
+      body: "Most votes at midnight takes $50 in SORZA Coins. Send your vote link to friends and group chats now.",
+    });
   });
 });

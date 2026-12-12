@@ -8,7 +8,7 @@ import { DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_QUIET_HOURS } from "@/lib/db/
 import { getDailyChallengeByDate, type DailyChallenge } from "@/lib/db/daily";
 import { addDays, dailyDateKey } from "@/lib/daily/day";
 import { boostedPushCopy, isBoostedDay } from "@/lib/daily/prize";
-import { announceCopy, isAnnounceHour, isCustomChallenge } from "@/lib/daily/announce";
+import { announceCopy, isAnnounceHour, isCustomChallenge, isMiddayPrizeHour, isPrizeDay, middayPrizeCopy } from "@/lib/daily/announce";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { SITE_URL } from "@/lib/site-url";
 import { loadStreakStates, type StreakState } from "@/lib/daily/streak-days";
@@ -313,6 +313,60 @@ export async function sendDueAnnouncements(today: DailyChallenge, now: Date = ne
     await sendPushToUser(
       userId,
       { ...copy, url: "/daily", important: true, ...(image ? { image } : {}) },
+      "daily_challenge",
+    );
+    sent += 1;
+  });
+  for (let i = 0; i < work.length; i += BATCH_SIZE) {
+    await Promise.all(work.slice(i, i + BATCH_SIZE).map((run) => run().catch(() => undefined)));
+  }
+  return sent;
+}
+
+/** A prize day's midday push (lib/daily/announce.ts): from 12 to 1pm
+ * each person's time, everyone with Daily challenge pushes on gets one
+ * more. Someone who hasn't entered hears not to miss the prize; an
+ * entrant is sent to their vote link to go get votes. Logged as
+ * "announce" slot 1, so it goes once and never collides with the
+ * morning announcement (slot 0). Safe to repeat. */
+export async function sendDueMiddayPrizePushes(today: DailyChallenge, now: Date = new Date()): Promise<number> {
+  if (!isPrizeDay(today)) return 0;
+  if (Date.parse(today.ends_at) <= now.getTime()) return 0;
+  const service = createServiceRoleClient();
+  const [deviceUsers, browserUsers] = await Promise.all([
+    listUserIdsWithDevicePushTokens(service),
+    listUserIdsWithPushSubscriptions(service),
+  ]);
+  const userIds = [...new Set([...deviceUsers, ...browserUsers])];
+  if (userIds.length === 0) return 0;
+
+  const todayKey = today.challenge_date;
+  const [prefsByUser, log, entries] = await Promise.all([
+    loadPrefs(service, userIds),
+    service.from("daily_push_log").select("user_id").eq("day", todayKey).eq("kind", "announce").eq("slot", 1).in("user_id", userIds),
+    service.from("daily_submissions").select("id, user_id").eq("challenge_id", today.id),
+  ]);
+  if (log.error || entries.error) return 0;
+  const done = new Set(log.data.map((r) => r.user_id));
+  const entryByUser = new Map(entries.data.map((r) => [r.user_id, r.id]));
+  const image = await challengeImageUrl(service, today).catch(() => null);
+
+  let sent = 0;
+  const work = userIds.map((userId) => async () => {
+    if (done.has(userId)) return;
+    const { prefs, timeZone } = toPushPrefs(prefsByUser.get(userId));
+    if (!prefs.dailyChallenge) return;
+    if (!isMiddayPrizeHour(localHourIn(timeZone, now), prefs)) return;
+    if (!(await claimLogSlot(service, userId, todayKey, "announce", 1))) return;
+    const entryId = entryByUser.get(userId);
+    await sendPushToUser(
+      userId,
+      {
+        ...middayPrizeCopy(today, Boolean(entryId)),
+        url: entryId ? `/daily/entry/${entryId}` : "/daily",
+        important: true,
+        ...(image ? { image } : {}),
+      },
       "daily_challenge",
     );
     sent += 1;

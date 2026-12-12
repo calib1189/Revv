@@ -1,5 +1,5 @@
 import { isQuietHour, type PushPrefs } from "@/lib/daily/notify-schedule";
-import { prizeShort, winnerTakes } from "@/lib/daily/prize";
+import { isBoostedDay, prizeShort, winnerTakes } from "@/lib/daily/prize";
 
 /** The announcement push for a custom Sorza Daily: one per person, the
  * first hour they're awake for it, leading with what the winner gets.
@@ -40,4 +40,33 @@ export function announceCopy(challenge: ChallengeFields): { title: string; body:
 /** Awake hours for it: 9am to 8pm their time, outside their quiet hours. */
 export function isAnnounceHour(hour: number, prefs: Pick<PushPrefs, "quietHours" | "quietStart" | "quietEnd">): boolean {
   return hour >= 9 && hour <= 20 && !isQuietHour(hour, prefs);
+}
+
+/** The midday nudge on a prize day: 12 to 1pm their time, outside their
+ * quiet hours. Sent once, logged as "announce" slot 1 (no new kind, so no
+ * migration). */
+export function isMiddayPrizeHour(hour: number, prefs: Pick<PushPrefs, "quietHours" | "quietStart" | "quietEnd">): boolean {
+  return hour === 12 && !isQuietHour(hour, prefs);
+}
+
+/** A day with a prize worth a second push: an admin prize, or more Coins
+ * than usual. */
+export function isPrizeDay(challenge: ChallengeFields): boolean {
+  return challenge.prize !== null || isBoostedDay(challenge);
+}
+
+/** What the midday push says: to someone who hasn't entered, don't miss
+ * the prize; to an entrant, go get votes. */
+export function middayPrizeCopy(challenge: ChallengeFields, entered: boolean): { title: string; body: string } {
+  const takes = winnerTakes(challenge);
+  if (entered) {
+    return {
+      title: `You're in the running for ${prizeShort(challenge)}`,
+      body: `Most votes at midnight takes ${takes}. Send your vote link to friends and group chats now.`,
+    };
+  }
+  return {
+    title: `Don't miss your chance to win ${prizeShort(challenge)}`,
+    body: `"${challenge.title}" ends at midnight. Enter your car, get the most votes, and take ${takes}.`,
+  };
 }

@@ -3,7 +3,7 @@ import { isCronAuthorized } from "@/lib/cron/authorize";
 import { ensureDailyChallenge } from "@/lib/db/daily";
 import { dailyDateKey } from "@/lib/daily/day";
 import { settleDueDailyChallenges } from "@/lib/daily/settle";
-import { sendDueAnnouncements, sendDueDailyPushes } from "@/lib/daily/notify";
+import { sendDueAnnouncements, sendDueDailyPushes, sendDueMiddayPrizePushes } from "@/lib/daily/notify";
 import { sendDueRankPushes } from "@/features/leaderboard/notify-rank-drops";
 import { sendDueSlipPushes } from "@/features/leaderboard/notify-score-slips";
 import { sendDueOnboardingNudges } from "@/features/garage/notify-onboarding-nudges";
@@ -31,6 +31,10 @@ export async function GET(request: Request) {
   // of that day's usual morning push, which then isn't sent.
   const announced = await sendDueAnnouncements(today).catch((err) => {
     console.error("sendDueAnnouncements failed:", err);
+    return 0;
+  });
+  const middayPrize = await sendDueMiddayPrizePushes(today).catch((err) => {
+    console.error("sendDueMiddayPrizePushes failed:", err);
     return 0;
   });
   const pushed = await sendDueDailyPushes(today);
@@ -86,6 +90,7 @@ export async function GET(request: Request) {
     settled: settled.map((s) => ({ date: s.challenge.challenge_date, placed: s.placements.length })),
     pushed,
     announced,
+    middayPrize,
     battles: battles?.map((b) => b.id) ?? null,
     battlesSettled,
     spotsRefunded,
