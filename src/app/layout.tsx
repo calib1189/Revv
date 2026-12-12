@@ -18,6 +18,7 @@ import { TimeZoneSync } from "@/features/push/time-zone-sync";
 import { SITE_URL } from "@/lib/site-url";
 import { cookies } from "next/headers";
 import { PendingVoteClaim } from "@/features/daily/pending-vote-claim";
+import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { PENDING_VOTE_COOKIE } from "@/lib/daily/pending-vote";
 import { APP_STORE_ID, PLAY_STORE_PACKAGE } from "@/lib/app-store";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_TITLE } from "@/lib/seo/site";
@@ -127,6 +128,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {user && <TimeZoneSync />}
         {user && <PerfProbe />}
         {pendingVote && <PendingVoteClaim />}
+        <PullToRefresh />
         {user && (
           <Suspense fallback={null}>
             <FirstRunGate user={user} />
