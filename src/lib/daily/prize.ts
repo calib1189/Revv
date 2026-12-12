@@ -69,6 +69,9 @@ export function parseWinnerPoints(input: string): { value: number | null } | { e
 export function boostedPushCopy(
   moment: "live" | "results" | "reminder",
   challenge: WithWinnerPoints & { title: string; sponsor_name?: string | null },
+  /** How many cars are in so far. A small field is a reason to enter, so
+   * the evening reminder says so (only while it's under ten). */
+  entries: number | null = null,
 ): { title: string; body: string } | null {
   if (!isBoostedDay(challenge)) return null;
   const points = prizeShort(challenge);
@@ -86,6 +89,12 @@ export function boostedPushCopy(
         body: `Yesterday's winner is crowned. Today it's ${challenge.title}${by}, and the winner takes ${takes}. Enter now.`,
       };
     case "reminder":
+      if (entries !== null && entries < 10) {
+        return {
+          title: entries === 0 ? `Nobody has entered for ${points} yet` : `Only ${entries} ${entries === 1 ? "car has" : "cars have"} entered for ${points}`,
+          body: `${challenge.title} closes at midnight and the winner takes ${takes}. Your odds are good. Enter your ride now.`,
+        };
+      }
       return {
         title: `Last call for ${points}`,
         body: `${challenge.title} closes tonight and the winner takes ${takes}. Enter your ride before the clock runs out.`,

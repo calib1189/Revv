@@ -5,10 +5,14 @@
 export const INVITE_ANNOUNCEMENT = "invites_points_2026_11";
 
 /** A prize day's takeover (more points than usual for the Daily winner):
- * once per account per day. */
-export function dailyBoostAnnouncement(dateKey: string): string {
-  return `daily_boost_${dateKey}`;
+ * once per account per day, plus once more in the last hours (lastCall)
+ * for anyone still not entered. */
+export function dailyBoostAnnouncement(dateKey: string, lastCall = false): string {
+  return lastCall ? `daily_boost_${dateKey}_last` : `daily_boost_${dateKey}`;
 }
+
+/** The last hours of a prize day, when the takeover shows a second time. */
+export const DAILY_BOOST_LAST_CALL_MS = 7 * 60 * 60 * 1000;
 
 const DAY = 24 * 60 * 60 * 1000;
 

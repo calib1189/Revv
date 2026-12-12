@@ -295,11 +295,11 @@ export async function rateRideAction(vehicleId: string, stars: number): Promise<
 }
 
 /** The prize-day takeover showed; don't show it again today. */
-export async function markDailyBoostSeenAction(dateKey: string): Promise<void> {
+export async function markDailyBoostSeenAction(dateKey: string, lastCall = false): Promise<void> {
   if (!isDateKey(dateKey)) return;
   try {
     const { supabase, user } = await requireUser();
-    await markAnnouncementSeen(supabase, user.id, dailyBoostAnnouncement(dateKey));
+    await markAnnouncementSeen(supabase, user.id, dailyBoostAnnouncement(dateKey, lastCall === true));
   } catch {
     // Worst case it shows once more on the next launch.
   }

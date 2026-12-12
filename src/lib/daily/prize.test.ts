@@ -40,6 +40,13 @@ describe("winner points", () => {
       body: "Today's Sorza Daily is Cleanest Engine Bay. Enter your ride now, get the votes, and take 250 Coins.",
     });
     expect(boostedPushCopy("reminder", day)?.title).toBe("Last call for 250 Coins");
+    expect(boostedPushCopy("reminder", day, 12)?.title).toBe("Last call for 250 Coins");
+    expect(boostedPushCopy("reminder", day, 3)).toEqual({
+      title: "Only 3 cars have entered for 250 Coins",
+      body: "Cleanest Engine Bay closes at midnight and the winner takes 250 Coins. Your odds are good. Enter your ride now.",
+    });
+    expect(boostedPushCopy("reminder", day, 1)?.title).toBe("Only 1 car has entered for 250 Coins");
+    expect(boostedPushCopy("reminder", day, 0)?.title).toBe("Nobody has entered for 250 Coins yet");
     expect(boostedPushCopy("results", { ...day, sponsor_name: "Lone Star Detailing", prize: "a free detail" })?.body).toBe(
       "Yesterday's winner is crowned. Today it's Cleanest Engine Bay, presented by Lone Star Detailing, and the winner takes a free detail plus 250 Coins. Enter now.",
     );

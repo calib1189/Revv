@@ -27,13 +27,16 @@ export function DailyBoostPromo({ boost }: { boost: DailyBoost }) {
     const t = setTimeout(() => {
       shown.current = true;
       setOpen(true);
-      void markDailyBoostSeenAction(boost.dateKey);
+      void markDailyBoostSeenAction(boost.dateKey, boost.lastCall);
     }, 900);
     return () => clearTimeout(t);
-  }, [pathname, boost.dateKey]);
+  }, [pathname, boost.dateKey, boost.lastCall]);
+
+  // A small field is the best reason to enter, so the last call says so.
+  const fewEntries = boost.entries !== null && boost.entries < 10;
 
   return (
-    <Sheet open={open} onClose={() => setOpen(false)} title="Prize day">
+    <Sheet open={open} onClose={() => setOpen(false)} title={boost.lastCall ? "Last call" : "Prize day"}>
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[22px] bg-neutral-950 text-white">
         <ChallengeVisual icon={boost.icon} coverUrl={boost.coverUrl} priority />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20" />
@@ -62,7 +65,12 @@ export function DailyBoostPromo({ boost }: { boost: DailyBoost }) {
           to whoever wins today
         </h3>
         <p className="mt-2 text-[0.9375rem] leading-snug text-muted">
-          {boost.prize ? `Plus ${boost.prize}. ` : ""}Post your ride, get the most votes, take it all. Closes in{" "}
+          {boost.prize ? `Plus ${boost.prize}. ` : ""}
+          {boost.lastCall && fewEntries
+            ? boost.entries === 0
+              ? "Nobody has entered yet, so your odds are good. Closes in "
+              : `Only ${boost.entries} ${boost.entries === 1 ? "car has" : "cars have"} entered, so your odds are good. Closes in `
+            : "Post your ride, get the most votes, take it all. Closes in "}
           <Countdown endsAt={boost.endsAt} clock fallback="a few hours" className="font-semibold text-foreground" />.
         </p>
       </div>

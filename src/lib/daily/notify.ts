@@ -107,11 +107,12 @@ function payloadFor(
   rides: number,
   image: string | null = null,
   streak = 0,
+  entries: number | null = null,
 ): PushPayload {
   // A day with more points than usual leads every push with them, marked
   // important and carrying the challenge's photo.
   if (push.variant === "live" || push.variant === "results" || push.variant === "reminder") {
-    const boosted = boostedPushCopy(push.variant, today);
+    const boosted = boostedPushCopy(push.variant, today, entries);
     if (boosted) return { ...boosted, url: "/daily", important: true, ...(image ? { image } : {}) };
   }
   switch (push.variant) {
@@ -263,7 +264,7 @@ export async function sendDueDailyPushes(today: DailyChallenge, now: Date = new 
     const remaining = round ? round.filter((id) => !rated.has(id)).length : 3;
     await sendPushToUser(
       userId,
-      payloadFor(push, today, yesterday, state.placeYesterday, remaining, boostImage, state.streak ?? 0),
+      payloadFor(push, today, yesterday, state.placeYesterday, remaining, boostImage, state.streak ?? 0, enteredToday.size),
       push.category,
     );
     sent += 1;
