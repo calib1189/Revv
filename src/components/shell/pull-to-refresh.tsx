@@ -116,12 +116,21 @@ export function PullToRefresh() {
       scroller = verticalScroller(target);
       if (!atTop(scroller)) return;
       content.current = (scroller as HTMLElement | null) ?? document.querySelector("main");
-      inset.current = Number(content.current?.dataset.pullInset ?? 0) || 0;
-      // How far the content's top sits under the header (the indicator's
-      // own top edge is the header's bottom).
-      const headerBottom = wrap.current?.offsetTop ?? 0;
-      const contentTop = content.current?.getBoundingClientRect().top ?? headerBottom;
-      cover.current = Math.max(0, headerBottom - contentTop) + inset.current;
+      // Only content that opts in (data-pull-inset: the feed, whose photos
+      // really do start under the header and chips) slides further. Most
+      // scroll boxes also start under the header but pad their content
+      // below it, and sliding those further only opens an empty gap.
+      const optIn = content.current?.dataset.pullInset;
+      inset.current = optIn ? Number(optIn) || 0 : 0;
+      if (optIn) {
+        // How far the content's top sits under the header (the
+        // indicator's own top edge is the header's bottom).
+        const headerBottom = wrap.current?.offsetTop ?? 0;
+        const contentTop = content.current?.getBoundingClientRect().top ?? headerBottom;
+        cover.current = Math.max(0, headerBottom - contentTop) + inset.current;
+      } else {
+        cover.current = 0;
+      }
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       state = "deciding";
@@ -131,6 +140,10 @@ export function PullToRefresh() {
       if (state === "idle") return;
       const dx = e.touches[0].clientX - startX;
       const dy = e.touches[0].clientY - startY;
+      // A downward drag from the top is ours: stop iOS's own rubber-band
+      // bounce, or the page moves twice as far as the pull and the logo
+      // ends up nowhere near the gap.
+      if (e.cancelable && dy > 0 && dy >= Math.abs(dx) && (state === "pulling" || atTop(scroller))) e.preventDefault();
       if (state === "deciding") {
         const kind = classifyGesture(dx, dy);
         if (kind === null) return;
@@ -171,7 +184,8 @@ export function PullToRefresh() {
     }
 
     document.addEventListener("touchstart", onStart, { passive: true });
-    document.addEventListener("touchmove", onMove, { passive: true });
+    // Not passive: it has to be able to stop the native bounce (above).
+    document.addEventListener("touchmove", onMove, { passive: false });
     document.addEventListener("touchend", onEnd, { passive: true });
     document.addEventListener("touchcancel", onEnd, { passive: true });
     return () => {
