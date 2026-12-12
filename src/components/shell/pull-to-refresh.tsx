@@ -49,11 +49,14 @@ function paintIndicator(
   animate: boolean,
   inset = 0,
   cover = 0,
+  pad = 0,
 ) {
   if (!el) return;
   const p = pullProgress(offset);
   el.style.transition = animate ? `transform 260ms ${EASE}, opacity 200ms` : "none";
-  el.style.transform = `translate3d(-50%, ${offset - 54 + inset}px, 0) scale(${0.6 + 0.4 * p})`;
+  // Centered in the gap: from the header (or the feed's chips) down to
+  // where the page's content now starts, its own top space included.
+  el.style.transform = `translate3d(-50%, ${inset + (offset + pad) / 2 - 22}px, 0) scale(${0.6 + 0.4 * p})`;
   el.style.opacity = String(offset <= 0 ? 0 : Math.min(1, p * 1.4));
   if (!content) return;
   content.style.transition = animate ? `transform 260ms ${EASE}` : "none";
@@ -71,6 +74,19 @@ function paintIndicator(
       }
     }, animate ? 300 : 0);
   }
+}
+
+/** How far below the header the page's first visible thing (text, a
+ * photo, a button) sits: the room a page already leaves at its top. */
+function topSpace(content: HTMLElement, headerBottom: number): number {
+  let first = Infinity;
+  const els = content.querySelectorAll("h1,h2,h3,p,span,a,button,img,video,svg,input,li");
+  for (let i = 0; i < els.length && i < 300; i++) {
+    const r = els[i].getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || r.bottom <= headerBottom) continue;
+    if (r.top < first) first = r.top;
+  }
+  return Number.isFinite(first) ? Math.min(Math.max(0, first - headerBottom), 120) : 0;
 }
 
 function atTop(scroller: Element | null): boolean {
@@ -97,6 +113,7 @@ export function PullToRefresh() {
   const content = useRef<HTMLElement | null>(null);
   const inset = useRef(0);
   const cover = useRef(0);
+  const pad = useRef(0);
   const shownAt = useRef(0);
 
   useEffect(() => {
@@ -128,8 +145,10 @@ export function PullToRefresh() {
         const headerBottom = wrap.current?.offsetTop ?? 0;
         const contentTop = content.current?.getBoundingClientRect().top ?? headerBottom;
         cover.current = Math.max(0, headerBottom - contentTop) + inset.current;
+        pad.current = 0;
       } else {
         cover.current = 0;
+        pad.current = content.current ? topSpace(content.current, wrap.current?.offsetTop ?? 0) : 0;
       }
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
@@ -155,7 +174,7 @@ export function PullToRefresh() {
         startY = e.touches[0].clientY;
       }
       offset = pullOffset(e.touches[0].clientY - startY);
-      paintIndicator(wrap.current, content.current, offset, false, inset.current, cover.current);
+      paintIndicator(wrap.current, content.current, offset, false, inset.current, cover.current, pad.current);
     }
 
     function onEnd() {
@@ -167,7 +186,7 @@ export function PullToRefresh() {
       if (offset >= PULL_THRESHOLD) {
         busy.current = true;
         shownAt.current = Date.now();
-        paintIndicator(wrap.current, content.current, PULL_THRESHOLD, true, inset.current, cover.current);
+        paintIndicator(wrap.current, content.current, PULL_THRESHOLD, true, inset.current, cover.current, pad.current);
         setRefreshing(true);
         const detail: PullRefreshDetail = { content: content.current, promise: null };
         const claimed = !window.dispatchEvent(new CustomEvent(PULL_REFRESH_EVENT, { cancelable: true, detail }));
@@ -178,7 +197,7 @@ export function PullToRefresh() {
           startTransition(() => router.refresh());
         }
       } else {
-        paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current);
+        paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current, pad.current);
       }
       offset = 0;
     }
@@ -202,7 +221,7 @@ export function PullToRefresh() {
     if (!refreshing || isPending || ownPending) return;
     const wait = Math.max(0, 450 - (Date.now() - shownAt.current));
     const t = setTimeout(() => {
-      paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current);
+      paintIndicator(wrap.current, content.current, 0, true, inset.current, cover.current, pad.current);
       setRefreshing(false);
       busy.current = false;
     }, wait);
