@@ -1,5 +1,5 @@
 import { isQuietHour, type PushPrefs } from "@/lib/daily/notify-schedule";
-import { winnerPoints, winnerTakes } from "@/lib/daily/prize";
+import { prizeShort, winnerTakes } from "@/lib/daily/prize";
 
 /** The announcement push for a custom Sorza Daily: one per person, the
  * first hour they're awake for it, leading with what the winner gets.
@@ -29,7 +29,7 @@ export function isCustomChallenge(challenge: ChallengeFields): boolean {
 /** What the push says: the prize (or the points) first, then what to do,
  * then the deadline. */
 export function announceCopy(challenge: ChallengeFields): { title: string; body: string } {
-  const points = `${winnerPoints(challenge).toLocaleString("en-US")} Coins`;
+  const points = prizeShort(challenge);
   const by = challenge.sponsor_name ? `, presented by ${challenge.sponsor_name}` : "";
   return {
     title: challenge.prize ? `Win ${challenge.prize} today` : `${points} to whoever wins today`,

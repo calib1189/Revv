@@ -16,6 +16,9 @@ import { FirstRunGate } from "@/features/onboarding/first-run-gate";
 import { CaptureInviteRef } from "@/features/invites/capture-invite-ref";
 import { TimeZoneSync } from "@/features/push/time-zone-sync";
 import { SITE_URL } from "@/lib/site-url";
+import { cookies } from "next/headers";
+import { PendingVoteClaim } from "@/features/daily/pending-vote-claim";
+import { PENDING_VOTE_COOKIE } from "@/lib/daily/pending-vote";
 import { APP_STORE_ID, PLAY_STORE_PACKAGE } from "@/lib/app-store";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_TITLE } from "@/lib/seo/site";
 import "./globals.css";
@@ -74,6 +77,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
+  // A vote tapped on a vote link before signing up, still to be cast.
+  const pendingVote = user ? (await cookies()).has(PENDING_VOTE_COOKIE) : false;
 
   return (
     <html
@@ -121,6 +126,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {!user && <CaptureInviteRef />}
         {user && <TimeZoneSync />}
         {user && <PerfProbe />}
+        {pendingVote && <PendingVoteClaim />}
         {user && (
           <Suspense fallback={null}>
             <FirstRunGate user={user} />

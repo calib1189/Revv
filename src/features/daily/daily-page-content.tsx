@@ -13,7 +13,7 @@ import {
 } from "@/lib/db/daily";
 import { addDays, dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
 import { dailyNumber, formatDayLong } from "@/lib/daily/format";
-import { isBoostedDay, winnerPoints } from "@/lib/daily/prize";
+import { coinsPrizeLabel, isBoostedDay, prizeShort, winnerPoints, winnerTakes } from "@/lib/daily/prize";
 import { composeDailyEntries, listGaragePhotos } from "@/lib/daily/compose";
 import { loadChallengeResults, type ChallengeResults } from "@/lib/daily/results";
 import { settleDueDailyChallenges } from "@/lib/daily/settle";
@@ -129,10 +129,15 @@ export async function DailyPageContent() {
         prize={challenge.prize ?? null}
         prizePoints={winnerPoints(challenge)}
         boosted={isBoostedDay(challenge)}
+        coinsLabel={coinsPrizeLabel(challenge)}
         stats={[
           { label: "Entries", value: entries.length.toLocaleString() },
           { label: "Votes", value: voteTotal.toLocaleString() },
-          { label: "Winner", value: `+${winnerPoints(challenge).toLocaleString()} Coins`, accent: true },
+          {
+            label: "Winner",
+            value: coinsPrizeLabel(challenge) ? prizeShort(challenge) : `+${winnerPoints(challenge).toLocaleString()} Coins`,
+            accent: true,
+          },
         ]}
       >
         <MyEntry
@@ -143,6 +148,7 @@ export async function DailyPageContent() {
           garage={garage}
           loginHref={loginHref}
           challengeTitle={challenge.title}
+          prize={isBoostedDay(challenge) || challenge.prize ? winnerTakes(challenge) : null}
         />
       </ChallengeHero>
       </div>

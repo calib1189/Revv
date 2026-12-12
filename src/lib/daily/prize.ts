@@ -1,4 +1,5 @@
 import { DAILY_POINTS } from "@/lib/points/values";
+import { POINT_PACKS } from "@/lib/points/packs";
 
 /** The most an admin can put on one day's winner (0128's check). */
 export const MAX_WINNER_POINTS = 10_000;
@@ -16,8 +17,36 @@ export function isBoostedDay(challenge: WithWinnerPoints): boolean {
   return winnerPoints(challenge) > DAILY_POINTS.place[1];
 }
 
-/** "250 points", or "a $50 gift card plus 250 points" with a prize. */
+/** What a number of Coins costs in the store, at the smallest pack's
+ * price (100 Coins for $0.99), to the nearest whole dollar. */
+export function coinsDollarValue(points: number): number {
+  const pack = POINT_PACKS[0];
+  return Math.round((points * pack.priceCents) / pack.points / 100);
+}
+
+/** Below this, a Coins prize is shown as Coins, not dollars. */
+const DOLLAR_LABEL_MIN = 10;
+
+/** "$50 in SORZA Coins" for a day whose Coins are worth real money at
+ * store prices (and no other prize), so the prize reads as what it's
+ * worth. Null otherwise. Always says Coins: it's never cash. */
+export function coinsPrizeLabel(challenge: WithWinnerPoints): string | null {
+  if (challenge.prize) return null;
+  const dollars = coinsDollarValue(winnerPoints(challenge));
+  return dollars >= DOLLAR_LABEL_MIN ? `$${dollars} in SORZA Coins` : null;
+}
+
+/** Short form for tight spots (a stat, a push title): "$50", or the Coins. */
+export function prizeShort(challenge: WithWinnerPoints): string {
+  return coinsPrizeLabel(challenge)
+    ? `$${coinsDollarValue(winnerPoints(challenge))}`
+    : `${winnerPoints(challenge).toLocaleString("en-US")} Coins`;
+}
+
+/** "250 Coins", "$50 in SORZA Coins", or "a $50 gift card plus 250 Coins" with a prize. */
 export function winnerTakes(challenge: WithWinnerPoints): string {
+  const label = coinsPrizeLabel(challenge);
+  if (label) return label;
   const points = `${winnerPoints(challenge).toLocaleString("en-US")} Coins`;
   return challenge.prize ? `${challenge.prize} plus ${points}` : points;
 }
@@ -42,7 +71,7 @@ export function boostedPushCopy(
   challenge: WithWinnerPoints & { title: string; sponsor_name?: string | null },
 ): { title: string; body: string } | null {
   if (!isBoostedDay(challenge)) return null;
-  const points = `${winnerPoints(challenge).toLocaleString("en-US")} Coins`;
+  const points = prizeShort(challenge);
   const by = challenge.sponsor_name ? `, presented by ${challenge.sponsor_name}` : "";
   const takes = winnerTakes(challenge);
   switch (moment) {

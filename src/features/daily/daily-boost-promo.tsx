@@ -53,9 +53,11 @@ export function DailyBoostPromo({ boost }: { boost: DailyBoost }) {
 
       <div className="mt-5 text-center">
         <p className="numeral text-[4rem] font-bold leading-none tracking-[-0.045em] text-accent">
-          {boost.points.toLocaleString("en-US")}
+          {boost.dollars ? `$${boost.dollars}` : boost.points.toLocaleString("en-US")}
         </p>
-        <p className="micro-label mt-1 text-accent">SORZA Coins</p>
+        <p className="micro-label mt-1 text-accent">
+          {boost.dollars ? `in SORZA Coins (${boost.points.toLocaleString("en-US")})` : "SORZA Coins"}
+        </p>
         <h3 className="mt-3 text-balance text-[1.375rem] font-bold leading-tight tracking-[-0.025em]">
           to whoever wins today
         </h3>

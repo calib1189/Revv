@@ -5,13 +5,15 @@ import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { hasSeenAnnouncement } from "@/lib/db/announcement-views";
 import { dailyBoostAnnouncement } from "@/lib/announcements";
 import { dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
-import { isBoostedDay, winnerPoints } from "@/lib/daily/prize";
+import { coinsDollarValue, coinsPrizeLabel, isBoostedDay, winnerPoints } from "@/lib/daily/prize";
 import type { ChallengeIcon } from "@/lib/daily/rotation";
 
 export interface DailyBoost {
   dateKey: string;
   title: string;
   points: number;
+  /** What the Coins are worth at store prices, when that is shown as the prize ($50). */
+  dollars: number | null;
   /** A prize on top of the points, as the admin typed it. */
   prize: string | null;
   sponsorName: string | null;
@@ -39,6 +41,7 @@ export async function loadDailyBoost(supabase: SupabaseClient<Database>, userId:
       dateKey,
       title: challenge.title,
       points: winnerPoints(challenge),
+      dollars: coinsPrizeLabel(challenge) ? coinsDollarValue(winnerPoints(challenge)) : null,
       prize: challenge.prize ?? null,
       sponsorName: challenge.sponsor_name ?? null,
       endsAt: challenge.ends_at,

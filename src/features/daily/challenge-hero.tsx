@@ -20,6 +20,7 @@ export function ChallengeHero({
   prize = null,
   prizePoints,
   boosted = false,
+  coinsLabel = null,
   exampleClock,
   children,
 }: {
@@ -39,6 +40,8 @@ export function ChallengeHero({
   /** The winner gets more points than usual: shown as the prize itself
    * when there's no other prize. */
   boosted?: boolean;
+  /** "$50 in SORZA Coins", for a big Coins-only prize. */
+  coinsLabel?: string | null;
   /** A fixed time to show instead of the live countdown (the example
    * card on the sponsor page). */
   exampleClock?: string;
@@ -91,7 +94,7 @@ export function ChallengeHero({
       </div>
 
       <div className="flex flex-col gap-5 px-5 pb-5 pt-2">
-        {(prize || boosted) && <PrizeStrip prize={prize} points={prizePoints} />}
+        {(prize || boosted) && <PrizeStrip prize={prize} points={prizePoints} coinsLabel={coinsLabel} />}
         <p className="text-[0.9375rem] leading-relaxed text-white/75">{description}</p>
         <dl className="grid grid-cols-3 divide-x divide-white/[0.08] rounded-[18px] bg-white/[0.04] py-3 ring-1 ring-white/[0.06]">
           {stats.map((s) => (

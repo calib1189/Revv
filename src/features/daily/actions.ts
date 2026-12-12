@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { cookies } from "next/headers";
 import { requireConfirmedUser as requireUser } from "@/lib/auth/require-confirmed-user";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { getMediaById } from "@/lib/db/media";
@@ -23,7 +24,9 @@ import { dailyDateKey, isChallengeOpen, isDateKey } from "@/lib/daily/day";
 import { isChallengeIcon } from "@/lib/daily/rotation";
 import { normalizeCaption, normalizeChallengeText, normalizeSponsor } from "@/lib/daily/validation";
 import { rewardDailyActivity } from "@/lib/daily/rewards";
-import { parseWinnerPoints } from "@/lib/daily/prize";
+import { isBoostedDay, parseWinnerPoints, winnerTakes } from "@/lib/daily/prize";
+import { isEntryId, PENDING_VOTE_COOKIE } from "@/lib/daily/pending-vote";
+import { getProfilesByIds } from "@/lib/db/profiles";
 import { markAnnouncementSeen } from "@/lib/db/announcement-views";
 import { dailyBoostAnnouncement } from "@/lib/announcements";
 import { notifyEntryVote } from "@/lib/daily/notify";
@@ -217,6 +220,7 @@ export async function voteForDailyEntryAction(submissionId: string): Promise<Dai
     if (current?.submission_id === submissionId) {
       await removeDailyVote(supabase, challenge.id, user.id);
       revalidatePath("/daily");
+      revalidatePath(`/daily/entry/${submissionId}`);
       return { voted: false };
     }
     await castDailyVote(supabase, { challengeId: challenge.id, voterId: user.id, submissionId });
@@ -230,6 +234,7 @@ export async function voteForDailyEntryAction(submissionId: string): Promise<Dai
   }
 
   revalidatePath("/daily");
+  revalidatePath(`/daily/entry/${submissionId}`);
   return { voted: true };
 }
 
@@ -297,5 +302,53 @@ export async function markDailyBoostSeenAction(dateKey: string): Promise<void> {
     await markAnnouncementSeen(supabase, user.id, dailyBoostAnnouncement(dateKey));
   } catch {
     // Worst case it shows once more on the next launch.
+  }
+}
+
+/** Casts the vote a new member tapped on an entry's vote link before
+ * they had an account (lib/daily/pending-vote.ts), now that they're in.
+ * Waits, keeping the saved tap, while their email isn't confirmed yet;
+ * never replaces a vote they already cast. Returns who it went to, so
+ * the app can say so, or nothing if there was nothing to cast. */
+export async function claimPendingVoteAction(): Promise<{ username?: string; prize?: string | null }> {
+  const jar = await cookies();
+  const entryId = jar.get(PENDING_VOTE_COOKIE)?.value;
+  if (!entryId) return {};
+  if (!isEntryId(entryId)) {
+    jar.delete(PENDING_VOTE_COOKIE);
+    return {};
+  }
+
+  let session: Awaited<ReturnType<typeof requireUser>>;
+  try {
+    session = await requireUser();
+  } catch {
+    return {};
+  }
+  const { supabase, user } = session;
+  jar.delete(PENDING_VOTE_COOKIE);
+
+  try {
+    const submission = await getDailySubmissionById(supabase, entryId);
+    if (!submission || submission.user_id === user.id) return {};
+    const challenge = await getDailyChallengeById(supabase, submission.challenge_id);
+    if (!challenge || !isChallengeOpen(challenge)) return {};
+    if (await getMyDailyVote(supabase, challenge.id, user.id)) return {};
+
+    await castDailyVote(supabase, { challengeId: challenge.id, voterId: user.id, submissionId: submission.id });
+    after(async () => {
+      await rewardDailyActivity(user.id, challenge.challenge_date, "voted");
+      await notifyEntryVote(submission.user_id);
+    });
+    revalidatePath("/daily");
+    revalidatePath(`/daily/entry/${submission.id}`);
+
+    const [owner] = await getProfilesByIds(supabase, [submission.user_id]);
+    return {
+      username: owner?.username ?? "them",
+      prize: isBoostedDay(challenge) || challenge.prize ? winnerTakes(challenge) : null,
+    };
+  } catch {
+    return {};
   }
 }

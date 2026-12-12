@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CameraIcon, CheckIcon } from "@/components/ui/icons";
+import { ShareEntryButton } from "@/features/daily/share-entry-button";
 
 type Source = "garage" | "upload";
 
@@ -31,6 +32,7 @@ export function MyEntry({
   garage,
   loginHref,
   challengeTitle,
+  prize = null,
 }: {
   userId: string | null;
   isOpen: boolean;
@@ -39,6 +41,8 @@ export function MyEntry({
   garage: { cars: GarageCar[]; photos: GaragePhoto[] };
   loginHref: string;
   challengeTitle: string;
+  /** "$50 in SORZA Coins" on a prize day, for the share text. */
+  prize?: string | null;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +100,24 @@ export function MyEntry({
           Enter your ride
         </Button>
       ) : null}
+      {entry && isOpen && (
+        <div className="mt-3 flex flex-col gap-2">
+          <ShareEntryButton
+            entryId={entry.id}
+            refUsername={entry.username}
+            text={
+              prize
+                ? `Vote for my car on SORZA. Most votes by midnight wins ${prize}. Takes 5 seconds:`
+                : "Vote for my car on SORZA. Takes 5 seconds:"
+            }
+            label="Share my vote link"
+            primary
+          />
+          <p className="text-center text-[0.75rem] text-white/55">
+            Post it to your story and group chats. Every friend who votes counts.
+          </p>
+        </div>
+      )}
       {error && <p className="mt-2 text-[0.8125rem] text-danger">{error}</p>}
 
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={entry ? "Edit your entry" : challengeTitle}>

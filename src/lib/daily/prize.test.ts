@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAILY_POINTS } from "@/lib/points/values";
-import { boostedPushCopy, isBoostedDay, parseWinnerPoints, winnerPoints, winnerTakes } from "@/lib/daily/prize";
+import { boostedPushCopy, coinsDollarValue, coinsPrizeLabel, isBoostedDay, prizeShort, parseWinnerPoints, winnerPoints, winnerTakes } from "@/lib/daily/prize";
 
 const usual = DAILY_POINTS.place[1];
 
@@ -44,5 +44,22 @@ describe("winner points", () => {
       "Yesterday's winner is crowned. Today it's Cleanest Engine Bay, presented by Lone Star Detailing, and the winner takes a free detail plus 250 Coins. Enter now.",
     );
     expect(boostedPushCopy("live", { title: "Any", winner_points: null })).toBeNull();
+  });
+
+  it("prices a big Coins prize in dollars at the store's pack price, never as cash", () => {
+    expect(coinsDollarValue(5000)).toBe(50);
+    expect(coinsDollarValue(100)).toBe(1);
+    expect(coinsPrizeLabel({ winner_points: 5000 })).toBe("$50 in SORZA Coins");
+    expect(coinsPrizeLabel({ winner_points: 250 })).toBeNull();
+    expect(coinsPrizeLabel({ winner_points: 5000, prize: "a free detail" })).toBeNull();
+    expect(prizeShort({ winner_points: 5000 })).toBe("$50");
+    expect(prizeShort({ winner_points: 250 })).toBe("250 Coins");
+    expect(winnerTakes({ winner_points: 5000 })).toBe("$50 in SORZA Coins");
+    const day = { title: "Vote For My Car", winner_points: 5000 };
+    expect(boostedPushCopy("live", day)).toEqual({
+      title: "$50 up for grabs today",
+      body: "Today's Sorza Daily is Vote For My Car. Enter your ride now, get the votes, and take $50 in SORZA Coins.",
+    });
+    expect(boostedPushCopy("reminder", day)?.title).toBe("Last call for $50");
   });
 });
