@@ -3123,7 +3123,10 @@ a.place-flash.pressable {
   --sl-t: 1.8s;
 }
 .sl-ghost {
-  opacity: 0.13;
+  opacity: 0.14;
+}
+.sl-ghost-slash {
+  opacity: 0.4;
 }
 .sl-beam {
   fill: none;
@@ -3134,63 +3137,36 @@ a.place-flash.pressable {
   stroke-dasharray: 13 87;
   animation: sl-lap var(--sl-t) linear infinite;
 }
-.sl-beam-tail {
-  stroke-dasharray: 4 96;
-  stroke-width: 4;
-  opacity: 0.55;
-  animation-delay: calc(var(--sl-t) / -9);
-}
-.sl-lap-b .sl-beam {
-  animation-delay: calc(var(--sl-t) / -2);
-}
-.sl-lap-b .sl-beam-tail {
-  animation-delay: calc(var(--sl-t) / -2 - var(--sl-t) / 9);
-}
 .sl-beam-glow {
   stroke-width: 18;
   opacity: 0.35;
   filter: blur(6px);
 }
+.sl-beam-tail {
+  stroke-dasharray: 4 96;
+  stroke-width: 4;
+  opacity: 0.55;
+}
+/* each part a third of a lap apart; the tail trails its beam */
+.sl-lap-1 .sl-beam { animation-delay: calc(var(--sl-t) / -3); }
+.sl-lap-2 .sl-beam { animation-delay: calc(var(--sl-t) * -2 / 3); }
+.sl-lap-0 .sl-beam-tail { animation-delay: calc(var(--sl-t) / -9); }
+.sl-lap-1 .sl-beam-tail { animation-delay: calc(var(--sl-t) / -3 - var(--sl-t) / 9); }
+.sl-lap-2 .sl-beam-tail { animation-delay: calc(var(--sl-t) * -2 / 3 - var(--sl-t) / 9); }
 @keyframes sl-lap {
   from { stroke-dashoffset: 100; }
   to { stroke-dashoffset: 0; }
 }
+/* the sheen drifts across once per loop, easing in and out, never flashing */
 .sl-shine {
-  animation: sl-shine var(--sl-t) cubic-bezier(0.55, 0, 0.35, 1) infinite;
+  animation: sl-shine calc(var(--sl-t) * 2) ease-in-out infinite;
 }
 @keyframes sl-shine {
-  0%, 30% { transform: translateX(-80px); opacity: 0; }
-  38% { opacity: 1; }
-  72% { transform: translateX(470px); opacity: 1; }
-  73%, 100% { transform: translateX(470px); opacity: 0; }
-}
-.sl-slash {
-  transform-box: fill-box;
-  transform-origin: 100% 50%;
-  animation: sl-slash var(--sl-t) cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  filter: drop-shadow(0 0 10px rgba(255, 30, 40, 0.55));
-}
-@keyframes sl-slash {
-  0% { transform: translateX(-90px) scaleX(1.5); opacity: 0; }
-  10% { opacity: 1; }
-  26%, 82% { transform: translateX(0) scaleX(1); opacity: 1; }
-  100% { transform: translateX(0) scaleX(1); opacity: 0.25; }
-}
-.sl-streak {
-  transform-box: fill-box;
-  transform-origin: 100% 50%;
-  animation: sl-streak var(--sl-t) cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-.sl-streak-2 { animation-delay: 40ms; }
-.sl-streak-3 { animation-delay: 80ms; }
-@keyframes sl-streak {
-  0% { transform: translateX(-60px) scaleX(0.2); opacity: 0; }
-  12% { transform: translateX(10px) scaleX(1); opacity: 1; }
-  34%, 100% { transform: translateX(40px) scaleX(0); opacity: 0; }
+  from { transform: translateX(-60px); }
+  to { transform: translateX(700px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sl-beam, .sl-shine, .sl-streak { display: none; }
-  .sl-ghost { opacity: 1; animation: sl-breathe 2.4s ease-in-out infinite; }
-  .sl-slash { animation: sl-breathe 2.4s ease-in-out infinite; filter: none; }
+  .sl-beam, .sl-shine { display: none; }
+  .sl-ghost, .sl-ghost-slash { opacity: 1; animation: sl-breathe 2.4s ease-in-out infinite; }
   @keyframes sl-breathe { 50% { opacity: 0.55; } }
 }
