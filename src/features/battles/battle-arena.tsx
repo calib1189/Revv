@@ -51,14 +51,7 @@ function Side({
           className="arena-drift absolute inset-0 transition-[filter] duration-700"
           style={{ filter: dim ? "grayscale(1) brightness(0.45)" : undefined }}
         >
-          {/* the same photo, blurred, fills the half behind it */}
-          <MediaImg src={car.heroUrl} sizes="50vw" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-[0.6]" />
-          {/* the whole photo, uncropped, in the part of the half the
-           * diagonal never cuts (the top 43% / bottom 43% of the arena),
-           * so a car framed off-centre is never lost to the crop */}
-          <span className={`absolute inset-x-0 h-[75.44%] ${top ? "top-0" : "bottom-0"}`}>
-            <MediaImg src={car.heroUrl} sizes="100vw" className="h-full w-full object-contain" />
-          </span>
+          <MediaImg src={car.heroUrl} sizes="100vw" className="h-full w-full object-cover" />
         </span>
       </span>
       {/* a shade for the type only, on the side it sits */}
