@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { SorzaLoader } from "@/components/ui/sorza-loader";
 import { classifyGesture, pullOffset, pullProgress, PULL_THRESHOLD } from "@/lib/shell/pull-refresh";
 
 /** Touches that start in any of these never pull: things that take their
@@ -147,13 +148,11 @@ export function PullToRefresh() {
     <div
       ref={wrap}
       aria-hidden={!refreshing}
-      role={refreshing ? "status" : undefined}
-      aria-label={refreshing ? "Refreshing" : undefined}
-      className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+3.5rem)] z-40 flex h-10 w-10 items-center justify-center rounded-full bg-[#1c1c1f] text-foreground opacity-0 shadow-[0_6px_20px_rgba(0,0,0,.45)] ring-1 ring-white/10"
+      className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+3.5rem)] z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[#1c1c1f] text-foreground opacity-0 shadow-[0_6px_20px_rgba(0,0,0,.45)] ring-1 ring-white/10"
       style={{ transform: "translate3d(-50%, -48px, 0) scale(0.6)" }}
     >
       {refreshing ? (
-        <span className="h-[18px] w-[18px] rounded-full border-2 border-foreground/20 border-t-accent motion-safe:animate-spin" />
+        <SorzaLoader className="h-7 w-7" label="Refreshing" />
       ) : (
         <span ref={arrow} className="flex transition-colors duration-150">
           <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
