@@ -47,6 +47,12 @@ describe("winner points", () => {
     });
     expect(boostedPushCopy("reminder", day, 1)?.title).toBe("Only 1 car has entered for 250 Coins");
     expect(boostedPushCopy("reminder", day, 0)?.title).toBe("Nobody has entered for 250 Coins yet");
+    const stretched = { ...day, ends_at: "2026-12-15T06:00:00Z" };
+    const sat = new Date("2026-12-13T01:00:00Z");
+    expect(boostedPushCopy("reminder", stretched, 3, sat)?.body).toBe(
+      "Cleanest Engine Bay closes Monday at midnight and the winner takes 250 Coins. Your odds are good. Enter your ride now.",
+    );
+    expect(boostedPushCopy("reminder", stretched, 20, sat)?.body).toContain("closes Monday night");
     expect(boostedPushCopy("results", { ...day, sponsor_name: "Lone Star Detailing", prize: "a free detail" })?.body).toBe(
       "Yesterday's winner is crowned. Today it's Cleanest Engine Bay, presented by Lone Star Detailing, and the winner takes a free detail plus 250 Coins. Enter now.",
     );

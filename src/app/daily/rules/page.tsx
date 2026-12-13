@@ -49,7 +49,7 @@ export default function DailyRulesPage() {
         <section>
           <h2 className="mb-2 text-base font-semibold">4. How to enter</h2>
           <p>
-            Each challenge runs from midnight to midnight US Central time. Enter once per challenge with a photo that fits
+            Each challenge runs from midnight to midnight US Central time, unless it says it runs longer; a longer challenge shows its end time and closes at midnight Central on its last day. Enter once per challenge with a photo that fits
             the challenge and follows the{" "}
             <Link href="/legal/guidelines" className="text-accent hover:underline">
               community guidelines

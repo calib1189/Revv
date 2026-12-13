@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { getDailyChallengeByDate } from "@/lib/db/daily";
+import { ensureDailyChallenge } from "@/lib/db/daily";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { hasSeenAnnouncement } from "@/lib/db/announcement-views";
 import { DAILY_BOOST_LAST_CALL_MS, dailyBoostAnnouncement } from "@/lib/announcements";
@@ -34,7 +34,7 @@ export interface DailyBoost {
 export async function loadDailyBoost(supabase: SupabaseClient<Database>, userId: string): Promise<DailyBoost | null> {
   try {
     const dateKey = dailyDateKey();
-    const challenge = await getDailyChallengeByDate(supabase, dateKey);
+    const challenge = await ensureDailyChallenge(dateKey);
     if (!challenge || !isBoostedDay(challenge) || !isChallengeOpen(challenge)) return null;
     const lastCall = Date.parse(challenge.ends_at) - Date.now() <= DAILY_BOOST_LAST_CALL_MS;
     const [seen, entry, count] = await Promise.all([

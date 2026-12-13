@@ -11,7 +11,7 @@ import {
   listDailySubmissions,
   type DailyChallenge,
 } from "@/lib/db/daily";
-import { addDays, dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
+import { addDays, closingWords, dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
 import { dailyNumber, formatDayLong } from "@/lib/daily/format";
 import { coinsPrizeLabel, isBoostedDay, prizeShort, winnerPoints, winnerTakes } from "@/lib/daily/prize";
 import { composeDailyEntries, listGaragePhotos } from "@/lib/daily/compose";
@@ -69,7 +69,8 @@ export async function DailyPageContent() {
     user ? getMyDailyEntryVotes(supabase, challenge.id).catch(() => 0) : 0,
     user ? listGaragePhotos(supabase, user.id).catch(() => ({ cars: [], photos: [] })) : { cars: [], photos: [] },
     challenge.cover_media_id ? getMediaById(supabase, challenge.cover_media_id).catch(() => null) : null,
-    getDailyChallengeByDate(supabase, addDays(today, -1)).catch(() => null),
+    // The one before today's challenge, which may have started days ago.
+    getDailyChallengeByDate(supabase, addDays(challenge.challenge_date, -1)).catch(() => null),
     challenge.sponsor_logo_media_id ? getMediaById(supabase, challenge.sponsor_logo_media_id).catch(() => null) : null,
   ]);
   const entries = await composeDailyEntries(supabase, submissions);
@@ -149,6 +150,7 @@ export async function DailyPageContent() {
           loginHref={loginHref}
           challengeTitle={challenge.title}
           prize={isBoostedDay(challenge) || challenge.prize ? winnerTakes(challenge) : null}
+          deadline={closingWords(challenge.ends_at).by}
         />
       </ChallengeHero>
       </div>

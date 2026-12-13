@@ -101,3 +101,26 @@ export function isChallengeOpen(challenge: { starts_at: string; ends_at: string 
   const t = now.getTime();
   return t >= new Date(challenge.starts_at).getTime() && t < new Date(challenge.ends_at).getTime();
 }
+
+const WEEKDAY_NAMES: Record<Weekday, string> = {
+  sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday",
+};
+
+export interface ClosingWords {
+  /** "ends ___": "at midnight" / "Monday at midnight". */
+  at: string;
+  /** "by ___", "before ___": "midnight" / "Monday at midnight". */
+  by: string;
+  /** "closes ___": "tonight" / "Monday night". */
+  night: string;
+}
+
+/** When a challenge closes, in words. Most run one Sorza day and close at
+ * midnight, tonight; one an admin stretched over several days names its
+ * last day until that day comes. */
+export function closingWords(endsAt: string, now: Date = new Date()): ClosingWords {
+  const lastDay = dailyDateKey(new Date(Date.parse(endsAt) - 1));
+  if (lastDay <= dailyDateKey(now)) return { at: "at midnight", by: "midnight", night: "tonight" };
+  const name = WEEKDAY_NAMES[weekdayOf(lastDay)];
+  return { at: `${name} at midnight`, by: `${name} at midnight`, night: `${name} night` };
+}

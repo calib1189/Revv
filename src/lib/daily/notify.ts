@@ -6,7 +6,7 @@ import { listUserIdsWithDevicePushTokens } from "@/lib/db/device-push-tokens";
 import { listUserIdsWithPushSubscriptions } from "@/lib/db/push-subscriptions";
 import { DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_QUIET_HOURS } from "@/lib/db/notification-preferences";
 import { getDailyChallengeByDate, type DailyChallenge } from "@/lib/db/daily";
-import { addDays, dailyDateKey } from "@/lib/daily/day";
+import { addDays, closingWords, dailyDateKey } from "@/lib/daily/day";
 import { boostedPushCopy, isBoostedDay } from "@/lib/daily/prize";
 import { announceCopy, isAnnounceHour, isCustomChallenge, isMiddayPrizeHour, isPrizeDay, middayPrizeCopy } from "@/lib/daily/announce";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
@@ -140,14 +140,16 @@ function payloadFor(
           : `Today's challenge is live: ${today.title}${presentedBy(today)}. Think your build can win?`,
         url: "/daily",
       };
-    case "reminder":
+    case "reminder": {
+      const { night } = closingWords(today.ends_at);
       return {
         title: "Sorza Daily",
         body: today.prize
-          ? `${today.title} ends tonight, and the winner gets ${today.prize}. Have you submitted your ride?`
-          : `${today.title} ends tonight. Have you submitted your ride?`,
+          ? `${today.title} ends ${night}, and the winner gets ${today.prize}. Have you submitted your ride?`
+          : `${today.title} ends ${night}. Have you submitted your ride?`,
         url: "/daily",
       };
+    }
     case "rides":
       return {
         title: "Rate the Ride",
@@ -172,7 +174,9 @@ export async function sendDueDailyPushes(today: DailyChallenge, now: Date = new 
   const userIds = [...new Set([...deviceUsers, ...browserUsers])];
   if (userIds.length === 0) return 0;
 
-  const todayKey = today.challenge_date;
+  // The calendar day, not the challenge's date: a challenge can run several
+  // days, and each day gets its own pushes.
+  const todayKey = dailyDateKey(now);
   const yesterday = await getDailyChallengeByDate(service, addDays(todayKey, -1));
   const [prefsByUser, log, todayEntries, yesterdayEntries, yesterdayVotes, yesterdayPlacements, rounds] =
     await Promise.all([
@@ -294,7 +298,9 @@ export async function sendDueAnnouncements(today: DailyChallenge, now: Date = ne
   const userIds = [...new Set([...deviceUsers, ...browserUsers])];
   if (userIds.length === 0) return 0;
 
-  const todayKey = today.challenge_date;
+  // The calendar day, not the challenge's date: a challenge can run several
+  // days, and each day gets its own pushes.
+  const todayKey = dailyDateKey(now);
   const [prefsByUser, log] = await Promise.all([
     loadPrefs(service, userIds),
     service.from("daily_push_log").select("user_id").eq("day", todayKey).eq("kind", "announce").in("user_id", userIds),
@@ -341,7 +347,9 @@ export async function sendDueMiddayPrizePushes(today: DailyChallenge, now: Date 
   const userIds = [...new Set([...deviceUsers, ...browserUsers])];
   if (userIds.length === 0) return 0;
 
-  const todayKey = today.challenge_date;
+  // The calendar day, not the challenge's date: a challenge can run several
+  // days, and each day gets its own pushes.
+  const todayKey = dailyDateKey(now);
   const [prefsByUser, log, entries] = await Promise.all([
     loadPrefs(service, userIds),
     service.from("daily_push_log").select("user_id").eq("day", todayKey).eq("kind", "announce").eq("slot", 1).in("user_id", userIds),

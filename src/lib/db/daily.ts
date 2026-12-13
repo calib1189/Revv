@@ -29,14 +29,27 @@ export async function getDailyChallengeById(
   return data;
 }
 
-/** Makes sure a challenge exists for this date, creating it from the
- * weekday rotation if nobody scheduled one. Runs with the service role
+/** The challenge running on this date: its own, or one from an earlier
+ * day that an admin stretched over several days and is still open then.
+ * Otherwise makes one from the weekday rotation if nobody scheduled one. Runs with the service role
  * (only admins can insert through RLS) and is safe to call any number of
  * times: the date is unique, so a race just keeps whichever row won. */
 export async function ensureDailyChallenge(dateKey: string): Promise<DailyChallenge> {
   const service = createServiceRoleClient();
   const existing = await getDailyChallengeByDate(service, dateKey);
   if (existing) return existing;
+
+  // A multi-day challenge from an earlier date still running at the start
+  // of this one stays today's challenge; no new one is made under it.
+  const { data: running } = await service
+    .from("daily_challenges")
+    .select("*")
+    .lt("challenge_date", dateKey)
+    .gt("ends_at", dayBounds(dateKey).startsAt.toISOString())
+    .order("challenge_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (running) return running;
 
   // Skip anything that ran in the last RECENT_DAYS days, whoever set it.
   const { data: recent } = await service

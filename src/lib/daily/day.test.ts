@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dailyDateKey, dayBounds, isChallengeOpen, weekdayOf } from "./day";
+import { addDays, closingWords, dailyDateKey, dayBounds, isChallengeOpen, weekdayOf } from "./day";
 
 describe("dailyDateKey (Sorza day = midnight to midnight US Central)", () => {
   it("rolls over at Central midnight in winter (UTC-6)", () => {
@@ -67,5 +67,19 @@ describe("isChallengeOpen", () => {
     expect(isChallengeOpen(c, new Date("2026-11-08T06:00:00Z"))).toBe(true);
     expect(isChallengeOpen(c, new Date("2026-11-09T05:59:59Z"))).toBe(true);
     expect(isChallengeOpen(c, new Date("2026-11-09T06:00:00Z"))).toBe(false);
+  });
+});
+
+describe("closingWords", () => {
+  // Saturday 2026-12-12, 7pm Central.
+  const sat = new Date("2026-12-13T01:00:00Z");
+  it("says midnight and tonight for a challenge closing at the end of today", () => {
+    expect(closingWords("2026-12-13T06:00:00Z", sat)).toEqual({ at: "at midnight", by: "midnight", night: "tonight" });
+  });
+  it("names the day for one that runs past today", () => {
+    expect(closingWords("2026-12-15T06:00:00Z", sat)).toEqual({ at: "Monday at midnight", by: "Monday at midnight", night: "Monday night" });
+  });
+  it("goes back to midnight on its last day", () => {
+    expect(closingWords("2026-12-15T06:00:00Z", new Date("2026-12-14T18:00:00Z"))).toEqual({ at: "at midnight", by: "midnight", night: "tonight" });
   });
 });

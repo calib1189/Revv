@@ -72,4 +72,19 @@ describe("midday prize push", () => {
       body: "Most votes at midnight takes $50 in SORZA Coins. Send your vote link to friends and group chats now.",
     });
   });
+
+  it("names the closing day while a stretched challenge has days to go", () => {
+    const day = { ...base, title: "Vote For My Car", winner_points: 5000, ends_at: "2026-12-15T06:00:00Z" };
+    const sat = new Date("2026-12-13T01:00:00Z");
+    expect(middayPrizeCopy(day, false, sat).body).toBe(
+      '"Vote For My Car" ends Monday at midnight. Enter your car, get the most votes, and take $50 in SORZA Coins.',
+    );
+    expect(middayPrizeCopy(day, true, sat).body).toContain("Most votes Monday at midnight takes");
+    expect(announceCopy(day, sat).body).toContain("It's over Monday at midnight, so get in now.");
+    expect(announceCopy(day, new Date("2026-12-14T18:00:00Z")).body).toContain("It's over at midnight, so get in now.");
+    expect(announceCopy({ ...day, challenge_date: "2026-12-12" }, sat).body).toContain("just dropped");
+    expect(announceCopy({ ...day, challenge_date: "2026-12-12" }, new Date("2026-12-13T16:00:00Z")).body).toContain(
+      '"Vote For My Car" is still running on Sorza Daily.',
+    );
+  });
 });

@@ -4,12 +4,15 @@ import { getDailyChallengeById, getDailySubmissionById, type DailyChallenge } fr
 import { composeDailyEntries, type DailyEntry } from "@/lib/daily/compose";
 import { isEntryId } from "@/lib/daily/pending-vote";
 import { isBoostedDay, winnerTakes } from "@/lib/daily/prize";
+import { closingWords } from "@/lib/daily/day";
 
 export interface EntryView {
   entry: DailyEntry;
   challenge: DailyChallenge;
   /** What the winner takes, on a day with a prize worth shouting about. */
   prize: string | null;
+  /** "midnight", or "Monday at midnight" for a challenge running longer. */
+  deadline: string;
 }
 
 /** One Daily entry with its challenge, for its vote link and the link's
@@ -29,5 +32,6 @@ export async function loadEntryView(supabase: SupabaseClient<Database>, entryId:
     entry,
     challenge,
     prize: isBoostedDay(challenge) || challenge.prize ? winnerTakes(challenge) : null,
+    deadline: closingWords(challenge.ends_at).by,
   };
 }

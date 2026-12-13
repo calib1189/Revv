@@ -20,7 +20,7 @@ import {
   upsertScheduledChallenge,
   deleteScheduledChallenge,
 } from "@/lib/db/daily";
-import { dailyDateKey, isChallengeOpen, isDateKey } from "@/lib/daily/day";
+import { closingWords, dailyDateKey, isChallengeOpen, isDateKey } from "@/lib/daily/day";
 import { isChallengeIcon } from "@/lib/daily/rotation";
 import { normalizeCaption, normalizeChallengeText, normalizeSponsor } from "@/lib/daily/validation";
 import { rewardDailyActivity } from "@/lib/daily/rewards";
@@ -64,11 +64,12 @@ export async function submitDailyEntryAction(input: {
   }
 
   let challengeId: string;
-  let challengeDate: string;
+  // Activity counts on the Sorza day it happens, even in a challenge that
+  // runs several days.
+  const challengeDate = dailyDateKey();
   try {
-    const challenge = await ensureDailyChallenge(dailyDateKey());
+    const challenge = await ensureDailyChallenge(challengeDate);
     challengeId = challenge.id;
-    challengeDate = challenge.challenge_date;
   } catch {
     return { error: "Today's challenge isn't available right now. Try again in a moment." };
   }
@@ -225,7 +226,7 @@ export async function voteForDailyEntryAction(submissionId: string): Promise<Dai
     }
     await castDailyVote(supabase, { challengeId: challenge.id, voterId: user.id, submissionId });
     after(async () => {
-      await rewardDailyActivity(user.id, challenge.challenge_date, "voted");
+      await rewardDailyActivity(user.id, dailyDateKey(), "voted");
       await notifyEntryVote(submission.user_id);
     });
   } catch (err) {
@@ -310,7 +311,7 @@ export async function markDailyBoostSeenAction(dateKey: string, lastCall = false
  * Waits, keeping the saved tap, while their email isn't confirmed yet;
  * never replaces a vote they already cast. Returns who it went to, so
  * the app can say so, or nothing if there was nothing to cast. */
-export async function claimPendingVoteAction(): Promise<{ username?: string; prize?: string | null }> {
+export async function claimPendingVoteAction(): Promise<{ username?: string; prize?: string | null; deadline?: string }> {
   const jar = await cookies();
   const entryId = jar.get(PENDING_VOTE_COOKIE)?.value;
   if (!entryId) return {};
@@ -337,7 +338,7 @@ export async function claimPendingVoteAction(): Promise<{ username?: string; pri
 
     await castDailyVote(supabase, { challengeId: challenge.id, voterId: user.id, submissionId: submission.id });
     after(async () => {
-      await rewardDailyActivity(user.id, challenge.challenge_date, "voted");
+      await rewardDailyActivity(user.id, dailyDateKey(), "voted");
       await notifyEntryVote(submission.user_id);
     });
     revalidatePath("/daily");
@@ -347,6 +348,7 @@ export async function claimPendingVoteAction(): Promise<{ username?: string; pri
     return {
       username: owner?.username ?? "them",
       prize: isBoostedDay(challenge) || challenge.prize ? winnerTakes(challenge) : null,
+      deadline: closingWords(challenge.ends_at).by,
     };
   } catch {
     return {};

@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ entryId: 
   const car = view.entry.vehicleTitle ?? "my car";
   const title = `Vote for @${view.entry.username}'s ${car}`;
   const description = view.prize
-    ? `Most votes by midnight wins ${view.prize} on SORZA. One tap to vote.`
+    ? `Most votes by ${view.deadline} wins ${view.prize} on SORZA. One tap to vote.`
     : `Today's Sorza Daily: ${view.challenge.title}. One tap to vote.`;
   return {
     title,
@@ -39,7 +39,7 @@ export default async function DailyEntryPage({ params }: { params: Promise<{ ent
   const supabase = await createClient();
   const [view, user] = await Promise.all([loadEntryView(supabase, entryId), getCurrentUser()]);
   if (!view) notFound();
-  const { entry, challenge, prize } = view;
+  const { entry, challenge, prize, deadline } = view;
 
   const isOwner = user?.id === entry.userId;
   const isOpen = isChallengeOpen(challenge);
@@ -118,11 +118,12 @@ export default async function DailyEntryPage({ params }: { params: Promise<{ ent
           initialVoted={myVote?.submission_id === entry.id}
           ownVotes={ownVotes}
           prize={prize}
+          deadline={deadline}
         />
       </div>
 
       <p className="mt-10 text-[0.6875rem] leading-relaxed text-muted/80">
-        One vote per person per day. Votes stay hidden until the challenge ends at midnight Central time.
+        One vote per person per day. Votes stay hidden until the challenge ends.
         {prize ? " Prizes are paid as SORZA Coins inside SORZA, not cash. " : " "}
         <Link href="/daily/rules" className="underline underline-offset-2">
           Official rules

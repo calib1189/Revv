@@ -22,6 +22,8 @@ export function formatTimeLeft(ms: number): string | null {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
+  // A challenge running several days: "2d 4h".
+  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
   if (hours > 0) return `${hours}h ${String(minutes).padStart(2, "0")}m`;
   return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
 }
@@ -31,7 +33,10 @@ export function formatClock(ms: number): string | null {
   if (ms <= 0) return null;
   const totalSeconds = Math.floor(ms / 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(Math.floor(totalSeconds / 3600))}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}`;
+  const hours = Math.floor(totalSeconds / 3600);
+  // A challenge running several days: "2d 04:12:09".
+  if (hours >= 24) return `${Math.floor(hours / 24)}d ${pad(hours % 24)}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}`;
+  return `${pad(hours)}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}`;
 }
 
 /** The first Sorza Daily ran on this Sorza day. */

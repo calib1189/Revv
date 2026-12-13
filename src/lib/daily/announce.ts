@@ -1,5 +1,6 @@
 import { isQuietHour, type PushPrefs } from "@/lib/daily/notify-schedule";
 import { isBoostedDay, prizeShort, winnerTakes } from "@/lib/daily/prize";
+import { closingWords, dailyDateKey, type ClosingWords } from "@/lib/daily/day";
 
 /** The announcement push for a custom Sorza Daily: one per person, the
  * first hour they're awake for it, leading with what the winner gets.
@@ -13,7 +14,16 @@ type ChallengeFields = {
   prize: string | null;
   winner_points: number | null;
   sponsor_name: string | null;
+  /** When it closes; a challenge running several days names the day. */
+  ends_at?: string;
+  /** The day it started; a later morning of a stretched challenge says
+   * it's still running instead of "just dropped". */
+  challenge_date?: string;
 };
+
+function closes(challenge: ChallengeFields, now: Date): ClosingWords {
+  return challenge.ends_at ? closingWords(challenge.ends_at, now) : { at: "at midnight", by: "midnight", night: "tonight" };
+}
 
 /** A challenge an admin set up (or put a prize, points or sponsor on),
  * as opposed to one picked automatically from the pool. */
@@ -28,12 +38,13 @@ export function isCustomChallenge(challenge: ChallengeFields): boolean {
 
 /** What the push says: the prize (or the points) first, then what to do,
  * then the deadline. */
-export function announceCopy(challenge: ChallengeFields): { title: string; body: string } {
+export function announceCopy(challenge: ChallengeFields, now: Date = new Date()): { title: string; body: string } {
+  const { at } = closes(challenge, now);
   const points = prizeShort(challenge);
   const by = challenge.sponsor_name ? `, presented by ${challenge.sponsor_name}` : "";
   return {
     title: challenge.prize ? `Win ${challenge.prize} today` : `${points} to whoever wins today`,
-    body: `"${challenge.title}" just dropped on Sorza Daily${by}. Post your ride, rack up the votes, and take ${winnerTakes(challenge)}. It's over at midnight, so get in now.`,
+    body: `"${challenge.title}" ${challenge.challenge_date && challenge.challenge_date < dailyDateKey(now) ? "is still running" : "just dropped"} on Sorza Daily${by}. Post your ride, rack up the votes, and take ${winnerTakes(challenge)}. It's over ${at}, so get in now.`,
   };
 }
 
@@ -57,16 +68,17 @@ export function isPrizeDay(challenge: ChallengeFields): boolean {
 
 /** What the midday push says: to someone who hasn't entered, don't miss
  * the prize; to an entrant, go get votes. */
-export function middayPrizeCopy(challenge: ChallengeFields, entered: boolean): { title: string; body: string } {
+export function middayPrizeCopy(challenge: ChallengeFields, entered: boolean, now: Date = new Date()): { title: string; body: string } {
+  const { at } = closes(challenge, now);
   const takes = winnerTakes(challenge);
   if (entered) {
     return {
       title: `You're in the running for ${prizeShort(challenge)}`,
-      body: `Most votes at midnight takes ${takes}. Send your vote link to friends and group chats now.`,
+      body: `Most votes ${at} takes ${takes}. Send your vote link to friends and group chats now.`,
     };
   }
   return {
     title: `Don't miss your chance to win ${prizeShort(challenge)}`,
-    body: `"${challenge.title}" ends at midnight. Enter your car, get the most votes, and take ${takes}.`,
+    body: `"${challenge.title}" ends ${at}. Enter your car, get the most votes, and take ${takes}.`,
   };
 }

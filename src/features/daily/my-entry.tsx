@@ -33,6 +33,7 @@ export function MyEntry({
   loginHref,
   challengeTitle,
   prize = null,
+  deadline = "midnight",
 }: {
   userId: string | null;
   isOpen: boolean;
@@ -43,6 +44,8 @@ export function MyEntry({
   challengeTitle: string;
   /** "$50 in SORZA Coins" on a prize day, for the share text. */
   prize?: string | null;
+  /** "midnight", or "Monday at midnight" for a challenge running longer. */
+  deadline?: string;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +110,7 @@ export function MyEntry({
             refUsername={entry.username}
             text={
               prize
-                ? `Vote for my car on SORZA. Most votes by midnight wins ${prize}. Takes 5 seconds:`
+                ? `Vote for my car on SORZA. Most votes by ${deadline} wins ${prize}. Takes 5 seconds:`
                 : "Vote for my car on SORZA. Takes 5 seconds:"
             }
             label="Share my vote link"

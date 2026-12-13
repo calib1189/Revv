@@ -19,6 +19,7 @@ export function EntryVotePanel({
   initialVoted,
   ownVotes,
   prize,
+  deadline,
 }: {
   entryId: string;
   username: string;
@@ -30,13 +31,15 @@ export function EntryVotePanel({
   ownVotes: number;
   /** "$50 in SORZA Coins", or null on an ordinary day. */
   prize: string | null;
+  /** "midnight", or "Monday at midnight" for a challenge running longer. */
+  deadline: string;
 }) {
   const [voted, setVoted] = useState(initialVoted);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const shareText = prize
-    ? `Vote for my car on SORZA. Most votes by midnight wins ${prize}. Takes 5 seconds:`
+    ? `Vote for my car on SORZA. Most votes by ${deadline} wins ${prize}. Takes 5 seconds:`
     : "Vote for my car on SORZA. Takes 5 seconds:";
 
   if (!isOpen) {
@@ -116,7 +119,7 @@ export function EntryVotePanel({
         <div className="mt-2 flex flex-col gap-2.5 rounded-[22px] bg-foreground/[0.05] p-4 text-center">
           <p className="text-[1rem] font-semibold">Think your car would win?</p>
           <p className="-mt-1.5 text-[0.875rem] text-muted">
-            {prize ? `Enter it before midnight. The winner takes ${prize}.` : "Enter it in today's Sorza Daily."}
+            {prize ? `Enter it before ${deadline}. The winner takes ${prize}.` : "Enter it in today's Sorza Daily."}
           </p>
           <Link
             href="/daily"

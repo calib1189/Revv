@@ -35,3 +35,12 @@ describe("dailyNumber", () => {
     expect(dailyNumber("2027-03-15")).toBe(128);
   });
 });
+
+describe("countdowns past a day", () => {
+  const ms = ((2 * 24 + 4) * 3600 + 12 * 60 + 9) * 1000;
+  it("leads with days", () => {
+    expect(formatTimeLeft(ms)).toBe("2d 4h");
+    expect(formatClock(ms)).toBe("2d 04:12:09");
+    expect(formatClock(23 * 3600 * 1000)).toBe("23:00:00");
+  });
+});

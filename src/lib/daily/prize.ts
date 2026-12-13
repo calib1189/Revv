@@ -1,5 +1,6 @@
 import { DAILY_POINTS } from "@/lib/points/values";
 import { POINT_PACKS } from "@/lib/points/packs";
+import { closingWords } from "@/lib/daily/day";
 
 /** The most an admin can put on one day's winner (0128's check). */
 export const MAX_WINNER_POINTS = 10_000;
@@ -68,12 +69,14 @@ export function parseWinnerPoints(input: string): { value: number | null } | { e
  * usual copy. */
 export function boostedPushCopy(
   moment: "live" | "results" | "reminder",
-  challenge: WithWinnerPoints & { title: string; sponsor_name?: string | null },
+  challenge: WithWinnerPoints & { title: string; sponsor_name?: string | null; ends_at?: string },
   /** How many cars are in so far. A small field is a reason to enter, so
    * the evening reminder says so (only while it's under ten). */
   entries: number | null = null,
+  now: Date = new Date(),
 ): { title: string; body: string } | null {
   if (!isBoostedDay(challenge)) return null;
+  const closes = challenge.ends_at ? closingWords(challenge.ends_at, now) : { at: "at midnight", night: "tonight" };
   const points = prizeShort(challenge);
   const by = challenge.sponsor_name ? `, presented by ${challenge.sponsor_name}` : "";
   const takes = winnerTakes(challenge);
@@ -92,12 +95,12 @@ export function boostedPushCopy(
       if (entries !== null && entries < 10) {
         return {
           title: entries === 0 ? `Nobody has entered for ${points} yet` : `Only ${entries} ${entries === 1 ? "car has" : "cars have"} entered for ${points}`,
-          body: `${challenge.title} closes at midnight and the winner takes ${takes}. Your odds are good. Enter your ride now.`,
+          body: `${challenge.title} closes ${closes.at} and the winner takes ${takes}. Your odds are good. Enter your ride now.`,
         };
       }
       return {
         title: `Last call for ${points}`,
-        body: `${challenge.title} closes tonight and the winner takes ${takes}. Enter your ride before the clock runs out.`,
+        body: `${challenge.title} closes ${closes.night} and the winner takes ${takes}. Enter your ride before the clock runs out.`,
       };
   }
 }
