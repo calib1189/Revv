@@ -767,6 +767,156 @@ const STREAK_ITEMS: StoreItem[] = [
     value: "frame-supernova-ring",
     streakOnly: true,
   },
+
+  // ---- Third chest set (Dec 2026): paint and pit lane ----
+  // Rare
+  {
+    id: "name_brake_glow",
+    category: "name_color",
+    name: "Brake Glow",
+    price: 0,
+    // A rotor after a hard stop: cherry red heating to orange and a
+    // yellow-white core.
+    value: "linear-gradient(90deg, #f43f5e, #fb923c, #fef3c7, #fb923c, #f43f5e)",
+    effectClassName: "text-shimmer-anim",
+    streakOnly: true,
+  },
+  {
+    id: "name_nardo",
+    category: "name_color",
+    name: "Nardo Grey",
+    price: 0,
+    // The flat, chalky grey every build ends up in, lit like paint.
+    value: "linear-gradient(180deg, #f4f4f5, #c3c5c9 45%, #a3a6ab)",
+    streakOnly: true,
+  },
+  {
+    id: "name_racing_green",
+    category: "name_color",
+    name: "Racing Green",
+    price: 0,
+    // Classic racing green, brightened so it still reads on black.
+    value: "linear-gradient(180deg, #d1fae5, #34d399 45%, #10b981)",
+    streakOnly: true,
+  },
+  {
+    id: "name_heat_shield",
+    category: "name_color",
+    name: "Heat Shield",
+    price: 0,
+    // Crinkled gold foil from under the hood, catching the light.
+    value: "linear-gradient(90deg, #d4a017, #fde68a, #fffbeb, #fcd34d, #d4a017)",
+    effectClassName: "text-shimmer-anim",
+    streakOnly: true,
+  },
+  {
+    id: "bg_satin_black",
+    category: "profile_background",
+    name: "Satin Black",
+    price: 0,
+    // A satin-wrapped panel: near-black with one soft band of sheen.
+    value: "linear-gradient(160deg, #0b0b0d 0%, #18191c 36%, #2a2c31 46%, #18191c 56%, #0b0b0d 100%)",
+    streakOnly: true,
+  },
+  {
+    id: "bg_brushed_alloy",
+    category: "profile_background",
+    name: "Brushed Alloy",
+    price: 0,
+    // Brushed aluminium trim: fine grain over a dark, softly lit metal.
+    value:
+      "repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 3px), linear-gradient(100deg, #1f2124, #3a3d42 34%, #24262a 52%, #33363b 72%, #1c1e21)",
+    streakOnly: true,
+  },
+  {
+    id: "bg_kevlar",
+    category: "profile_background",
+    name: "Kevlar",
+    price: 0,
+    // Aramid weave, the gold cousin of carbon fiber. Same weave
+    // technique as bg_carbon, kept dark so text still reads on it.
+    value:
+      "repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 6px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.45) 0px, rgba(0,0,0,0.45) 2px, transparent 2px, transparent 6px), repeating-linear-gradient(45deg, #4a3910 0px, #4a3910 3px, #2a2008 3px, #2a2008 6px)",
+    streakOnly: true,
+  },
+  {
+    id: "bg_pinstripe",
+    category: "profile_background",
+    name: "Pinstripe",
+    price: 0,
+    // Fine pinstripes with one red line, like hand-laid coachwork.
+    value:
+      "repeating-linear-gradient(90deg, transparent 0 69px, rgba(239,68,68,0.45) 69px 70px), repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 14px), linear-gradient(180deg, #151619, #0b0b0d)",
+    streakOnly: true,
+  },
+  { id: "frame_brake_glow", category: "showcase_frame", name: "Brake Glow Ring", price: 0, value: "frame-brake-glow-ring", streakOnly: true },
+  { id: "frame_racing_green", category: "showcase_frame", name: "Racing Green Ring", price: 0, value: "frame-racing-green-ring", streakOnly: true },
+  { id: "frame_nardo", category: "showcase_frame", name: "Nardo Ring", price: 0, value: "frame-nardo-ring", streakOnly: true },
+  // Epic
+  {
+    id: "name_midnight_pearl",
+    category: "name_color",
+    name: "Midnight Pearl",
+    price: 0,
+    // Pearl paint flipping violet to teal as you walk past it.
+    value: "linear-gradient(90deg, #a78bfa, #c4b5fd, #f5f3ff, #5eead4, #a78bfa)",
+    effectClassName: "text-shimmer-anim",
+    streakOnly: true,
+  },
+  {
+    id: "bg_midnight_pearl",
+    category: "profile_background",
+    name: "Midnight Pearl",
+    price: 0,
+    // Pearl paint flipping violet to teal across the panel, with one
+    // band of sheen where the light hits.
+    value:
+      "linear-gradient(160deg, transparent 38%, rgba(245,243,255,0.10) 46%, transparent 54%), linear-gradient(135deg, #1c1236 0%, #352461 38%, #1f4a50 72%, #0b1517 100%)",
+    streakOnly: true,
+  },
+  { id: "frame_midnight_pearl", category: "showcase_frame", name: "Midnight Pearl Ring", price: 0, value: "frame-midnight-pearl-ring", streakOnly: true },
+  {
+    id: "name_liquid_chrome",
+    category: "name_color",
+    name: "Liquid Chrome",
+    price: 0,
+    // Mirror chrome with a cold blue edge, light running across it.
+    value: "linear-gradient(90deg, #94a3b8, #e2e8f0, #ffffff, #93c5fd, #cbd5e1, #94a3b8)",
+    effectClassName: "text-shimmer-anim",
+    streakOnly: true,
+  },
+  {
+    id: "bg_liquid_chrome",
+    category: "profile_background",
+    name: "Liquid Chrome",
+    price: 0,
+    value:
+      "linear-gradient(160deg, rgba(255,255,255,0.0) 20%, rgba(255,255,255,0.20) 32%, rgba(255,255,255,0.0) 40%, rgba(147,197,253,0.16) 52%, rgba(255,255,255,0.0) 62%), radial-gradient(80% 50% at 50% 0%, rgba(226,232,240,0.22), transparent 72%), linear-gradient(180deg, #1a1d22, #0b0c0f)",
+    streakOnly: true,
+  },
+  { id: "frame_liquid_chrome", category: "showcase_frame", name: "Liquid Chrome Ring", price: 0, value: "frame-liquid-chrome-ring", streakOnly: true },
+  // Legendary
+  {
+    id: "name_eclipse",
+    category: "name_color",
+    name: "Eclipse",
+    price: 0,
+    // A total eclipse: white-gold corona into a cool violet sky.
+    value: "linear-gradient(90deg, #fde68a, #fffbeb, #c4b5fd, #fffbeb, #fde68a)",
+    effectClassName: "text-flip-anim",
+    streakOnly: true,
+  },
+  {
+    id: "bg_eclipse",
+    category: "profile_background",
+    name: "Eclipse",
+    price: 0,
+    // A black sun ringed by its corona, high in the panel.
+    value:
+      "radial-gradient(circle at 50% 22%, #050407 0 34px, rgba(255,251,235,0.95) 35px, rgba(253,230,138,0.55) 40px, rgba(196,181,253,0.22) 62px, transparent 110px), radial-gradient(90% 60% at 50% 20%, rgba(139,92,246,0.18), transparent 75%), linear-gradient(180deg, #0b0912, #060509)",
+    streakOnly: true,
+  },
+  { id: "frame_eclipse", category: "showcase_frame", name: "Eclipse Ring", price: 0, value: "frame-eclipse-ring", streakOnly: true },
 ];
 
 export const STORE_ITEMS: StoreItem[] = [

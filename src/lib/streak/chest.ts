@@ -16,9 +16,41 @@ export type ChestTier = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
 /** The streak-only cosmetics, by the chest tier they turn up in. */
 export const CHEST_ITEMS: Record<"rare" | "epic" | "legendary", readonly string[]> = {
-  rare: ["name_afterburner", "bg_burnout", "frame_streak", "name_tail_light", "name_dash_glow", "bg_night_run", "frame_ember"],
-  epic: ["bg_blue_flame", "frame_afterburner", "name_burnt_titanium", "bg_first_light", "frame_burnt_titanium"],
-  legendary: ["name_supernova", "bg_supernova", "frame_supernova"],
+  rare: [
+    "name_afterburner",
+    "bg_burnout",
+    "frame_streak",
+    "name_tail_light",
+    "name_dash_glow",
+    "bg_night_run",
+    "frame_ember",
+    // third set (Dec 2026): paint and pit lane
+    "name_brake_glow",
+    "name_nardo",
+    "name_racing_green",
+    "name_heat_shield",
+    "bg_satin_black",
+    "bg_brushed_alloy",
+    "bg_kevlar",
+    "bg_pinstripe",
+    "frame_brake_glow",
+    "frame_racing_green",
+    "frame_nardo",
+  ],
+  epic: [
+    "bg_blue_flame",
+    "frame_afterburner",
+    "name_burnt_titanium",
+    "bg_first_light",
+    "frame_burnt_titanium",
+    "name_midnight_pearl",
+    "bg_midnight_pearl",
+    "frame_midnight_pearl",
+    "name_liquid_chrome",
+    "bg_liquid_chrome",
+    "frame_liquid_chrome",
+  ],
+  legendary: ["name_supernova", "bg_supernova", "frame_supernova", "name_eclipse", "bg_eclipse", "frame_eclipse"],
 };
 
 type Entry =
@@ -28,14 +60,16 @@ type Entry =
 /** Every chest after the first. Chances add up to 1 (chest.test.ts).
  * A garage a day, so the prizes are a day's worth: on average about what
  * the old weekly track paid spread over its seven days
- * (economy.test.ts), and a cosmetic about once a month. */
+ * (economy.test.ts). Since the third set (Dec 2026, 37 cosmetics) a
+ * cosmetic turns up about once every ten days, an Epic about once a
+ * month and a Legendary about twice a year. */
 export const CHEST_TABLE: readonly Entry[] = [
-  { tier: "common", chance: 0.55, points: 5 },
-  { tier: "uncommon", chance: 0.28, points: 8 },
-  { tier: "rare", chance: 0.13, points: 15 },
-  { tier: "rare", chance: 0.03, item: true },
-  { tier: "epic", chance: 0.008, item: true },
-  { tier: "legendary", chance: 0.002, item: true },
+  { tier: "common", chance: 0.5, points: 5 },
+  { tier: "uncommon", chance: 0.26, points: 8 },
+  { tier: "rare", chance: 0.14, points: 15 },
+  { tier: "rare", chance: 0.07, item: true },
+  { tier: "epic", chance: 0.025, item: true },
+  { tier: "legendary", chance: 0.005, item: true },
 ];
 
 /** A cosmetic draw that finds you own them all pays this instead. */

@@ -2167,7 +2167,13 @@ a.place-flash.pressable {
   .frame-afterburner-ring,
   .frame-ember-ring,
   .frame-burnt-titanium-ring,
-  .frame-supernova-ring {
+  .frame-supernova-ring,
+  .frame-brake-glow-ring,
+  .frame-racing-green-ring,
+  .frame-nardo-ring,
+  .frame-midnight-pearl-ring,
+  .frame-liquid-chrome-ring,
+  .frame-eclipse-ring {
     position: relative;
   }
   .frame-streak-ring::before,
@@ -2175,6 +2181,12 @@ a.place-flash.pressable {
   .frame-ember-ring::before,
   .frame-burnt-titanium-ring::before,
   .frame-supernova-ring::before,
+  .frame-brake-glow-ring::before,
+  .frame-racing-green-ring::before,
+  .frame-nardo-ring::before,
+  .frame-midnight-pearl-ring::before,
+  .frame-liquid-chrome-ring::before,
+  .frame-eclipse-ring::before,
   .frame-bronze-ring::before,
   .frame-gold-ring::before,
   .frame-titanium-ring::before,
@@ -2227,6 +2239,41 @@ a.place-flash.pressable {
     background: conic-gradient(from var(--rank-angle, 0deg), #67e8f9, #a78bfa, #f472b6, #fff1f9, #f472b6, #a78bfa, #67e8f9, #fff1f9, #67e8f9);
     animation: rank-angle-spin 2.6s linear infinite;
     filter: drop-shadow(0 0 7px rgb(244 114 182 / 0.6));
+  }
+  /* Third chest set: paint and pit lane. Brake Glow: a rotor glowing
+     cherry to orange. Racing Green and Nardo: paint with one highlight
+     sliding round, slow. Midnight Pearl: violet flipping to teal.
+     Liquid Chrome: a mirror band with cold blue in it. Eclipse: a dark
+     ring with its white-gold corona racing round. */
+  .frame-brake-glow-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #4c0519, #e11d48, #fb923c, #fef3c7, #fb923c, #e11d48, #4c0519, #be123c, #4c0519);
+    animation: rank-angle-spin 6s linear infinite;
+    filter: drop-shadow(0 0 5px rgb(251 113 133 / 0.5));
+  }
+  .frame-racing-green-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #064e3b, #10b981, #a7f3d0, #10b981, #064e3b, #047857, #064e3b);
+    animation: rank-angle-spin 12s linear infinite;
+    filter: drop-shadow(0 0 4px rgb(16 185 129 / 0.4));
+  }
+  .frame-nardo-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #52555b, #a3a6ab, #f4f4f5, #a3a6ab, #52555b, #8b8e94, #52555b);
+    animation: rank-angle-spin 14s linear infinite;
+    filter: drop-shadow(0 0 3px rgb(212 212 216 / 0.3));
+  }
+  .frame-midnight-pearl-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #2e1065, #8b5cf6, #f5f3ff, #5eead4, #0f766e, #8b5cf6, #2e1065);
+    animation: rank-angle-spin 5s linear infinite;
+    filter: drop-shadow(0 0 5px rgb(167 139 250 / 0.5));
+  }
+  .frame-liquid-chrome-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #475569, #e2e8f0, #ffffff, #93c5fd, #475569, #cbd5e1, #ffffff, #64748b, #475569);
+    animation: rank-angle-spin 4s linear infinite;
+    filter: drop-shadow(0 0 5px rgb(191 219 254 / 0.5));
+  }
+  .frame-eclipse-ring::before {
+    background: conic-gradient(from var(--rank-angle, 0deg), #050407, #050407, #c4b5fd, #fde68a, #fffbeb, #fde68a, #050407, #050407, #050407);
+    animation: rank-angle-spin 3s linear infinite;
+    filter: drop-shadow(0 0 7px rgb(253 230 138 / 0.6));
   }
 
   .frame-bronze-ring::before {
@@ -2417,6 +2464,12 @@ a.place-flash.pressable {
     .frame-ember-ring::before,
     .frame-burnt-titanium-ring::before,
     .frame-supernova-ring::before,
+    .frame-brake-glow-ring::before,
+    .frame-racing-green-ring::before,
+    .frame-nardo-ring::before,
+    .frame-midnight-pearl-ring::before,
+    .frame-liquid-chrome-ring::before,
+    .frame-eclipse-ring::before,
     .frame-bronze-ring::before,
     .frame-gold-ring::before,
     .frame-titanium-ring::before,
