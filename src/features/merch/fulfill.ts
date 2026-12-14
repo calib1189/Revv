@@ -2,7 +2,8 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { createPrintfulOrder } from "@/lib/decals/printful";
 import { recipientFromSession } from "@/lib/decals/fulfill";
-import { teeById, teeColorForVariant, teePrintFiles } from "@/lib/merch/products";
+import { createPrintifyOrder } from "@/lib/merch/printify";
+import { teeById, teePrintFiles, teeVariant, TEE_BLANKS } from "@/lib/merch/products";
 import { SITE_URL } from "@/lib/site-url";
 
 /** Marks the order paid and sends it to the printer. Stripe retries
@@ -35,21 +36,32 @@ export async function fulfillTeeOrder(session: Record<string, unknown>, orderId:
   if (Number(session.amount_total) !== order.amount_cents) return fail(`Paid ${String(session.amount_total)}, expected ${order.amount_cents}.`);
   const design = teeById(order.design);
   if (!design) return fail(`Unknown design ${order.design}.`);
-  // The colour is the Printful variant saved on the order, which also
-  // picks the ink: dark on white, white on black and grey.
-  const color = teeColorForVariant(order.variant_id);
-  if (!color) return fail(`Unknown shirt variant ${order.variant_id}.`);
+  // The fit and colour are the printer's variant saved on the order, which
+  // also picks the print files: the ink that shows on that shirt, sized
+  // for that fit's print area.
+  const shirt = teeVariant(order.variant_id);
+  if (!shirt) return fail(`Unknown shirt variant ${order.variant_id}.`);
   const recipient = recipientFromSession(session);
   if (!recipient) return fail("No complete shipping address on the Stripe session.");
 
   try {
-    const printerOrderId = await createPrintfulOrder({
-      orderId: order.id,
-      recipient,
-      files: teePrintFiles(design.id, color, SITE_URL),
-      previewName: `SORZA tee: ${design.name} (${order.size})`,
-      variantId: order.variant_id,
-    });
+    // Every tee sold now prints through Printify (see products.ts); the
+    // Printful path stays for a blank that names it.
+    const printer = TEE_BLANKS[shirt.fit].printer;
+    const files = teePrintFiles(design.id, shirt.color, SITE_URL, shirt.fit);
+    const label = `SORZA tee: ${design.name} (${shirt.fit === "womens" ? "women's " : ""}${order.size})`;
+    const printerOrderId =
+      printer.kind === "printify"
+        ? await createPrintifyOrder({
+            orderId: order.id,
+            recipient,
+            blueprintId: printer.blueprintId,
+            printProviderId: printer.printProviderId,
+            variantId: order.variant_id,
+            files,
+            label,
+          })
+        : await createPrintfulOrder({ orderId: order.id, recipient, files, previewName: label, variantId: order.variant_id });
     await supabase
       .from("tee_orders")
       .update({ status: "sent_to_printer", printer_order_id: printerOrderId, error: null, updated_at: new Date().toISOString() })

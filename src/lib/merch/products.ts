@@ -1,22 +1,34 @@
 /**
- * SORZA tees on the Gildan 5000 heavy cotton tee, printed front and back
- * and shipped by Printful: three core designs in black, dark heather grey
- * or white, and the Sunset limited drop in black, white or sky. Prices
- * are what the buyer pays, US shipping included. Printful's cost, front
- * and back, shipped to a US address (Nov 2026 quote): $20.74 for S–XL,
- * $22.74 for 2XL, $24.74 for 3XL. The blank costs the same in every
- * colour sold here, sky included (checked Nov 2026), so one price per
- * size covers them all.
+ * SORZA tees, printed front and back. Prices are what the buyer pays, US
+ * shipping included.
  *
- * Print files: public/merch/print, in two inks: dark for the light shirts
- * (white, sky), white for black and grey. The core designs come from
+ * Men's (unisex): the Comfort Colors 1717, a 6.1 oz garment-dyed heavyweight
+ * tee, printed and shipped by Monster Digital through Printify (blueprint
+ * 706, provider 29), in black, white or Pepper (the grey). It replaced the
+ * thinner Gildan 5000 from Printful in Dec 2026. Printify's cost, front and
+ * back, standard US shipping: about $25.08 for S–XL (Dec 2026 sample quote:
+ * $19.73 printed + $5.35 shipping), more for 2XL/3XL, so $29.99 leaves
+ * about $3.74 after card fees. Earlier men's orders were Gildan variants;
+ * LEGACY_MENS still reads them.
+ *
+ * Women's: the Bella + Canvas 6400 relaxed tee, also from Monster Digital
+ * through Printify (blueprint 472, provider 29), in black, white or pink,
+ * with the logo red turned pink (a deeper rose on the pink shirt). It was
+ * planned on Printful; Printify came out ~40c cheaper ($12.79 front-printed
+ * for S–XL, Dec 2026) and keeps every tee with one printer. Its print area
+ * is about 10x12 in., so it takes its own print files and shop photos, all
+ * made from the men's by scripts/make-womens-tee-files.py
+ * ({design}-womens-...).
+ *
+ * Print files: public/merch/print, in two inks: dark for the light shirts,
+ * white for black and grey. The core designs come from
  * scripts/make-tee-print-files.py at 1800x2400 (150 DPI); the Limited Vice
  * City tee ("sunset"), the reworked Built. Rated. Ranked. and Built Not
  * Bought ("wordmark") are vector, rendered separately at 3600x4800
- * (300 DPI) over the same 12x16 in. area, so they print as sharp as
- * Printful prints. The last two have a third print file for dark heather
- * (see printFor). Shop photos:
- * public/merch/3d and /4k, on Printful's own blank photos.
+ * (300 DPI) over the same 12x16 in. area. The last two have a third print
+ * file for the grey shirt (see printFor). Printify centres each file in the
+ * print area and scales it to fit; the files are 3:4 like that area. Shop
+ * photos: public/merch/3d and /4k (see teePhotos3d).
  */
 export type TeeDesignId = "sunset" | "big-s" | "built-rated-ranked" | "wordmark";
 
@@ -24,54 +36,91 @@ export const TEE_SIZES = ["S", "M", "L", "XL", "2XL", "3XL"] as const;
 export type TeeSize = (typeof TEE_SIZES)[number];
 
 /** Every colour any tee is sold in; each design lists its own. */
-export const TEE_COLORS = ["black", "grey", "white", "sky"] as const;
+export const TEE_COLORS = ["black", "grey", "white", "sky", "pink"] as const;
 export type TeeColor = (typeof TEE_COLORS)[number];
 
 const CORE_COLORS = ["black", "grey", "white"] as const satisfies readonly TeeColor[];
 
-interface TeeColorInfo {
-  /** What the shop calls it. */
-  label: string;
-  /** Printful's name for it. */
-  printful: string;
-  /** For the swatch. */
-  swatch: string;
-  /** Which print file goes on it: dark ink on white, white ink otherwise. */
-  ink: "ink" | "white";
-  /** Printful catalog variant per size. */
+/** Men's (unisex) or women's fit: each is its own blank. */
+export const TEE_FITS = ["mens", "womens"] as const;
+export type TeeFit = (typeof TEE_FITS)[number];
+
+/** How a colour looks in the shop, whichever shirt it's on. */
+export const TEE_COLOR_INFO: Record<TeeColor, { label: string; swatch: string }> = {
+  black: { label: "Black", swatch: "#141313" },
+  grey: { label: "Grey", swatch: "#5f605b" },
+  white: { label: "White", swatch: "#fffefa" },
+  sky: { label: "Sky", swatch: "#8ee0ff" },
+  pink: { label: "Pink", swatch: "#fec4ce" },
+};
+
+interface TeeBlankColor {
+  /** The printer's name for the colour. */
+  name: string;
+  /** Which print file goes on it: "ink" (dark) on light shirts, "white"
+   * on dark ones; the women's pink shirt takes "rose". */
+  ink: string;
+  /** The printer's catalog variant per size. */
   variants: Record<TeeSize, number>;
 }
 
-export const TEE_COLOR_INFO: Record<TeeColor, TeeColorInfo> = {
-  black: {
-    label: "Black",
-    printful: "Black",
-    swatch: "#141313",
-    ink: "white",
-    variants: { S: 11546, M: 11547, L: 11548, XL: 11549, "2XL": 11550, "3XL": 12644 },
+/** Who prints a blank: Printful by catalog variant, or Printify by
+ * blueprint, print provider and variant. */
+export type TeePrinter = { kind: "printful" } | { kind: "printify"; blueprintId: number; printProviderId: number };
+
+interface TeeBlank {
+  /** "Men's" / "Women's", for the fit picker and receipts. */
+  label: string;
+  /** The shirt itself, for the sheet and checkout. */
+  name: string;
+  /** Sizing advice under the size picker. */
+  sizeNote: string;
+  printer: TeePrinter;
+  colors: Partial<Record<TeeColor, TeeBlankColor>>;
+  /** What the buyer pays, US shipping included. */
+  priceCents: Record<TeeSize, number>;
+}
+
+/** Bigger sizes cost the printer more, so they cost a little more here too. */
+const PRICE_CENTS: Record<TeeSize, number> = { S: 2999, M: 2999, L: 2999, XL: 2999, "2XL": 3299, "3XL": 3499 };
+
+export const TEE_BLANKS: Record<TeeFit, TeeBlank> = {
+  mens: {
+    label: "Men's",
+    name: "Comfort Colors 1717 heavyweight",
+    sizeNote: "Heavyweight, relaxed fit · size down for a closer fit",
+    printer: { kind: "printify", blueprintId: 706, printProviderId: 29 },
+    priceCents: PRICE_CENTS,
+    colors: {
+      black: { name: "Black", ink: "white", variants: { S: 73196, M: 73200, L: 73204, XL: 73208, "2XL": 73212, "3XL": 79114 } },
+      grey: { name: "Pepper", ink: "white", variants: { S: 79046, M: 79047, L: 79048, XL: 79049, "2XL": 79050, "3XL": 79155 } },
+      white: { name: "White", ink: "ink", variants: { S: 73199, M: 73203, L: 73207, XL: 73211, "2XL": 73215, "3XL": 79169 } },
+    },
   },
-  grey: {
-    label: "Grey",
-    printful: "Dark Heather",
-    swatch: "#595959",
-    ink: "white",
-    variants: { S: 15843, M: 15844, L: 15845, XL: 15846, "2XL": 15847, "3XL": 15848 },
-  },
-  white: {
-    label: "White",
-    printful: "White",
-    swatch: "#fffefa",
-    ink: "ink",
-    variants: { S: 11576, M: 11577, L: 11578, XL: 11579, "2XL": 11580, "3XL": 12650 },
-  },
-  sky: {
-    label: "Sky",
-    printful: "Sky",
-    swatch: "#8ee0ff",
-    ink: "ink",
-    variants: { S: 14981, M: 14982, L: 14983, XL: 14984, "2XL": 14985, "3XL": 14986 },
+  womens: {
+    label: "Women's",
+    name: "Bella + Canvas 6400 relaxed tee",
+    sizeNote: "Relaxed women's fit · size up for an oversized look",
+    printer: { kind: "printify", blueprintId: 472, printProviderId: 29 },
+    priceCents: PRICE_CENTS,
+    colors: {
+      black: { name: "Black", ink: "white", variants: { S: 65123, M: 65128, L: 65133, XL: 65138, "2XL": 65143, "3XL": 65148 } },
+      white: { name: "White", ink: "ink", variants: { S: 65125, M: 65130, L: 65135, XL: 65140, "2XL": 65145, "3XL": 65150 } },
+      pink: { name: "Pink", ink: "rose", variants: { S: 66351, M: 66353, L: 66355, XL: 66357, "2XL": 66359, "3XL": 66361 } },
+    },
   },
 };
+
+/** The Gildan 5000 men's shirts sold through Printful before the switch to
+ * the 1717, so orders placed then still read as men's in their colour. */
+const LEGACY_MENS: Partial<Record<TeeColor, readonly number[]>> = {
+  black: [11546, 11547, 11548, 11549, 11550, 12644],
+  grey: [15843, 15844, 15845, 15846, 15847, 15848],
+  white: [11576, 11577, 11578, 11579, 11580, 12650],
+  sky: [14981, 14982, 14983, 14984, 14985, 14986],
+};
+
+const WOMENS = { colors: ["black", "white", "pink"], defaultColor: "pink" } as const satisfies { colors: readonly TeeColor[]; defaultColor: TeeColor };
 
 export interface TeeDesign {
   id: TeeDesignId;
@@ -87,6 +136,9 @@ export interface TeeDesign {
   /** Shirts that take their own print file instead of their colour's
    * usual ink, e.g. "heather" for a version tuned for dark heather. */
   printFor?: Partial<Record<TeeColor, string>>;
+  /** The women's fit, if the design comes in one: its colours and the one
+   * it opens in. */
+  womens?: { colors: readonly TeeColor[]; defaultColor: TeeColor };
 }
 
 export const TEE_DESIGNS: TeeDesign[] = [
@@ -105,6 +157,7 @@ export const TEE_DESIGNS: TeeDesign[] = [
     colors: CORE_COLORS,
     defaultColor: "black",
     detail: "SORZA wordmark on the chest, the S and “The social network for car enthusiasts” on the back",
+    womens: WOMENS,
   },
   {
     id: "built-rated-ranked",
@@ -114,6 +167,7 @@ export const TEE_DESIGNS: TeeDesign[] = [
     detail: "The S on the chest; on the back the S over “Built. Rated. Ranked.”, from outline to solid",
     // red RANKED goes muddy on dark heather, so that shirt's is white
     printFor: { grey: "heather" },
+    womens: WOMENS,
   },
   {
     // The id stays "wordmark": it's what tee_orders stores for past orders.
@@ -124,6 +178,7 @@ export const TEE_DESIGNS: TeeDesign[] = [
     detail: "The S on the chest; on the back the S over “Built Not Bought”, with a halftone NOT and speed lines through BOUGHT",
     // as on Built. Rated. Ranked., the red line is white on dark heather
     printFor: { grey: "heather" },
+    womens: WOMENS,
   },
 ];
 
@@ -147,8 +202,24 @@ export function teeDropEndLabel(design: TeeDesign): string | null {
   );
 }
 
-/** Bigger sizes cost Printful more, so they cost a little more here too. */
-const PRICE_CENTS: Record<TeeSize, number> = { S: 2999, M: 2999, L: 2999, XL: 2999, "2XL": 3299, "3XL": 3499 };
+/** The fits a design comes in, men's first. */
+export function teeFits(design: TeeDesign): TeeFit[] {
+  return design.womens ? ["mens", "womens"] : ["mens"];
+}
+
+/** A design's colours in one fit (none if it doesn't come in that fit). */
+export function teeColors(design: TeeDesign, fit: TeeFit): readonly TeeColor[] {
+  return fit === "mens" ? design.colors : (design.womens?.colors ?? []);
+}
+
+/** The colour a design opens in, in one fit. */
+export function teeDefaultColor(design: TeeDesign, fit: TeeFit): TeeColor {
+  return fit === "mens" ? design.defaultColor : (design.womens?.defaultColor ?? design.defaultColor);
+}
+
+export function isTeeFit(fit: string): fit is TeeFit {
+  return (TEE_FITS as readonly string[]).includes(fit);
+}
 
 export function teeById(id: string): TeeDesign | undefined {
   return TEE_DESIGNS.find((d) => d.id === id);
@@ -162,58 +233,87 @@ export function isTeeColor(color: string): color is TeeColor {
   return (TEE_COLORS as readonly string[]).includes(color);
 }
 
-export function teePriceCents(size: TeeSize): number {
-  return PRICE_CENTS[size];
+export function teePriceCents(size: TeeSize, fit: TeeFit = "mens"): number {
+  return TEE_BLANKS[fit].priceCents[size];
 }
 
 /** The starting price, for the shelf. */
-export const TEE_FROM_CENTS = Math.min(...Object.values(PRICE_CENTS));
+export const TEE_FROM_CENTS = Math.min(...TEE_FITS.flatMap((f) => Object.values(TEE_BLANKS[f].priceCents)));
 
-/** A design, size and colour as one orderable line, or null if any of
- * them isn't sold: an unknown design, size or colour, a colour that
- * design doesn't come in, or a limited drop that has ended. */
+/** A design, size, colour and fit as one orderable line, or null if any
+ * of them isn't sold: an unknown design, size, colour or fit, a colour or
+ * fit that design doesn't come in, or a limited drop that has ended. */
 export function teeOrderLine(
   designId: string,
   size: string,
   color: string,
   now: number = Date.now(),
-): { design: TeeDesign; size: TeeSize; color: TeeColor; variantId: number; priceCents: number } | null {
+  fit: string = "mens",
+): { design: TeeDesign; size: TeeSize; color: TeeColor; fit: TeeFit; variantId: number; priceCents: number } | null {
   const design = teeById(designId);
-  if (!design || !isTeeSize(size) || !isTeeColor(color)) return null;
-  if (!design.colors.includes(color) || !teeOnSale(design, now)) return null;
-  return { design, size, color, variantId: TEE_COLOR_INFO[color].variants[size], priceCents: PRICE_CENTS[size] };
+  if (!design || !isTeeSize(size) || !isTeeColor(color) || !isTeeFit(fit)) return null;
+  if (!teeColors(design, fit).includes(color) || !teeOnSale(design, now)) return null;
+  const blank = TEE_BLANKS[fit].colors[color];
+  if (!blank) return null;
+  return { design, size, color, fit, variantId: blank.variants[size], priceCents: TEE_BLANKS[fit].priceCents[size] };
 }
 
-/** An order's colour from the Printful variant saved on it. */
+/** An order's fit and colour from the variant saved on it, including the
+ * Gildan variants of men's orders placed before the 1717. Printful and
+ * Printify variant ids don't overlap (checked Dec 2026). */
+export function teeVariant(variantId: number): { fit: TeeFit; color: TeeColor } | null {
+  for (const fit of TEE_FITS) {
+    for (const color of TEE_COLORS) {
+      const blank = TEE_BLANKS[fit].colors[color];
+      if (blank && Object.values(blank.variants).includes(variantId)) return { fit, color };
+    }
+  }
+  for (const color of TEE_COLORS) if (LEGACY_MENS[color]?.includes(variantId)) return { fit: "mens", color };
+  return null;
+}
+
+/** An order's colour from the variant saved on it. */
 export function teeColorForVariant(variantId: number): TeeColor | null {
-  return TEE_COLORS.find((c) => Object.values(TEE_COLOR_INFO[c].variants).includes(variantId)) ?? null;
+  return teeVariant(variantId)?.color ?? null;
 }
 
-/** The print files Printful downloads: the front and back of the design,
- * in the ink that shows on that shirt. */
-export function teePrintFiles(designId: TeeDesignId, color: TeeColor, siteUrl: string): { type: "front" | "back"; url: string }[] {
-  const ink = teeById(designId)?.printFor?.[color] ?? TEE_COLOR_INFO[color].ink;
-  return (["front", "back"] as const).map((type) => ({ type, url: `${siteUrl}/merch/print/${designId}-${type}-${ink}.png` }));
+/** The print files the printer downloads: the front and back of the design,
+ * in the ink that shows on that shirt, sized for that fit's print area. */
+export function teePrintFiles(
+  designId: TeeDesignId,
+  color: TeeColor,
+  siteUrl: string,
+  fit: TeeFit = "mens",
+): { type: "front" | "back"; url: string }[] {
+  const ink = TEE_BLANKS[fit].colors[color]?.ink ?? "ink";
+  const file = fit === "womens" ? `${designId}-womens` : designId;
+  const inkFor = fit === "mens" ? (teeById(designId)?.printFor?.[color] ?? ink) : ink;
+  return (["front", "back"] as const).map((type) => ({ type, url: `${siteUrl}/merch/print/${file}-${type}-${inkFor}.png` }));
 }
 
 /** Transparent cut-outs of the shirt (front and back, aligned), for the
- * shop's 3D turntable. Made from Printful's own Gildan 5000 template. */
-export function teePhotos3d(designId: TeeDesignId, color: TeeColor): { front: string; back: string } {
-  return { front: `/merch/3d/${designId}-${color}-front.webp`, back: `/merch/3d/${designId}-${color}-back.webp` };
+ * shop's 3D turntable. The men's core designs are drawn on Printful's
+ * Comfort Colors 1717 template (scripts/make-1717-tee-photos.py), the
+ * women's on its Bella + Canvas 6400 one; the ended Sunset drop keeps its
+ * Gildan 5000 images. */
+export function teePhotos3d(designId: TeeDesignId, color: TeeColor, fit: TeeFit = "mens"): { front: string; back: string } {
+  const name = fit === "womens" ? `${designId}-womens-${color}` : `${designId}-${color}`;
+  return { front: `/merch/3d/${name}-front.webp`, back: `/merch/3d/${name}-back.webp` };
 }
 
 /** The same cut-outs at 3292x3916, for the full-screen viewer: the shirt
  * scaled up from Printful's template, the design from the print files at
  * full detail, so the print stays sharp when zoomed. Same framing as
  * teePhotos3d, so one can stand in for the other while it loads. */
-export function teePhotos4k(designId: TeeDesignId, color: TeeColor): { front: string; back: string } {
-  return { front: `/merch/4k/${designId}-${color}-front.webp`, back: `/merch/4k/${designId}-${color}-back.webp` };
+export function teePhotos4k(designId: TeeDesignId, color: TeeColor, fit: TeeFit = "mens"): { front: string; back: string } {
+  const name = fit === "womens" ? `${designId}-womens-${color}` : `${designId}-${color}`;
+  return { front: `/merch/4k/${name}-front.webp`, back: `/merch/4k/${name}-back.webp` };
 }
 
 /** Whether tees can be sold right now: switched on (MERCH_ENABLED; admins
- * can test before that), with Stripe to take the money and a Printful
- * token to print. Never take a payment that can't be fulfilled. */
+ * can test before that), with Stripe to take the money and Printify (token
+ * and shop) to print. Never take a payment that can't be fulfilled. */
 export function merchEnabled(isAdmin = false): boolean {
   const on = process.env.MERCH_ENABLED === "true" || isAdmin;
-  return on && Boolean(process.env.STRIPE_SECRET_KEY && process.env.PRINTFUL_API_TOKEN);
+  return on && Boolean(process.env.STRIPE_SECRET_KEY && process.env.PRINTIFY_API_TOKEN && process.env.PRINTIFY_SHOP_ID);
 }

@@ -7,22 +7,26 @@ import { TeeZoomViewer } from "@/features/shop/tee-zoom-viewer";
 import { ExpandIcon } from "@/components/ui/icons";
 import { startTeeOrderAction } from "@/features/merch/actions";
 import {
+  TEE_BLANKS,
   TEE_COLOR_INFO,
-  TEE_FROM_CENTS,
   TEE_SIZES,
+  teeColors,
+  teeDefaultColor,
   teeDropEndLabel,
+  teeFits,
   teeOnSale,
   teePhotos3d,
   teePhotos4k,
   teePriceCents,
   type TeeColor,
   type TeeDesign,
+  type TeeFit,
   type TeeSize,
 } from "@/lib/merch/products";
 import { formatUsd } from "@/lib/points/packs";
 import { DropCountdown, useDropCountdown } from "@/features/shop/drop-countdown";
 
-/** One tee: spin it in 3D, pick a colour and a size, order. */
+/** One tee: spin it in 3D, pick a fit, a colour and a size, order. */
 export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: boolean; onClose: () => void }) {
   // Opens on the back: that's where each design's main artwork is.
   const [side, setSide] = useState<"front" | "back">("back");
@@ -31,9 +35,21 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [zoomSide, setZoomSide] = useState<"front" | "back" | null>(null);
+  const [fit, setFit] = useState<TeeFit>("mens");
   const [colorId, setColorId] = useState<TeeColor>(design.defaultColor);
-  const photos = teePhotos3d(design.id, colorId);
+  const fits = teeFits(design);
+  const blank = TEE_BLANKS[fit];
+  const colors = teeColors(design, fit);
+  const photos = teePhotos3d(design.id, colorId, fit);
   const color = TEE_COLOR_INFO[colorId];
+  const fromCents = Math.min(...TEE_SIZES.map((s) => teePriceCents(s, fit)));
+
+  function pickFit(next: TeeFit) {
+    if (next === fit) return;
+    setFit(next);
+    // keep the colour if this fit has it, otherwise the fit's own default
+    if (!teeColors(design, next).includes(colorId)) setColorId(teeDefaultColor(design, next));
+  }
   const dropEnd = teeDropEndLabel(design);
   // Checked again on the server at checkout; this just stops a stale sheet
   // offering it, the second the countdown runs out.
@@ -44,7 +60,7 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
     if (!size) return;
     setBusy(true);
     setError(null);
-    const result = await startTeeOrderAction(design.id, size, colorId);
+    const result = await startTeeOrderAction(design.id, size, colorId, fit);
     if (!result.ok) {
       setError(result.error);
       setBusy(false);
@@ -57,8 +73,8 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
     <Sheet open={open} onClose={onClose} title={design.name}>
       {zoomSide && (
         <TeeZoomViewer
-          name={`${design.name}, ${color.label.toLowerCase()}`}
-          photos={teePhotos4k(design.id, colorId)}
+          name={`${design.name}, ${fit === "womens" ? "women's, " : ""}${color.label.toLowerCase()}`}
+          photos={teePhotos4k(design.id, colorId, fit)}
           previews={photos}
           initialSide={zoomSide}
           onClose={() => setZoomSide(null)}
@@ -78,7 +94,7 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
           <TeeTurntable
             front={photos.front}
             back={photos.back}
-            alt={`${design.name} tee`}
+            alt={`${design.name} ${fit === "womens" ? "women's " : ""}tee`}
             snapTo={snap}
             onSideChange={setSide}
             onTap={setZoomSide}
@@ -115,19 +131,44 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
           )}
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[1.375rem] font-bold tracking-[-0.02em]">{design.name}</p>
-            <p className="numeral flex-shrink-0 text-[1.25rem] font-bold">{formatUsd(size ? teePriceCents(size) : TEE_FROM_CENTS)}</p>
+            <p className="numeral flex-shrink-0 text-[1.25rem] font-bold">{formatUsd(size ? teePriceCents(size, fit) : fromCents)}</p>
           </div>
           <p className="mt-1 flex items-center gap-2 text-[0.8125rem] text-muted">
             <span className="h-3.5 w-3.5 rounded-full ring-1 ring-white/30" style={{ background: color.swatch }} />
-            {color.label} · Gildan 5000 heavy cotton
+            {color.label} · {blank.name}
           </p>
           <p className="mt-2 text-[0.875rem] leading-snug text-muted">{design.detail}.</p>
         </div>
 
+        {fits.length > 1 && (
+          <div>
+            <p className="mb-2 text-[0.8125rem] font-semibold">Fit</p>
+            <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Fit">
+              {fits.map((f) => {
+                const selected = f === fit;
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => pickFit(f)}
+                    className={`pressable flex h-12 items-center justify-center rounded-[14px] text-[0.875rem] font-semibold ring-1 transition-colors ${
+                      selected ? "bg-foreground text-background ring-foreground" : "bg-foreground/[0.04] ring-border"
+                    }`}
+                  >
+                    {TEE_BLANKS[f].label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div>
           <p className="mb-2 text-[0.8125rem] font-semibold">Color</p>
           <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Color">
-            {design.colors.map((c) => {
+            {colors.map((c) => {
               const info = TEE_COLOR_INFO[c];
               const selected = c === colorId;
               return (
@@ -156,12 +197,12 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
         <div>
           <div className="mb-2 flex items-baseline justify-between">
             <p className="text-[0.8125rem] font-semibold">Size</p>
-            <p className="text-[0.75rem] text-muted">Classic fit · size up for a looser fit</p>
+            <p className="text-[0.75rem] text-muted">{blank.sizeNote}</p>
           </div>
           <div className="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label="Size">
             {TEE_SIZES.map((s) => {
               const selected = s === size;
-              const extra = teePriceCents(s) - TEE_FROM_CENTS;
+              const extra = teePriceCents(s, fit) - fromCents;
               return (
                 <button
                   key={s}
@@ -189,7 +230,7 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
             disabled={busy || !size || !onSale}
             className="pressable h-[52px] w-full rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground disabled:opacity-55"
           >
-            {!onSale ? "This drop has ended" : busy ? "Opening checkout…" : size ? `Buy now · ${formatUsd(teePriceCents(size))}` : "Pick a size"}
+            {!onSale ? "This drop has ended" : busy ? "Opening checkout…" : size ? `Buy now · ${formatUsd(teePriceCents(size, fit))}` : "Pick a size"}
           </button>
           <p className="mt-2 text-center text-[0.75rem] text-muted">
             Printed to order · Free US shipping{dropEnd && onSale ? ` · Gone after ${dropEnd}` : ""}
