@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { preloadAllowedNow } from "@/lib/navigation/prefetch";
 import { MediaImg } from "@/components/ui/media-img";
 
 /** A battle car: its photo, with its battle video (lib/battles/battle-video)
@@ -28,10 +29,10 @@ export function BattleVideo({
 
   useEffect(() => {
     if (!videoUrl) return;
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    // Not on Low Data Mode or a slow connection: the photo is enough.
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const el = wrap.current;
-    if (saveData || still || !el) return;
+    if (!preloadAllowedNow() || still || !el) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         setOnScreen(entry.isIntersecting);

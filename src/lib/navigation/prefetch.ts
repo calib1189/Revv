@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 // Next's own enum for router.prefetch's `kind`. It isn't re-exported from
 // a public entry point, but it's what the public AppRouterInstance type
 // takes; this is the one place in the app that reaches for it.
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
+import { slowNetworkNow, subscribeNetwork } from "@/lib/navigation/network";
 
 /** How long the feed waits on a post before preloading where you'd go
  * from it. Long enough that swiping past doesn't fire anything; short
@@ -28,6 +29,21 @@ export function prefetchAllowed(connection: NetworkInformationLike | undefined):
   if (!connection) return true;
   if (connection.saveData) return false;
   return connection.effectiveType !== "slow-2g" && connection.effectiveType !== "2g";
+}
+
+/** Whether preloading is worth it right now: not on Low Data Mode or a
+ * 2G-class connection, and not while this phone's own downloads show a
+ * slow connection (lib/navigation/network.ts; iPhones report nothing
+ * about the connection, so this is the only check that works there). */
+export function preloadAllowedNow(): boolean {
+  const connection = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+  return prefetchAllowed(connection) && !slowNetworkNow();
+}
+
+/** preloadAllowedNow as React state: re-renders when the connection
+ * turns slow or recovers. Always true on the server. */
+export function usePreloadAllowed(): boolean {
+  return useSyncExternalStore(subscribeNetwork, preloadAllowedNow, () => true);
 }
 
 /** Whether `href` should be preloaded now, and remembers that it was. */
@@ -56,8 +72,7 @@ export function useLaunchPrefetch(hrefs: readonly string[]) {
   useEffect(() => {
     if (launched || !key) return;
     const timer = window.setTimeout(() => {
-      const connection = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-      if (!prefetchAllowed(connection)) return;
+      if (!preloadAllowedNow()) return;
       launched = true;
       const now = Date.now();
       for (const href of key.split("\n")) {
@@ -79,8 +94,7 @@ export function useDwellPrefetch(hrefs: readonly string[], active: boolean) {
   useEffect(() => {
     if (!active || !key) return;
     const timer = window.setTimeout(() => {
-      const connection = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-      if (!prefetchAllowed(connection)) return;
+      if (!preloadAllowedNow()) return;
       const now = Date.now();
       for (const href of key.split("\n")) {
         if (shouldPrefetch(href, now)) router.prefetch(href, { kind: PrefetchKind.FULL });

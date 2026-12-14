@@ -1,6 +1,7 @@
 "use client";
 
-import { prefetchAllowed } from "@/lib/navigation/prefetch";
+import { preloadAllowedNow } from "@/lib/navigation/prefetch";
+import { startNetworkWatch } from "@/lib/navigation/network";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useTabPagerContext } from "@/components/shell/tab-pager-context";
@@ -79,6 +80,11 @@ export function TabPagerShell({
   // they're lazy, and a lazy image a few screens to the side otherwise
   // waits until you're already looking at it. Nearest tabs first.
   useEffect(() => {
+    // Measure the connection from launch on (lib/navigation/network.ts).
+    startNetworkWatch();
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
     const others = hrefs
       .map((_, i) => i)
@@ -86,7 +92,10 @@ export function TabPagerShell({
       .sort((a, b) => Math.abs(a - initialIndex) - Math.abs(b - initialIndex));
     const timers = WARM_PASSES_MS.map((delay) =>
       window.setTimeout(() => {
-        const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+        // On a slow connection the tab on screen needs every byte: the
+        // others load their photos when you get to them, as they would
+        // without this.
+        if (!preloadAllowedNow()) return;
         for (const index of others) {
           const panel = containerRef.current?.children[index];
           if (!panel) continue;
@@ -96,7 +105,7 @@ export function TabPagerShell({
           // it plays the moment you get there. Just the one: videos are
           // big, and not on Low Data Mode or a 2G-class connection.
           const video = panel.querySelector<HTMLVideoElement>('video[preload="metadata"]');
-          if (video && prefetchAllowed(connection)) video.preload = "auto";
+          if (video) video.preload = "auto";
         }
       }, delay),
     );

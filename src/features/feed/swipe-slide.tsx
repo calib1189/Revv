@@ -2,7 +2,7 @@
 
 import { CrewTag } from "@/features/crews/crew-look";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
-import { useDwellPrefetch } from "@/lib/navigation/prefetch";
+import { useDwellPrefetch, usePreloadAllowed } from "@/lib/navigation/prefetch";
 import Link from "next/link";
 import { SaveButton } from "@/features/feed/save-button";
 import { PostContextMenu } from "@/features/feed/post-context-menu";
@@ -325,7 +325,10 @@ const VideoMedia = forwardRef<VideoMediaHandle, {
   // already playing — but only once the one on screen has started, so it
   // never competes for bandwidth with the video being watched.
   const anyVideoStarted = useSyncExternalStore(subscribeFeedVideoStarted, () => feedVideoStarted, () => false);
-  const preloadAhead = shouldLoad && (onScreen || anyVideoStarted);
+  // On a slow connection only the video on screen downloads: buffering
+  // the next one would slow down the one being watched.
+  const preloadAllowed = usePreloadAllowed();
+  const preloadAhead = shouldLoad && (onScreen || (anyVideoStarted && preloadAllowed));
   const [buffering, setBuffering] = useState(false);
   const hasLoadedRef = useRef(false);
   const bufferTimerRef = useRef(0);
