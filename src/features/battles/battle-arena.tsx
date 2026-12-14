@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MediaImg } from "@/components/ui/media-img";
+import { BattleVideo } from "@/features/battles/battle-video";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { CheckIcon } from "@/components/ui/icons";
 import { Countdown } from "@/features/daily/countdown";
@@ -51,7 +51,7 @@ function Side({
           className="arena-drift absolute inset-0 transition-[filter] duration-700"
           style={{ filter: dim ? "grayscale(1) brightness(0.45)" : undefined }}
         >
-          <MediaImg src={car.heroUrl} sizes="100vw" className="h-full w-full object-cover" />
+          <BattleVideo heroUrl={car.heroUrl} videoUrl={car.videoUrl} sizes="100vw" />
         </span>
       </span>
       {/* a shade for the type only, on the side it sits */}

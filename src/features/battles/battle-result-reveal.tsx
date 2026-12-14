@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { MediaImg } from "@/components/ui/media-img";
+import { BattleVideo } from "@/features/battles/battle-video";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { hapticLanding, hapticSnap } from "@/lib/haptics";
@@ -225,7 +225,7 @@ export function BattleResultReveal({
           style={crowned && isWinner ? { top: 0, height: "100%" } : side === "a" ? { top: 0, height: "57%" } : { top: "43%", height: "57%" }}
         >
           <span className="arena-drift absolute inset-0">
-            <MediaImg src={car.heroUrl} sizes="100vw" className="h-full w-full object-cover" />
+            <BattleVideo heroUrl={car.heroUrl} videoUrl={car.videoUrl} sizes="100vw" />
           </span>
         </span>
       </span>

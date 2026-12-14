@@ -17,6 +17,7 @@ function makeVehicle(overrides: Partial<Vehicle>): Vehicle {
     nickname: null,
     description: null,
     hero_media_id: null,
+    battle_media_id: null,
     category: "cars",
     ownership_verification_status: "none",
     ownership_verification_media_id: null,

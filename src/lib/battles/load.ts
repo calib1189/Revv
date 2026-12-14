@@ -14,6 +14,8 @@ import {
 import { listVehiclesByIds } from "@/lib/db/vehicles";
 import { getProfilesByIds } from "@/lib/db/profiles";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
+import { listVehicleVideos } from "@/lib/db/posts";
+import { pickBattleVideo } from "@/lib/battles/battle-video";
 import { getPointsBalance } from "@/lib/db/points";
 import { addDays, dailyDateKey } from "@/lib/daily/day";
 import { battleOutcome, orderResults } from "@/lib/battles/result";
@@ -23,6 +25,9 @@ export interface BattleCar {
   vehicleId: string;
   title: string;
   heroUrl: string | null;
+  /** The clip it plays instead of the photo (lib/battles/battle-video),
+   * or null for the photo. */
+  videoUrl: string | null;
   ownerId: string;
   ownerUsername: string;
   ownerIsVerified: boolean;
@@ -62,6 +67,15 @@ async function composeCars(
     vehicles.map((v) => v.hero_media_id).filter((id): id is string => Boolean(id)),
   );
   const urlById = new Map(media.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]));
+  // a car without videos just shows its photo; a failed lookup shouldn't sink the battle
+  const videos = await listVehicleVideos(supabase, vehicles.map((v) => v.id)).catch(() => []);
+
+  const battleVideoUrl = (vehicleId: string, battleMediaId: string | null, heroMediaId: string | null): string | null => {
+    const mine = videos.filter((x) => x.vehicleId === vehicleId);
+    const id = pickBattleVideo({ battleMediaId, heroMediaId, videos: mine });
+    const clip = id ? mine.find((x) => x.mediaId === id) : null;
+    return clip ? publicMediaUrl(supabase, clip.storagePath) : null;
+  };
 
   const car = (vehicleId: string, score: number): BattleCar | null => {
     const v = vehicles.find((x) => x.id === vehicleId);
@@ -71,6 +85,7 @@ async function composeCars(
       vehicleId: v.id,
       title: v.nickname || `${v.make} ${v.model}`,
       heroUrl: v.hero_media_id ? (urlById.get(v.hero_media_id) ?? null) : null,
+      videoUrl: battleVideoUrl(v.id, v.battle_media_id ?? null, v.hero_media_id),
       ownerId: v.owner_id,
       ownerUsername: owner?.username ?? "unknown",
       ownerIsVerified: owner?.is_verified ?? false,

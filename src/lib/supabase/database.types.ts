@@ -496,6 +496,7 @@ export interface Database {
           nickname: string | null;
           description: string | null;
           hero_media_id: string | null;
+          battle_media_id: string | null;
           category: string;
           ownership_verification_status: "none" | "pending" | "approved" | "rejected";
           ownership_verification_media_id: string | null;
@@ -517,6 +518,7 @@ export interface Database {
           nickname?: string | null;
           description?: string | null;
           hero_media_id?: string | null;
+          battle_media_id?: string | null;
           category?: string;
           ownership_verification_status?: "none" | "pending" | "approved" | "rejected";
           ownership_verification_media_id?: string | null;

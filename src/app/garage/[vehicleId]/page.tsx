@@ -29,7 +29,9 @@ import type { BuildRatingSubscores } from "@/lib/providers/rating-provider";
 import { listBuildParts } from "@/lib/db/build-parts";
 import { getPartsByIds } from "@/lib/db/parts";
 import { listVehiclesByOwner } from "@/lib/db/vehicles";
-import { listFeedPosts } from "@/lib/db/posts";
+import { listFeedPosts, listVehicleVideos } from "@/lib/db/posts";
+import { battleVideoChoice } from "@/lib/battles/battle-video";
+import type { BattleVideoOptions } from "@/features/battles/battle-video-picker";
 import { composeThumbnails } from "@/lib/feed/compose-thumbnails";
 import { VehicleSpecs } from "@/features/garage/vehicle-specs";
 import { CoverPhotoUploader } from "@/features/garage/cover-photo-uploader";
@@ -285,6 +287,18 @@ export default async function VehiclePage({
 
   const currentSubscores = (activeBuild?.ai_rating_subscores ?? null) as BuildRatingSubscores | null;
 
+  // The owner's battle-video picker: only worth showing once the car has videos.
+  const loadBattleVideoOptions = async (): Promise<BattleVideoOptions | null> => {
+    const videos = await listVehicleVideos(supabase, [vehicle.id]).catch(() => []);
+    if (videos.length === 0) return null;
+    return {
+      choice: battleVideoChoice({ battleMediaId: vehicle.battle_media_id ?? null, heroMediaId: vehicle.hero_media_id, videos }),
+      heroUrl,
+      title,
+      username: owner?.username ?? null,
+      videos: videos.map((v) => ({ mediaId: v.mediaId, url: publicMediaUrl(supabase, v.storagePath) })),
+    };
+  };
   const heroUrl = heroMedia
     ? publicMediaUrl(supabase, heroMedia.storage_path)
     : null;
@@ -500,6 +514,7 @@ export default async function VehiclePage({
           vehicleId={vehicle.id}
           record={await battleRecordPromise}
           skip={isOwner && user ? await loadSkipLineState(supabase, vehicle, score, user.id) : null}
+          video={isOwner ? await loadBattleVideoOptions() : null}
         />
 
         <PeerRatingCard

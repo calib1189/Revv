@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MediaImg } from "@/components/ui/media-img";
+import { BattleVideo } from "@/features/battles/battle-video";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { CheckIcon } from "@/components/ui/icons";
 import { rankForScore, RANK_LABELS, RANK_TEXT_COLORS } from "@/lib/rating/rank";
@@ -77,7 +77,7 @@ export function BattleCard({
     const body = (
       <>
         <span className={`absolute inset-0 ${picked && !view.ended ? "battle-photo-picked" : "battle-photo"}`}>
-          <MediaImg src={car.heroUrl} sizes="100vw" className="h-full w-full object-cover" />
+          <BattleVideo heroUrl={car.heroUrl} videoUrl={car.videoUrl} sizes="100vw" />
         </span>
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/10" />
         <span

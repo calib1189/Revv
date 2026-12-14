@@ -8,7 +8,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createPriority, deletePriority, getBattleById, getPriorityForVehicle, insertBattleVote } from "@/lib/db/battles";
 import { awardDailyPoints } from "@/lib/db/daily-activity";
-import { getVehicleById } from "@/lib/db/vehicles";
+import { getVehicleById, updateVehicle } from "@/lib/db/vehicles";
+import { listVehicleVideos } from "@/lib/db/posts";
 import { getActiveBuild } from "@/lib/db/builds";
 import { getPointsBalance } from "@/lib/db/points";
 import { BATTLE_POINTS } from "@/lib/points/values";
@@ -115,5 +116,37 @@ export async function skipBattleLineAction(vehicleId: string): Promise<SkipLineR
 
   revalidatePath(`/garage/${vehicleId}`);
   revalidatePath("/store");
+  return { error: null };
+}
+
+/** Sets the clip a car plays in Build Battles: "auto" (its latest video),
+ * "photo" (just the cover photo), or one of its own video posts' media.
+ * Checked here: the car is yours, and the video was posted with it. */
+export async function setBattleVideoAction(vehicleId: string, choice: string): Promise<{ error: string | null }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Log in to change this." };
+  const supabase = await createClient();
+  const vehicle = await getVehicleById(supabase, vehicleId).catch(() => null);
+  if (!vehicle || vehicle.owner_id !== user.id) return { error: "Couldn't find that car." };
+
+  let battleMediaId: string | null;
+  if (choice === "auto") battleMediaId = null;
+  else if (choice === "photo") {
+    if (!vehicle.hero_media_id) return { error: "Add a cover photo first." };
+    battleMediaId = vehicle.hero_media_id;
+  } else {
+    const videos = await listVehicleVideos(supabase, [vehicleId]).catch(() => []);
+    if (!videos.some((v) => v.mediaId === choice)) return { error: "Pick one of this car's videos." };
+    battleMediaId = choice;
+  }
+
+  try {
+    await updateVehicle(supabase, vehicleId, { battle_media_id: battleMediaId });
+  } catch {
+    // most likely 0151 hasn't been applied yet
+    return { error: "Couldn't save that. Try again later." };
+  }
+  revalidatePath(`/garage/${vehicleId}`);
+  revalidatePath("/battle");
   return { error: null };
 }

@@ -1,3 +1,4 @@
+import { listPostMediaForPosts } from "@/lib/db/post-media";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -272,4 +273,34 @@ export async function updatePostCaption(
 ): Promise<void> {
   const { error } = await supabase.from("posts").update({ caption }).eq("id", id);
   if (error) throw error;
+}
+
+/** Every video posted with these cars: the media to play and when it was
+ * posted, for battle videos (lib/battles/battle-video.ts). */
+export async function listVehicleVideos(
+  supabase: SupabaseClient<Database>,
+  vehicleIds: string[],
+): Promise<{ vehicleId: string; postId: string; mediaId: string; storagePath: string; createdAt: string }[]> {
+  if (vehicleIds.length === 0) return [];
+  const { data: posts, error } = await supabase
+    .from("posts")
+    .select("id, vehicle_id, created_at")
+    .in("vehicle_id", vehicleIds)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  const media = await listPostMediaForPosts(
+    supabase,
+    posts.map((p) => p.id),
+  );
+  const out: { vehicleId: string; postId: string; mediaId: string; storagePath: string; createdAt: string }[] = [];
+  for (const post of posts) {
+    if (!post.vehicle_id) continue;
+    for (const pm of media) {
+      if (pm.post_id === post.id && pm.media.kind === "video") {
+        out.push({ vehicleId: post.vehicle_id, postId: post.id, mediaId: pm.media.id, storagePath: pm.media.storage_path, createdAt: post.created_at });
+      }
+    }
+  }
+  return out;
 }
