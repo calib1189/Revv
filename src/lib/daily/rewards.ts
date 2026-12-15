@@ -11,6 +11,7 @@ import { drawChest, FALLBACK_CHEST_POINTS, secureRandom, type ChestPrize } from 
 import { hasAnyStreakChest, insertStreakChest } from "@/lib/db/streak-chests";
 import { listOwnedItemIds } from "@/lib/db/points";
 import type { Placement } from "@/lib/daily/placements";
+import { placementPoints } from "@/lib/daily/prize";
 
 /** Opening the app ("opened") pays nothing itself: its reward is the
  * day's garage. */
@@ -90,7 +91,8 @@ export async function rewardPlacements(
   for (const p of placements) {
     try {
       await recordDailyActivityRow(p.userId, dateKey, "placed");
-      const amount = p.place === 1 ? firstPlacePoints : (DAILY_POINTS.place[p.place] ?? 0);
+      const tied = placements.filter((q) => q.place === p.place).length;
+      const amount = placementPoints(p.place, tied, firstPlacePoints);
       await awardDailyPoints(p.userId, `place:${dateKey}`, amount);
     } catch (err) {
       console.error("rewardPlacements failed:", err);

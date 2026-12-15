@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAILY_POINTS } from "@/lib/points/values";
-import { boostedPushCopy, coinsDollarValue, coinsPrizeLabel, isBoostedDay, prizeShort, parseWinnerPoints, winnerPoints, winnerTakes } from "@/lib/daily/prize";
+import { boostedPushCopy, coinsDollarValue, coinsPrizeLabel, isBoostedDay, placementPoints, prizeShort, parseWinnerPoints, winnerPoints, winnerTakes } from "@/lib/daily/prize";
 
 const usual = DAILY_POINTS.place[1];
 
@@ -74,5 +74,25 @@ describe("winner points", () => {
       body: "Today's Sorza Daily is Vote For My Car. Enter your ride now, get the votes, and take $50 in SORZA Coins.",
     });
     expect(boostedPushCopy("reminder", day)?.title).toBe("Last call for $50");
+  });
+});
+
+describe("placement points", () => {
+  it("pays a lone winner the whole first-place prize", () => {
+    expect(placementPoints(1, 1, 5000)).toBe(5000);
+  });
+
+  it("splits first place evenly between tied winners", () => {
+    expect(placementPoints(1, 2, 5000)).toBe(2500);
+    expect(placementPoints(1, 3, 5000)).toBe(1666);
+  });
+
+  it("never pays a tied winner less than 1 Coin", () => {
+    expect(placementPoints(1, 9, 5)).toBe(1);
+  });
+
+  it("pays other places their usual amount, ties or not", () => {
+    expect(placementPoints(3, 5, 5000)).toBe(DAILY_POINTS.place[3]);
+    expect(placementPoints(2, 1, 5000)).toBe(DAILY_POINTS.place[2]);
   });
 });

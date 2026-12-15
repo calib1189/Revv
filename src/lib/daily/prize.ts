@@ -13,6 +13,15 @@ export function winnerPoints(challenge: WithWinnerPoints): number {
   return challenge.winner_points ?? DAILY_POINTS.place[1];
 }
 
+/** What one entry at this place is paid. Winners tied for first split
+ * the first-place prize evenly (rounded down, at least 1 Coin), so a tie
+ * never pays out more than the day promised. Other places pay their
+ * usual small amount to everyone there. */
+export function placementPoints(place: number, tiedAtPlace: number, firstPlacePoints: number): number {
+  if (place === 1) return Math.max(1, Math.floor(firstPlacePoints / Math.max(1, tiedAtPlace)));
+  return DAILY_POINTS.place[place] ?? 0;
+}
+
 /** A day whose winner gets more than usual: worth shouting about. */
 export function isBoostedDay(challenge: WithWinnerPoints): boolean {
   return winnerPoints(challenge) > DAILY_POINTS.place[1];
