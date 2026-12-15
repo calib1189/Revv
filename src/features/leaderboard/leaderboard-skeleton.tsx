@@ -22,8 +22,9 @@ export function LeaderboardSkeleton() {
       </div>
       <div className={`aspect-[5/6] w-full rounded-[28px] sm:aspect-[16/10] ${block}`} />
       <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
-        <div className={`aspect-[3/4] rounded-[22px] ${block}`} />
-        <div className={`aspect-[3/4] rounded-[22px] ${block}`} />
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className={`aspect-[3/4] rounded-[22px] ${block}`} />
+        ))}
       </div>
       <div className={`mt-9 h-3 w-32 rounded-full ${block}`} />
       <div className="mt-2 flex flex-col">

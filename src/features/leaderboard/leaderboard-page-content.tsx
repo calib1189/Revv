@@ -183,10 +183,10 @@ export async function LeaderboardPageContent({
     todayBattlePromise,
   ]);
 
-  // The top three as photo cards: #1 the big card, #2 and #3 side by side
-  // under it, then the list from #4.
-  const runnersUp = entries.slice(1, 3);
-  const rest = entries.slice(3);
+  // The top five as photo cards: #1 the big card, #2–#5 a 2×2 grid under
+  // it, then the list from #6.
+  const runnersUp = entries.slice(1, 5);
+  const rest = entries.slice(5);
 
   // Where the viewer's own best build sits, so the first thing they look
   // for is the first thing the page answers. Matched on username because
@@ -210,7 +210,7 @@ export async function LeaderboardPageContent({
   const liveBattle = todayBattle && !todayBattle.ended ? todayBattle : null;
   // Below the podium the tier is named once per run of rows, not on
   // every row.
-  const restGroups = groupByTier(rest, 4);
+  const restGroups = groupByTier(rest, 6);
   // The day's biggest mover on this board, called out on its own.
   const climb = biggestClimb(entries, movement);
 
