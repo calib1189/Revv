@@ -14,7 +14,7 @@ import { BuyButton } from "@/features/parts/buy-button";
 import { buildPartSearchUrl } from "@/lib/affiliate/amazon-search-link";
 import { Button } from "@/components/ui/button";
 import { MediaImg } from "@/components/ui/media-img";
-import { SearchIcon, PlusIcon } from "@/components/ui/icons";
+import { SearchIcon, PlusIcon, WrenchIcon } from "@/components/ui/icons";
 import { SectionTitle } from "@/components/ui/grouped-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatCents } from "@/lib/format/money";
@@ -30,11 +30,20 @@ const STATUS_LABEL: Record<BuildPart["status"], string> = {
   installed: "Installed",
 };
 
-const STATUS_CLASS: Record<BuildPart["status"], string> = {
-  planned: "bg-foreground/10 text-muted",
-  ordered: "bg-[#0a84ff]/15 text-[#0a84ff]",
-  installed: "bg-success/15 text-success",
+const STATUS_DOT: Record<BuildPart["status"], string> = {
+  installed: "bg-success",
+  ordered: "bg-[#0a84ff]",
+  planned: "bg-foreground/35",
 };
+
+/** The order the groups read in: what's on the car, what's on the way,
+ * what's next. */
+const STATUS_ORDER: BuildPart["status"][] = ["installed", "ordered", "planned"];
+
+/** Separator between rows, starting at the text edge (16px pad + 48px
+ * thumbnail + 14px gap), like a Settings list. */
+const ROW_LIST_CLASS =
+  "glass-raised elev-1 overflow-hidden rounded-[22px] [&>li+li]:before:absolute [&>li+li]:before:left-[4.875rem] [&>li+li]:before:right-0 [&>li+li]:before:top-0 [&>li+li]:before:h-px [&>li+li]:before:bg-border [&>li+li]:before:content-['']";
 
 /** Read-only equivalent of ModificationPhotoUploader for a viewer who
  * isn't the owner — same automatic-icon-until-there's-a-real-photo
@@ -49,16 +58,16 @@ function ModificationIcon({
   rawName: string;
 }) {
   return (
-    <div className="relative flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-foreground/[0.06] text-muted">
+    <div className="relative flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-foreground/[0.06] text-muted">
       {photoUrl ? (
-        <MediaImg src={photoUrl} sizes="56px" loading="lazy" className="h-full w-full object-cover" />
+        <MediaImg src={photoUrl} sizes="48px" loading="lazy" className="h-full w-full object-cover" />
       ) : (
         // Invoked as a plain function rather than <CategoryIcon /> — it's
         // always one of a fixed, stable set of icons under the hood, but
         // resolving *which* one happens at render time, which the
         // react-hooks/static-components rule (rightly, in the general
         // case) won't allow as a JSX tag.
-        getCategoryIcon(category, rawName)({ className: "h-6 w-6" })
+        getCategoryIcon(category, rawName)({ className: "h-[22px] w-[22px]" })
       )}
     </div>
   );
@@ -92,6 +101,7 @@ function ModificationRow({
   if (isEditing) {
     return (
       <li className="relative p-4">
+        <p className="mb-4 px-1 text-[1.0625rem] font-semibold tracking-[-0.01em]">Edit mod</p>
         <ModificationForm
           action={updateBuildPartAction.bind(null, part.id, vehicleId)}
           buildPart={part}
@@ -116,62 +126,85 @@ function ModificationRow({
     .filter(Boolean)
     .join(" ");
 
+  // Install date reads as part of the status ("Installed Aug 14");
+  // the category is whatever the owner typed, shown as the row's label.
+  const dateLine = part.installed_at
+    ? part.status === "installed"
+      ? `Installed ${formatDateOnly(part.installed_at)}`
+      : formatDateOnly(part.installed_at)
+    : null;
+
   return (
-    <li className="relative flex items-start justify-between gap-3 p-4">
-      <div className="flex min-w-0 flex-1 gap-3.5">
-        {isOwner && userId ? (
-          <ModificationPhotoUploader
-            buildPartId={part.id}
-            userId={userId}
-            photoUrl={photoUrl}
-            category={part.category}
-            rawName={part.raw_name}
-            onError={setPhotoError}
-          />
-        ) : (
-          <ModificationIcon photoUrl={photoUrl} category={part.category} rawName={part.raw_name} />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.9375rem] font-semibold leading-snug">{part.raw_name}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted">
-            <span
-              className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${STATUS_CLASS[part.status]}`}
-            >
-              {STATUS_LABEL[part.status]}
-            </span>
-            {/* Category and date as one unit, so a wrap moves them
-                together instead of leaving a stray "·" at a line start.
-                The category is whatever the owner typed; only its first
-                letter is lifted, for display. */}
-            {(part.category || part.installed_at) && (
-              <span className="inline-block first-letter:uppercase">
-                {[part.category, part.installed_at && formatDateOnly(part.installed_at)]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
+    <li className="relative flex gap-3.5 py-3.5 pl-4 pr-2">
+      {isOwner && userId ? (
+        <ModificationPhotoUploader
+          buildPartId={part.id}
+          userId={userId}
+          photoUrl={photoUrl}
+          category={part.category}
+          rawName={part.raw_name}
+          onError={setPhotoError}
+        />
+      ) : (
+        <ModificationIcon photoUrl={photoUrl} category={part.category} rawName={part.raw_name} />
+      )}
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1 pt-0.5">
+            {part.category && (
+              <p className="micro-label truncate text-muted">{part.category}</p>
             )}
+            <p className="mt-0.5 break-words text-[0.9375rem] font-semibold leading-snug">{part.raw_name}</p>
           </div>
-          {photoError && (
-            <p role="alert" className="mt-1.5 text-[0.8125rem] leading-snug text-danger">
-              {photoError}
-            </p>
+          {part.price_cents != null && (
+            <span className="numeral flex-shrink-0 pt-0.5 text-[0.9375rem]">
+              {formatCents(part.price_cents)}
+            </span>
           )}
-          {part.notes && (
-            <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">{part.notes}</p>
+          {isOwner ? (
+            <ModificationActions
+              buildPartId={part.id}
+              vehicleId={vehicleId}
+              name={part.raw_name}
+              onEdit={() => setIsEditing(true)}
+            />
+          ) : (
+            <span className="w-2 flex-shrink-0" />
           )}
+        </div>
+
+        {(dateLine || part.install_cost_cents != null) && (
+          <p className="mt-0.5 text-[0.8125rem] text-muted">
+            {[dateLine, part.install_cost_cents != null && `${formatCents(part.install_cost_cents)} install`]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+        {photoError && (
+          <p role="alert" className="mt-1.5 text-[0.8125rem] leading-snug text-danger">
+            {photoError}
+          </p>
+        )}
+        {part.notes && (
+          <p className="mt-1.5 pr-2 text-[0.8125rem] leading-snug text-muted">{part.notes}</p>
+        )}
+
+        <div className="pr-2">
           {linkedPart ? (
-            <div className="mt-2 max-w-sm">
+            <div className="mt-3 max-w-md">
               <ProductCard part={linkedPart} />
-              <div className="mt-2 flex items-center gap-3">
+              <div className="mt-2.5 flex items-center gap-3">
                 <BuyButton
                   partId={linkedPart.id}
                   ownerAffiliateUrl={part.owner_affiliate_url}
                   buildPartId={part.id}
                 />
                 {isOwner && clickCount > 0 && (
-                  <span className="flex items-center gap-1 text-xs text-muted">
+                  <span className="flex items-center gap-1 text-[0.75rem] text-muted">
                     <PointerIcon className="h-3.5 w-3.5" />
-                    {formatCompactNumber(clickCount)}
+                    <span className="numeral">{formatCompactNumber(clickCount)}</span>
+                    {clickCount === 1 ? "tap" : "taps"}
                   </span>
                 )}
               </div>
@@ -181,31 +214,15 @@ function ModificationRow({
               href={buildPartSearchUrl(searchQuery)}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-muted transition-colors hover:text-foreground"
+              className="-my-1 mt-1 inline-flex min-h-8 items-center gap-1 text-[0.8125rem] font-medium text-muted transition-colors hover:text-foreground active:opacity-60"
             >
               {/* Muted, not accent: it sits on every unlinked mod, and ten
                   red links in a row drowned out the mods themselves. */}
               <SearchIcon className="h-3.5 w-3.5" />
-              Search for this part
+              Find this part
             </a>
           )}
         </div>
-      </div>
-
-      <div className="flex flex-shrink-0 items-start gap-1">
-        {part.price_cents != null && (
-          <span className="numeral pt-0.5 text-[0.9375rem]">
-            {formatCents(part.price_cents)}
-          </span>
-        )}
-        {isOwner && (
-          <ModificationActions
-            buildPartId={part.id}
-            vehicleId={vehicleId}
-            name={part.raw_name}
-            onEdit={() => setIsEditing(true)}
-          />
-        )}
       </div>
     </li>
   );
@@ -231,13 +248,31 @@ export function ModificationList({
   clickCountsByBuildPart: Map<string, number>;
 }) {
   const [isAdding, setIsAdding] = useState(false);
+  const groups = STATUS_ORDER.map((status) => ({
+    status,
+    parts: buildParts.filter((p) => p.status === status),
+  })).filter((g) => g.parts.length > 0);
+
+  const renderRow = (part: BuildPart) => (
+    <ModificationRow
+      key={part.id}
+      part={part}
+      linkedPart={part.part_id ? (partsById.get(part.part_id) ?? null) : null}
+      photoUrl={part.media_id ? (partMediaUrlById.get(part.media_id) ?? null) : null}
+      vehicleId={vehicleId}
+      vehicleLabel={vehicleLabel}
+      userId={userId}
+      isOwner={isOwner}
+      clickCount={clickCountsByBuildPart.get(part.id) ?? 0}
+    />
+  );
 
   return (
     <div>
       <SectionTitle
         action={
           <span className="flex items-center gap-3">
-            <span className="numeral">{buildParts.length}</span>
+            <span className="numeral text-[0.9375rem]">{buildParts.length}</span>
             {isOwner && !isAdding && (
               <button
                 type="button"
@@ -258,10 +293,11 @@ export function ModificationList({
       </SectionTitle>
 
       {isAdding && (
-        <div className="glass-raised elev-1 mb-4 rounded-[22px] p-4">
+        <div className="glass-raised elev-1 animate-tab-content-in mb-6 rounded-[22px] p-4">
+          <p className="mb-4 px-1 text-[1.0625rem] font-semibold tracking-[-0.01em]">New modification</p>
           <ModificationForm
             action={createBuildPartAction.bind(null, vehicleId)}
-            submitLabel="Add"
+            submitLabel="Add mod"
             onSuccess={() => setIsAdding(false)}
             onCancel={() => setIsAdding(false)}
           />
@@ -269,44 +305,44 @@ export function ModificationList({
       )}
 
       {buildParts.length === 0 ? (
-        <EmptyState
-          card
-          title="No mods yet"
-          body={
-            isOwner
-              ? "Log every part on the car. Mods feed your build score and budget."
-              : "The owner hasn't logged any mods yet."
-          }
-          action={
-            isOwner && !isAdding ? (
-              <Button className="px-5" onClick={() => setIsAdding(true)}>
-                Add modification
-              </Button>
-            ) : undefined
-          }
-        />
+        !isAdding && (
+          <EmptyState
+            card
+            icon={<WrenchIcon />}
+            title="No mods yet"
+            body={
+              isOwner
+                ? "Log every part on the car. Mods feed your build score and budget."
+                : "The owner hasn't logged any mods yet."
+            }
+            action={
+              isOwner ? (
+                <Button className="h-11 px-6 font-semibold" onClick={() => setIsAdding(true)}>
+                  Add a mod
+                </Button>
+              ) : undefined
+            }
+          />
+        )
       ) : (
-        <ul className="glass-raised elev-1 overflow-hidden rounded-[22px] [&>li+li]:before:absolute [&>li+li]:before:left-[5.375rem] [&>li+li]:before:right-0 [&>li+li]:before:top-0 [&>li+li]:before:h-px [&>li+li]:before:bg-border [&>li+li]:before:content-['']">
-          {buildParts.map((part) => (
-            <ModificationRow
-              key={part.id}
-              part={part}
-              linkedPart={part.part_id ? (partsById.get(part.part_id) ?? null) : null}
-              photoUrl={part.media_id ? (partMediaUrlById.get(part.media_id) ?? null) : null}
-              vehicleId={vehicleId}
-              vehicleLabel={vehicleLabel}
-              userId={userId}
-              isOwner={isOwner}
-              clickCount={clickCountsByBuildPart.get(part.id) ?? 0}
-            />
+        <div className="flex flex-col gap-6">
+          {groups.map((group) => (
+            <section key={group.status} aria-label={STATUS_LABEL[group.status]}>
+              <h3 className="mb-2 flex items-center gap-2 px-1">
+                <span aria-hidden className={`h-2 w-2 rounded-full ${STATUS_DOT[group.status]}`} />
+                <span className="micro-label text-muted">{STATUS_LABEL[group.status]}</span>
+                <span className="numeral text-[0.75rem] text-muted/70">{group.parts.length}</span>
+              </h3>
+              <ul className={ROW_LIST_CLASS}>{group.parts.map(renderRow)}</ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       {buildParts.length > 0 && (
         // Every row links out to Amazon, so the disclosure sits with the
         // links themselves, not only in the site footer (which the app
         // doesn't show).
-        <p className="mt-2 px-1 text-[0.6875rem] text-muted/70">
+        <p className="mt-3 px-1 text-[0.6875rem] text-muted/70">
           As an Amazon Associate, SORZA earns from qualifying purchases.
         </p>
       )}

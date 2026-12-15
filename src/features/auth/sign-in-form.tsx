@@ -31,6 +31,7 @@ export function SignInForm({ next }: { next?: string }) {
       <div>
         <Label htmlFor="email">Email or username</Label>
         <Input
+          className="border-transparent bg-fill"
           id="email"
           name="email"
           type="text"
@@ -52,6 +53,7 @@ export function SignInForm({ next }: { next?: string }) {
           </Link>
         </div>
         <Input
+          className="border-transparent bg-fill"
           id="password"
           name="password"
           type="password"

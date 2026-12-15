@@ -1,17 +1,27 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useTransition } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Callout } from "@/components/ui/callout";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PartPicker } from "@/features/builds/part-picker";
+import {
+  InsetField,
+  InsetGroup,
+  InsetMoneyField,
+  InsetTextarea,
+} from "@/features/builds/inset-form";
 import type { BuildPart } from "@/lib/db/build-parts";
 import type { Part } from "@/lib/db/parts";
 import type { BuildPartFormState } from "@/features/builds/actions";
 
 const initialState: BuildPartFormState = { error: null };
+
+const STATUS_OPTIONS: { value: BuildPart["status"]; label: string }[] = [
+  { value: "installed", label: "Installed" },
+  { value: "ordered", label: "Ordered" },
+  { value: "planned", label: "Planned" },
+];
 
 function centsToDollarsInput(cents: number | null): string {
   if (cents == null) return "";
@@ -41,6 +51,7 @@ export function ModificationForm({
   const [state, formAction, isPending] = useActionState(action, initialState);
   const [, startTransition] = useTransition();
   const wasPending = useRef(false);
+  const [status, setStatus] = useState<BuildPart["status"]>(buildPart?.status ?? "planned");
   // The add form and any number of edit forms can be open at once on the
   // same page, so every field id is scoped to this form: fixed ids sent
   // a tap on one form's label into another form's field.
@@ -65,110 +76,106 @@ export function ModificationForm({
         const formData = new FormData(e.currentTarget);
         startTransition(() => formAction(formData));
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
       {state.error && <Callout tone="danger">{state.error}</Callout>}
 
-      <div>
-        <Label htmlFor={id("rawName")}>Name</Label>
-        <Input
+      <InsetGroup>
+        <InsetField
+          label="Name"
           id={id("rawName")}
           name="rawName"
           placeholder="Apex EC-7 18x9.5 +35"
+          autoCapitalize="words"
+          enterKeyHint="next"
           defaultValue={buildPart?.raw_name ?? ""}
           required
         />
+        <InsetField
+          label="Category"
+          id={id("category")}
+          name="category"
+          placeholder="Wheels"
+          autoCapitalize="words"
+          enterKeyHint="next"
+          defaultValue={buildPart?.category ?? ""}
+        />
+      </InsetGroup>
+
+      <div>
+        <p id={id("statusLabel")} className="micro-label mb-2 px-1 text-muted">
+          Status
+        </p>
+        <input type="hidden" name="status" value={status} />
+        <div aria-labelledby={id("statusLabel")}>
+          <SegmentedControl options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor={id("category")}>Category</Label>
-          <Input
-            id={id("category")}
-            name="category"
-            placeholder="Wheels"
-            defaultValue={buildPart?.category ?? ""}
-          />
-        </div>
-        <div>
-          <Label htmlFor={id("status")}>Status</Label>
-          <select
-            id={id("status")}
-            name="status"
-            defaultValue={buildPart?.status ?? "planned"}
-            className="glass-inset h-12 w-full rounded-[14px] px-4 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
-          >
-            <option value="planned">Planned</option>
-            <option value="ordered">Ordered</option>
-            <option value="installed">Installed</option>
-          </select>
-        </div>
-        <div>
-          <Label htmlFor={id("price")}>Price ($)</Label>
-          <Input
-            id={id("price")}
-            name="price"
-            inputMode="decimal"
-            defaultValue={centsToDollarsInput(buildPart?.price_cents ?? null)}
-          />
-        </div>
-        <div>
-          <Label htmlFor={id("installCost")}>Install cost ($)</Label>
-          <Input
-            id={id("installCost")}
-            name="installCost"
-            inputMode="decimal"
-            defaultValue={centsToDollarsInput(
-              buildPart?.install_cost_cents ?? null,
-            )}
-          />
-        </div>
-        <div className="col-span-2">
-          <Label htmlFor={id("installedAt")}>Install date</Label>
-          <Input
-            id={id("installedAt")}
-            name="installedAt"
-            type="date"
-            defaultValue={buildPart?.installed_at?.slice(0, 10) ?? ""}
-          />
-        </div>
-      </div>
+      <InsetGroup title="Cost">
+        <InsetMoneyField
+          label="Price"
+          id={id("price")}
+          name="price"
+          placeholder="0"
+          defaultValue={centsToDollarsInput(buildPart?.price_cents ?? null)}
+        />
+        <InsetMoneyField
+          label="Install"
+          id={id("installCost")}
+          name="installCost"
+          placeholder="0"
+          aria-label="Install cost"
+          defaultValue={centsToDollarsInput(buildPart?.install_cost_cents ?? null)}
+        />
+        <InsetField
+          label="Installed on"
+          id={id("installedAt")}
+          name="installedAt"
+          type="date"
+          defaultValue={buildPart?.installed_at?.slice(0, 10) ?? ""}
+        />
+      </InsetGroup>
 
       <PartPicker initialPart={initialPart} inputId={id("partQuery")} />
 
-      <div>
-        <Label htmlFor={id("ownerAffiliateUrl")}>Your affiliate link (optional)</Label>
-        <Input
+      <InsetGroup title="Details" footer="Your affiliate link shows instead of SORZA's, so the retailer pays you directly.">
+        <InsetField
+          label="Affiliate link"
           id={id("ownerAffiliateUrl")}
           name="ownerAffiliateUrl"
           type="url"
-          placeholder="https://amzn.to/yourlink"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder="Optional"
           defaultValue={buildPart?.owner_affiliate_url ?? ""}
         />
-        <p className="mt-1.5 text-xs text-muted">
-          Shown instead of SORZA&apos;s link, so the retailer pays you directly.
-        </p>
-      </div>
+        <InsetTextarea
+          id={id("notes")}
+          name="notes"
+          rows={2}
+          aria-label="Notes"
+          placeholder="Notes: how it drives, install tips"
+          defaultValue={buildPart?.notes ?? ""}
+        />
+      </InsetGroup>
 
-      <div>
-        <Label htmlFor={id("notes")}>Notes</Label>
-        <Textarea id={id("notes")} name="notes" rows={2} defaultValue={buildPart?.notes ?? ""} />
-      </div>
-
-      <div className="flex items-center gap-2">
-        <Button type="submit" disabled={isPending} className="h-11 px-6 font-semibold">
-          {isPending ? "Saving…" : submitLabel}
-        </Button>
+      <div className="flex gap-2.5">
         {onCancel && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={onCancel}
             disabled={isPending}
-            className="h-11 rounded-full px-4 text-[0.875rem] font-medium text-muted hover:text-foreground disabled:opacity-50"
+            className="h-12 flex-1 text-[0.9375rem] font-semibold"
           >
             Cancel
-          </button>
+          </Button>
         )}
+        <Button type="submit" disabled={isPending} className="h-12 flex-1 text-[0.9375rem] font-semibold">
+          {isPending ? "Saving…" : submitLabel}
+        </Button>
       </div>
     </form>
   );

@@ -45,13 +45,13 @@ export function PrizeStrip({
 }) {
   if (!prize && coinsLabel) {
     return (
-      <div className="flex items-start gap-3 rounded-[18px] bg-accent/12 px-4 py-3 ring-1 ring-accent/30">
-        <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent text-white">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
           <GemIcon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="micro-label text-accent">Winner gets</p>
-          <p className="mt-0.5 text-[0.9375rem] font-semibold leading-snug text-white">{coinsLabel}</p>
+          <p className="mt-0.5 text-[1.0625rem] font-bold leading-snug tracking-[-0.01em] text-white">{coinsLabel}</p>
           <p className="mt-0.5 text-[0.75rem] text-white/55">
             Paid as <span className="numeral">{points.toLocaleString()}</span> SORZA Coins. Most votes when the clock
             runs out wins.{" "}
@@ -64,13 +64,13 @@ export function PrizeStrip({
     );
   }
   return (
-    <div className="flex items-start gap-3 rounded-[18px] bg-accent/12 px-4 py-3 ring-1 ring-accent/30">
-      <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent text-white">
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
         <GemIcon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="micro-label text-accent">Winner gets</p>
-        <p className="mt-0.5 text-[0.9375rem] font-semibold leading-snug text-white">
+        <p className="mt-0.5 text-[1.0625rem] font-bold leading-snug tracking-[-0.01em] text-white">
           {prize ?? <span className="numeral">{points.toLocaleString()} Coins</span>}
         </p>
         <p className="mt-0.5 text-[0.75rem] text-white/55">

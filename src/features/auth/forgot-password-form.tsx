@@ -34,6 +34,7 @@ export function ForgotPasswordForm() {
       <div>
         <Label htmlFor="email">Email</Label>
         <Input
+          className="border-transparent bg-fill"
           id="email"
           name="email"
           type="email"

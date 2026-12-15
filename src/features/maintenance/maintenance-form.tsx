@@ -2,10 +2,8 @@
 
 import { useActionState, useEffect, useId, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Callout } from "@/components/ui/callout";
+import { InsetField, InsetGroup, InsetMoneyField, InsetTextarea } from "@/features/builds/inset-form";
 import type { MaintenanceRecord } from "@/lib/db/maintenance";
 import type { MaintenanceFormState } from "@/features/maintenance/actions";
 
@@ -57,72 +55,73 @@ export function MaintenanceForm({
         const formData = new FormData(e.currentTarget);
         startTransition(() => formAction(formData));
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
       {state.error && <Callout tone="danger">{state.error}</Callout>}
 
-      <div>
-        <Label htmlFor={id("kind")}>Service</Label>
-        <Input
+      <InsetGroup>
+        <InsetField
+          label="Service"
           id={id("kind")}
           name="kind"
           placeholder="Oil change"
+          autoCapitalize="sentences"
+          enterKeyHint="next"
           defaultValue={record?.kind ?? ""}
           required
         />
-      </div>
+        <InsetField
+          label="Date"
+          id={id("performedAt")}
+          name="performedAt"
+          type="date"
+          defaultValue={record?.performed_at ?? ""}
+          required
+        />
+        <InsetField
+          label="Mileage"
+          id={id("mileage")}
+          name="mileage"
+          inputMode="numeric"
+          placeholder="Odometer, miles"
+          className="numeral font-medium"
+          defaultValue={record?.mileage ?? ""}
+        />
+        <InsetMoneyField
+          label="Cost"
+          id={id("cost")}
+          name="cost"
+          placeholder="0"
+          defaultValue={centsToDollarsInput(record?.cost_cents ?? null)}
+        />
+      </InsetGroup>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor={id("performedAt")}>Date</Label>
-          <Input
-            id={id("performedAt")}
-            name="performedAt"
-            type="date"
-            defaultValue={record?.performed_at ?? ""}
-            required
-          />
-        </div>
-        <div>
-          <Label htmlFor={id("mileage")}>Mileage</Label>
-          <Input
-            id={id("mileage")}
-            name="mileage"
-            inputMode="numeric"
-            placeholder="Miles"
-            defaultValue={record?.mileage ?? ""}
-          />
-        </div>
-        <div className="col-span-2">
-          <Label htmlFor={id("cost")}>Cost ($)</Label>
-          <Input
-            id={id("cost")}
-            name="cost"
-            inputMode="decimal"
-            defaultValue={centsToDollarsInput(record?.cost_cents ?? null)}
-          />
-        </div>
-      </div>
+      <InsetGroup>
+        <InsetTextarea
+          id={id("notes")}
+          name="notes"
+          rows={2}
+          aria-label="Notes"
+          placeholder="Notes: parts used, shop, what's next"
+          defaultValue={record?.notes ?? ""}
+        />
+      </InsetGroup>
 
-      <div>
-        <Label htmlFor={id("notes")}>Notes</Label>
-        <Textarea id={id("notes")} name="notes" rows={2} defaultValue={record?.notes ?? ""} />
-      </div>
-
-      <div className="flex items-center gap-2">
-        <Button type="submit" disabled={isPending} className="h-11 px-6 font-semibold">
-          {isPending ? "Saving…" : submitLabel}
-        </Button>
+      <div className="flex gap-2.5">
         {onCancel && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={onCancel}
             disabled={isPending}
-            className="h-11 rounded-full px-4 text-[0.875rem] font-medium text-muted hover:text-foreground disabled:opacity-50"
+            className="h-12 flex-1 text-[0.9375rem] font-semibold"
           >
             Cancel
-          </button>
+          </Button>
         )}
+        <Button type="submit" disabled={isPending} className="h-12 flex-1 text-[0.9375rem] font-semibold">
+          {isPending ? "Saving…" : submitLabel}
+        </Button>
       </div>
     </form>
   );

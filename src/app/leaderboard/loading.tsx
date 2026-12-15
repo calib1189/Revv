@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { LeaderboardSkeleton } from "@/features/leaderboard/leaderboard-skeleton";
 
 export default function LeaderboardLoading() {
-  return <PageSkeleton width="2xl" control variant="cards" />;
+  return <LeaderboardSkeleton />;
 }

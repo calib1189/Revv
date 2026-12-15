@@ -19,7 +19,10 @@ import { getSoundById, publicSoundUrl } from "@/lib/db/sounds";
 import { clampSoundStartMs } from "@/lib/validation/sound";
 import { Avatar } from "@/features/feed/avatar";
 import { CaptionText } from "@/features/feed/caption-text";
-import { EyeIcon, MusicIcon } from "@/components/ui/icons";
+import { CommentIcon, EyeIcon, MusicIcon } from "@/components/ui/icons";
+import { RankFrame } from "@/features/garage/rank-frame";
+import { rankForScore, tierColorVar } from "@/lib/rating/rank";
+import { formatScore } from "@/lib/rating/share-text";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { formatCompactNumber } from "@/lib/format/compact-number";
 import { VideoPlayer } from "@/features/feed/video-player";
@@ -37,7 +40,6 @@ import { NO_REACTIONS, type ReactionSummary } from "@/lib/reactions";
 import { CommentForm } from "@/features/feed/comment-form";
 import { PostOptionsButton } from "@/features/feed/post-options-button";
 import { relativeTime } from "@/lib/format/relative-time";
-import { SectionTitle } from "@/components/ui/grouped-list";
 
 
 /** A post's search result and link preview: its caption and its first
@@ -107,7 +109,8 @@ export default async function PostPage({
   const [commentAuthors, commentAuthorScores, commentReactions, commentPhotos, hotspots, buildParts] =
     await Promise.all([
       getProfilesByIds(supabase, commentAuthorIds),
-      getBestRatingScoresByOwnerIds(supabase, commentAuthorIds),
+      // The post's author too, for the rank ring around their avatar.
+      getBestRatingScoresByOwnerIds(supabase, [...new Set([...commentAuthorIds, post.author_id])]),
       // Best-effort: comments still show if reactions can't load.
       getReactionSummaries(supabase, "comment", comments.map((c) => c.id), user?.id ?? null).catch(
         () => new Map<string, ReactionSummary>(),
@@ -185,58 +188,66 @@ export default async function PostPage({
     ? (avatarUrlByMediaId.get(author.avatar_media_id) ?? null)
     : null;
 
+  const authorUsername = author?.username ?? "unknown";
+  const authorScore = commentAuthorScores.get(post.author_id) ?? null;
+
   return (
-    <div className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-      <div className="glass-raised elev-2 overflow-hidden rounded-[28px]">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <Link href={`/u/${author?.username ?? "unknown"}`} className="flex-shrink-0">
-            <Avatar
-              username={author?.username ?? "unknown"}
-              avatarUrl={authorAvatarUrl}
-              className="h-10 w-10 text-sm"
-            />
-          </Link>
-          <div className="min-w-0 flex-1">
+    // A post on its own page reads like a post in an app, not a card on a
+    // web page: the author, the media edge to edge on a phone, one row of
+    // actions, the caption, then the conversation.
+    <article className="mx-auto w-full max-w-lg flex-1 pb-16 sm:px-6 sm:pt-8">
+      <header className="flex items-center gap-3 px-4 py-3 sm:px-0">
+        <Link href={`/u/${authorUsername}`} aria-label={`@${authorUsername}'s profile`} className="pressable flex-shrink-0">
+          <RankFrame score={authorScore} compact hideBadge className="rounded-full">
+            <Avatar username={authorUsername} avatarUrl={authorAvatarUrl} className="h-10 w-10 text-sm" />
+          </RankFrame>
+        </Link>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
             <Link
-              href={`/u/${author?.username ?? "unknown"}`}
-              className="flex items-center gap-1 text-[0.9375rem] font-semibold"
+              href={`/u/${authorUsername}`}
+              className="flex min-w-0 items-center gap-1 text-[0.9375rem] font-semibold leading-tight"
             >
-              <span className="truncate">{author?.display_name || author?.username || "unknown"}</span>
-              {author?.is_verified && <VerifiedBadge className="h-4 w-4" />}
+              <span className="truncate">{author?.display_name || authorUsername}</span>
+              {author?.is_verified && <VerifiedBadge className="h-4 w-4 flex-shrink-0" />}
             </Link>
-            {vehicleTitle && (
-              <Link
-                href={`/garage/${vehicle!.id}`}
-                className="block truncate text-[0.8125rem] text-muted hover:text-foreground"
+            {authorScore != null && (
+              <span
+                className="numeral flex-shrink-0 text-[0.8125rem] font-bold tracking-[-0.01em]"
+                style={{ color: tierColorVar(rankForScore(authorScore)) }}
+                aria-label={`Best build score ${formatScore(authorScore)}`}
               >
-                {vehicleTitle}
-              </Link>
-            )}
-            {sound && (
-              <Link
-                href={`/sounds/${sound.id}`}
-                className="flex items-center gap-1 truncate text-[0.8125rem] text-muted hover:text-foreground"
-              >
-                <MusicIcon className="h-3 w-3 flex-shrink-0" />
-                <span className="truncate">{sound.title}</span>
-              </Link>
+                {formatScore(authorScore)}
+              </span>
             )}
           </div>
-          <span className="flex-shrink-0 text-[0.8125rem] text-muted" suppressHydrationWarning>
-            {relativeTime(post.created_at)}
-          </span>
-          {user && (
-            <PostOptionsButton
-              postId={post.id}
-              authorId={post.author_id}
-              authorUsername={author?.username ?? "unknown"}
-              caption={post.caption}
-              isOwnPost={isOwner}
-              canReport={!isOwner}
-            />
-          )}
+          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[0.8125rem] text-muted">
+            {vehicleTitle && (
+              <>
+                <Link href={`/garage/${vehicle!.id}`} className="truncate font-medium text-foreground/80 hover:text-foreground">
+                  {vehicleTitle}
+                </Link>
+                <span aria-hidden>·</span>
+              </>
+            )}
+            <span className="flex-shrink-0" suppressHydrationWarning>
+              {relativeTime(post.created_at)}
+            </span>
+          </p>
         </div>
+        {user && (
+          <PostOptionsButton
+            postId={post.id}
+            authorId={post.author_id}
+            authorUsername={authorUsername}
+            caption={post.caption}
+            isOwnPost={isOwner}
+            canReport={!isOwner}
+          />
+        )}
+      </header>
 
+      <div>
         {post.post_type === "video" && postMedia[0] ? (
           <VideoPlayer
             url={publicMediaUrl(supabase, postMedia[0].media.storage_path)}
@@ -255,61 +266,88 @@ export default async function PostPage({
             />
           </div>
         )}
-
-        <div className="flex items-center gap-4 px-4 pt-3.5">
-          <LikeButton
-            postId={post.id}
-            initialLiked={likedIds.has(post.id)}
-            initialCount={likeCount}
-            isAuthenticated={Boolean(user)}
-          />
-          <span className="flex items-center gap-1 text-[0.875rem] text-muted">
-            <EyeIcon className="h-4 w-4" />
-            <span className="numeral">{formatCompactNumber(viewCount)}</span>
-          </span>
-          <div className="flex-1" />
-          <SaveButton
-            postId={post.id}
-            initialSaved={savedIds.has(post.id)}
-            isAuthenticated={Boolean(user)}
-          />
-        </div>
-
-        {post.caption && (
-          <div className="px-4 pb-4 pt-2 text-[0.9375rem] leading-relaxed">
-            <span className="font-semibold">{author?.username}</span>
-            {author?.is_verified && <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-0.15em]" />}{" "}
-            <CaptionText text={post.caption} className="inline" />
-          </div>
-        )}
-        {!post.caption && <div className="pb-4" />}
-
       </div>
 
-      <section className="mt-8">
-        <SectionTitle action={comments.length > 0 ? <span className="numeral">{comments.length}</span> : undefined}>
+      <div className="flex items-center gap-5 px-4 pt-2 sm:px-0">
+        <LikeButton
+          postId={post.id}
+          initialLiked={likedIds.has(post.id)}
+          initialCount={likeCount}
+          isAuthenticated={Boolean(user)}
+          iconClassName="h-[25px] w-[25px]"
+        />
+        <a
+          href="#comments"
+          aria-label={`${comments.length} ${comments.length === 1 ? "comment" : "comments"}`}
+          className="pressable -m-2 flex min-h-11 items-center gap-1.5 p-2 text-[0.9375rem] font-semibold"
+        >
+          <CommentIcon className="h-[25px] w-[25px]" />
+          {comments.length > 0 && <span className="numeral">{formatCompactNumber(comments.length)}</span>}
+        </a>
+        <span
+          className="flex items-center gap-1.5 text-[0.875rem] font-medium text-muted"
+          aria-label={`${formatCompactNumber(viewCount)} views`}
+        >
+          <EyeIcon className="h-[18px] w-[18px]" />
+          <span className="numeral">{formatCompactNumber(viewCount)}</span>
+        </span>
+        <div className="flex-1" />
+        <SaveButton
+          postId={post.id}
+          initialSaved={savedIds.has(post.id)}
+          isAuthenticated={Boolean(user)}
+          iconClassName="h-[25px] w-[25px]"
+          className="-m-2 flex min-h-11 min-w-11 items-center justify-center p-2"
+        />
+      </div>
+
+      {(post.caption || sound) && (
+        <div className="px-4 pt-1 sm:px-0">
+          {post.caption && (
+            <div className="text-[0.9375rem] leading-relaxed">
+              <Link href={`/u/${authorUsername}`} className="font-semibold">
+                {authorUsername}
+              </Link>
+              {author?.is_verified && <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-0.15em]" />}{" "}
+              <CaptionText text={post.caption} className="inline break-words" />
+            </div>
+          )}
+          {sound && (
+            <Link
+              href={`/sounds/${sound.id}`}
+              className="mt-2 flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-medium text-muted hover:text-foreground"
+            >
+              <MusicIcon className="h-3.5 w-3.5 flex-shrink-0" />
+              <span className="truncate">
+                {sound.title}
+                {sound.artist_name ? ` · ${sound.artist_name}` : ""}
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
+
+      <section id="comments" className="mx-4 mt-6 scroll-mt-20 border-t border-border pt-5 sm:mx-0">
+        <h2 className="mb-4 flex items-baseline gap-2 text-[1.0625rem] font-semibold tracking-[-0.01em]">
           Comments
-        </SectionTitle>
-        <div className="glass-raised elev-1 rounded-[22px] p-4">
-          <CommentList
-            comments={commentsWithAuthor}
-            postId={post.id}
-            currentUserId={user?.id ?? null}
-          />
-          <div className="mt-4 border-t border-border pt-4">
-            {user ? (
-              <CommentForm postId={post.id} userId={user.id} />
-            ) : (
-              <p className="text-center text-[0.9375rem] text-muted">
-                <Link href={`/login?next=/p/${post.id}`} className="font-semibold text-accent">
-                  Log in
-                </Link>{" "}
-                to comment.
-              </p>
-            )}
-          </div>
+          {comments.length > 0 && (
+            <span className="numeral text-[0.9375rem] font-medium text-muted">{comments.length}</span>
+          )}
+        </h2>
+        <CommentList comments={commentsWithAuthor} postId={post.id} currentUserId={user?.id ?? null} />
+        <div className="mt-6">
+          {user ? (
+            <CommentForm postId={post.id} userId={user.id} />
+          ) : (
+            <Link
+              href={`/login?next=/p/${post.id}`}
+              className="pressable flex h-11 items-center rounded-full bg-foreground/[0.06] px-4 text-[0.9375rem] text-muted"
+            >
+              Log in to comment
+            </Link>
+          )}
         </div>
       </section>
-    </div>
+    </article>
   );
 }

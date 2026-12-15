@@ -6,9 +6,22 @@ import { parentPathFor } from "@/lib/navigation/back";
 
 /** The bar over every sub-page (a car, a profile, a crew, a battle):
  * a way back, and, once the page's own large title has scrolled away,
- * that title small in the middle, the way iOS navigation bars do. */
+ * that title small in the middle, the way iOS navigation bars do. Like
+ * iOS's, the bar is part of the page while the page is at its top (same
+ * colour, no edge) and only takes on its material and hairline once
+ * content is scrolling under it. */
 export function SubPageBar({ pathname }: { pathname: string }) {
   const [title, setTitle] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  // Only flips state when the page crosses its top, so a scroll costs a
+  // comparison per event, not a render.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 2);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
 
   useEffect(() => {
     let observer: IntersectionObserver | null = null;
@@ -41,7 +54,10 @@ export function SubPageBar({ pathname }: { pathname: string }) {
   return (
     <header
       data-subbar=""
-      className="glass-raised sticky top-0 z-[15] isolate rounded-none border-x-0 border-t-0 pt-[env(safe-area-inset-top)]"
+      data-scrolled={scrolled ? "" : undefined}
+      className={`sticky top-0 z-[15] isolate pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow] duration-200 ${
+        scrolled || title ? "app-bar app-bar-top" : "bg-transparent"
+      }`}
     >
       <div data-subbar-row="" className="relative mx-auto flex h-14 max-w-5xl items-center px-2 sm:px-4">
         <BackButton fallbackHref={parentPathFor(pathname)} className="relative z-[1] text-foreground" />

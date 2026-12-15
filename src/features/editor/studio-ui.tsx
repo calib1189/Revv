@@ -92,7 +92,7 @@ export function StudioAction({
       onClick={onClick}
       disabled={disabled}
       className={`pressable relative flex h-[52px] w-full items-center justify-center gap-2 overflow-hidden rounded-full text-[1rem] font-semibold text-white transition-colors duration-200 ${
-        busy ? "bg-white/[0.12]" : "bg-accent shadow-[0_12px_28px_-14px_rgb(255_68_51/0.9)] disabled:opacity-45"
+        busy ? "bg-white/[0.12]" : "bg-accent disabled:opacity-45"
       }`}
     >
       {busy && progress !== undefined && (

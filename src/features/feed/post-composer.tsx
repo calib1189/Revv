@@ -205,8 +205,11 @@ export function PostComposer({
               maxLength={MAX_CAPTION_LENGTH}
               placeholder="Write a caption. What's done, what's next?"
               aria-label="Caption"
-              className="h-[9.5rem] w-full resize-none bg-transparent text-[1.0625rem] leading-relaxed text-white placeholder:text-white/35 focus:outline-none"
+              className="h-[8.25rem] w-full resize-none bg-transparent text-[1.0625rem] leading-relaxed text-white placeholder:text-white/35 focus:outline-none"
             />
+            <p className="numeral text-[0.75rem] text-white/35" aria-live="off">
+              {caption.length}/{MAX_CAPTION_LENGTH}
+            </p>
           </div>
           <button
             type="button"
@@ -239,21 +242,17 @@ export function PostComposer({
           </button>
         </div>
 
-        <div className="flex items-center justify-between px-4 pb-1 pt-2">
+        {/* Tags in one row: a "#" to type your own, then one-tap ones. */}
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 pt-3">
           <button
             type="button"
             onClick={insertHashSign}
-            className="pressable flex h-8 items-center gap-1.5 rounded-full bg-white/[0.08] px-3 text-[0.8125rem] font-semibold text-white"
+            aria-label="Add a hashtag"
+            className="pressable flex h-8 flex-shrink-0 items-center gap-1 rounded-full bg-white/[0.12] pl-2.5 pr-3 text-[0.8125rem] font-semibold text-white"
           >
             <HashtagIcon className="h-3.5 w-3.5" />
-            Hashtags
+            Tag
           </button>
-          <span className="numeral text-[0.75rem] text-white/35">
-            {caption.length}/{MAX_CAPTION_LENGTH}
-          </span>
-        </div>
-
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 pt-2">
           {SUGGESTED_TAGS.map((tag) => {
             const on = tags.has(tag);
             return (
@@ -263,7 +262,7 @@ export function PostComposer({
                 onClick={() => toggleTag(tag)}
                 aria-pressed={on}
                 className={`pressable h-8 flex-shrink-0 rounded-full px-3 text-[0.8125rem] font-medium transition-colors duration-200 ${
-                  on ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "bg-white/[0.05] text-white/65"
+                  on ? "bg-accent/15 text-accent ring-1 ring-inset ring-accent/40" : "bg-white/[0.05] text-white/65"
                 }`}
               >
                 #{tag}
@@ -426,7 +425,7 @@ export function PostComposer({
           type="submit"
           form="post-form"
           disabled={isPublishing || !!videoError}
-          className="pressable flex h-[52px] flex-[2] items-center justify-center gap-2 rounded-full bg-accent text-[1rem] font-semibold text-white shadow-[0_12px_28px_-14px_rgb(255_68_51/0.9)] disabled:opacity-60"
+          className="pressable flex h-[52px] flex-[2] items-center justify-center gap-2 rounded-full bg-accent text-[1rem] font-semibold text-white disabled:opacity-60"
         >
           <ShareIcon className="h-[18px] w-[18px] -rotate-12" />
           Post

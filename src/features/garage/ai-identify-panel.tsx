@@ -114,89 +114,93 @@ export function AiIdentifyPanel({
         onClick={() => inputRef.current?.click()}
         className="flex w-full items-center gap-3.5 p-4 text-left transition-colors active:bg-foreground/[0.06] disabled:opacity-70"
       >
-        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
-          <CameraIcon className="h-5 w-5" />
+        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[14px] bg-accent/12 text-accent">
+          <CameraIcon className="h-[22px] w-[22px]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.9375rem] font-semibold">
-            {isIdentifying ? "Identifying…" : "Identify from a photo"}
+          <span className="block text-[1rem] font-semibold tracking-[-0.01em]">
+            {isIdentifying ? "Identifying…" : previewUrl ? "Try another photo" : "Start with a photo"}
           </span>
-          <span className="block text-[0.8125rem] leading-snug text-muted">
+          <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted">
             Fills in year, make, model, trim, and category for you to check.
           </span>
         </span>
         <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
       </button>
-      <AiDisclosure kind="identify" className="-mt-1 px-4 pb-4" />
-      <div className="px-4 pb-4 empty:hidden">
+      {/* Right under the button that sends the photo (see AiDisclosure). */}
+      <AiDisclosure kind="identify" className="-mt-1.5 px-4 pb-1 pl-[4.875rem]" />
 
-      {error && <Callout tone="danger">{error}</Callout>}
-
-      {(previewUrl || suggestion) && !error && (
-        <div className="flex items-start gap-3.5 border-t border-border pt-4">
-          {previewUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- local blob: preview
-            <img
-              src={previewUrl}
-              alt=""
-              className="h-[72px] w-[72px] flex-shrink-0 rounded-[14px] object-cover"
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            {isIdentifying ? (
-              <div className="flex items-center gap-2 pt-1 text-[0.875rem] text-muted">
-                <Spinner className="h-4 w-4" />
-                Analyzing photo…
+      {previewUrl && !error && (
+        <div className="px-4 pb-1">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-foreground/[0.06]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local blob: preview */}
+            <img src={previewUrl} alt="" className="h-full w-full object-cover" />
+            {isIdentifying && (
+              <div className="animate-fade-in absolute inset-0 flex items-center justify-center bg-black/50">
+                <span className="flex items-center gap-2 rounded-full bg-black/55 px-3.5 py-2 text-[0.8125rem] font-medium text-white backdrop-blur-md">
+                  <Spinner className="h-4 w-4" />
+                  Analyzing photo…
+                </span>
               </div>
-            ) : suggestion ? (
-              <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-accent/12 px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-accent">
-                    {suggestion.isMock ? "Mock AI suggestion" : "AI suggestion"}
-                  </span>
-                  <span className="text-[0.75rem] text-muted">
-                    <span className="numeral">{confidencePercent}%</span> confidence
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[1rem] font-semibold leading-snug">{suggestionTitle}</p>
-                {suggestion.category && (
-                  <p className="mt-0.5 text-[0.8125rem] text-muted">{VEHICLE_CATEGORY_LABELS[suggestion.category]}</p>
-                )}
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    type="button"
-                    className="h-9 px-4 py-0 text-[0.875rem] font-semibold"
-                    onClick={() =>
-                      onUseSuggestion({
-                        year: suggestion.year,
-                        make: suggestion.make,
-                        model: suggestion.model,
-                        trim: suggestion.trim,
-                        category: suggestion.category,
-                      })
-                    }
-                  >
-                    Use details
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="h-9 px-4 py-0 text-[0.875rem] font-semibold"
-                    onClick={() => {
-                      setSuggestion(null);
-                      setPreviewUrl(null);
-                      onPhotoChange?.(null);
-                    }}
-                  >
-                    Dismiss
-                  </Button>
-                </div>
-              </>
-            ) : null}
+            )}
           </div>
         </div>
       )}
-      </div>
+
+      {suggestion && !error && !isIdentifying && (
+        <div className="animate-tab-content-in px-4 pb-1 pt-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Mock output never passes as real AI (CLAUDE.md invariant 8),
+                and the confidence always shows (invariant 5). */}
+            <span className="micro-label rounded-full bg-accent/12 px-2 py-1 text-accent">
+              {suggestion.isMock ? "Mock AI suggestion" : "AI suggestion"}
+            </span>
+            <span className="text-[0.75rem] text-muted">
+              <span className="numeral">{confidencePercent}%</span> confidence
+            </span>
+          </div>
+          <p className="mt-2 text-[1.375rem] font-bold leading-tight tracking-[-0.02em]">{suggestionTitle}</p>
+          {suggestion.category && (
+            <p className="mt-0.5 text-[0.875rem] text-muted">{VEHICLE_CATEGORY_LABELS[suggestion.category]}</p>
+          )}
+          <div className="mt-4 flex gap-2.5">
+            <Button
+              type="button"
+              variant="secondary"
+              className="h-11 flex-1 text-[0.9375rem] font-semibold"
+              onClick={() => {
+                setSuggestion(null);
+                setPreviewUrl(null);
+                onPhotoChange?.(null);
+              }}
+            >
+              Dismiss
+            </Button>
+            <Button
+              type="button"
+              className="h-11 flex-1 text-[0.9375rem] font-semibold"
+              onClick={() =>
+                onUseSuggestion({
+                  year: suggestion.year,
+                  make: suggestion.make,
+                  model: suggestion.model,
+                  trim: suggestion.trim,
+                  category: suggestion.category,
+                })
+              }
+            >
+              Use details
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="px-4 pb-1">
+          <Callout tone="danger">{error}</Callout>
+        </div>
+      )}
+      <div className="h-3" />
     </div>
   );
 }

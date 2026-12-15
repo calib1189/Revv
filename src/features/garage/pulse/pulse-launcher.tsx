@@ -164,7 +164,7 @@ export function PulseLauncher({ data }: { data: PulseData }) {
           setOpen(true);
         }}
         aria-label={news ? "Open your pulse, new updates" : "Open your pulse"}
-        className="pressable relative mb-1 flex h-10 items-center gap-1.5 rounded-full bg-foreground/[0.08] pl-3 pr-3.5 text-[0.8125rem] font-semibold"
+        className="pressable relative flex h-11 items-center gap-1.5 rounded-full bg-foreground/[0.07] pl-3.5 pr-4 text-[0.875rem] font-semibold"
       >
         <PulseIcon className="h-[18px] w-[18px] text-accent" />
         Pulse

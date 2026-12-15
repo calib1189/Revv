@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getPrimaryCrewForUser } from "@/lib/db/crew-stats";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -21,7 +20,6 @@ import { BattleCarCard } from "@/features/battles/battle-car-card";
 import { listBuildRatingHistory } from "@/lib/db/build-rating-history";
 import { computeTopPercent } from "@/lib/rating/percentile";
 import { computeRankPosition, type RankPosition } from "@/lib/rating/rank-position";
-import { RatingBreakdownTrigger } from "@/features/garage/rating-breakdown-modal";
 import { PeerRatingCard } from "@/features/garage/peer-rating-card";
 import { getPeerRatingSummary, getMyPeerRating, getMyPeerRatingReason, listPeerRatingReasons } from "@/lib/db/peer-ratings";
 import type { RatingReasonView } from "@/features/garage/peer-rating-card";
@@ -39,7 +37,8 @@ import { DeleteVehicleButton } from "@/features/garage/delete-vehicle-button";
 import { ReportButton } from "@/features/feed/report-button";
 import { LeaderboardStatus } from "@/features/garage/leaderboard-status";
 import { VehicleShareButton } from "@/features/garage/vehicle-share-button";
-import { VehicleHeroPhoto } from "@/features/garage/vehicle-hero-photo";
+import { VehicleHero } from "@/features/garage/vehicle-hero";
+import { VisitorScorePanel } from "@/features/garage/visitor-score-panel";
 import { DecalCard, DecalHeroButton } from "@/features/decals/decal-card";
 import { PosterCard } from "@/features/posters/poster-card";
 import { buildPosterOffer } from "@/lib/posters/offer";
@@ -49,10 +48,8 @@ import { DECAL_PRICE_CENTS, earnedDecalTier } from "@/lib/decals/eligibility";
 import { buildShareText, formatScore } from "@/lib/rating/share-text";
 import { VehicleTabs } from "@/features/garage/vehicle-tabs";
 import { RateBuildPanel } from "@/features/garage/rate-build-panel";
-import { ScoreHero, ScoreReasons } from "@/features/garage/score-hero";
 import { GroupedList, GroupedRow, RowIcon, SectionTitle } from "@/components/ui/grouped-list";
-import { ChevronRightIcon, EditIcon, WheelIcon } from "@/components/ui/icons";
-import { VerifiedBadge } from "@/components/ui/verified-badge";
+import { EditIcon, WheelIcon } from "@/components/ui/icons";
 import { CopyBuildButton } from "@/features/builds/copy-build-button";
 import { calculateBudgetSummary } from "@/lib/builds/budget";
 import { listMaintenanceForVehicle } from "@/lib/db/maintenance";
@@ -307,7 +304,6 @@ export default async function VehiclePage({
   const nameColorItem = owner?.equipped_vehicle_name_color
     ? getStoreItem(owner.equipped_vehicle_name_color)
     : undefined;
-  const nameIsGradient = nameColorItem?.value.includes("gradient") ?? false;
 
   const eyebrow = (
     vehicle.nickname ? [vehicle.year, vehicle.make, vehicle.model] : [vehicle.year, vehicle.trim]
@@ -355,82 +351,33 @@ export default async function VehiclePage({
   return (
     <div className="flex-1 pb-16">
       {countVisit && sourcePostId && <RecordVisit kind="vehicle" targetId={vehicleId} sourcePostId={sourcePostId} />}
-      {/* Full-bleed hero: tall on phones so the car is the screen, a
-          cinematic strip on wide screens. The name sits on the photo's
-          lower edge over a scrim, the way a feature story opens. */}
-      <div className="relative h-[min(78svh,560px)] w-full overflow-hidden bg-neutral-950 sm:h-[min(70vh,620px)]">
-        {heroUrl ? (
-          <VehicleHeroPhoto
-            url={heroUrl}
-            title={title}
-            galleryUrls={gallery.filter((g) => g.media.kind === "image").map((g) => publicMediaUrl(supabase, g.media.storage_path))}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-[0.9375rem] text-white/50">
-            {isOwner ? "Add a cover photo below" : "No cover photo yet"}
-          </div>
-        )}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-
-        {decalOffer && decalParam !== "ordered" && (
-          <div className="absolute left-4 top-4 sm:left-6">
+      <VehicleHero
+        title={title}
+        eyebrow={eyebrow}
+        heroUrl={heroUrl}
+        galleryUrls={gallery.filter((g) => g.media.kind === "image").map((g) => publicMediaUrl(supabase, g.media.storage_path))}
+        isOwner={isOwner}
+        owner={owner ? { username: owner.username, isVerified: Boolean(owner.is_verified) } : null}
+        nameColor={nameColorItem ? { value: nameColorItem.value, effectClassName: nameColorItem.effectClassName } : undefined}
+        showRateCta={showRateCta}
+        topLeft={
+          decalOffer && decalParam !== "ordered" ? (
             <DecalHeroButton offer={decalOffer} priceCents={DECAL_PRICE_CENTS} />
-          </div>
-        )}
-        <div className="absolute right-4 top-4 sm:right-6">
+          ) : undefined
+        }
+        topRight={
           <VehicleShareButton
             vehicleId={vehicle.id}
             text={buildShareText({ title, score, isOwner })}
             refUsername={isOwner ? owner?.username : undefined}
           />
-        </div>
+        }
+      />
 
-        <div className="absolute inset-x-0 bottom-0">
-          <div className="animate-section-rise mx-auto w-full max-w-3xl px-5 pb-7 sm:px-6 sm:pb-10">
-            {eyebrow && <p className="micro-label text-white/75">{eyebrow}</p>}
-            {nameIsGradient ? (
-              <h1
-                className={`mt-2 bg-clip-text text-[2.5rem] font-bold leading-[1.02] tracking-[-0.035em] [overflow-wrap:anywhere] text-transparent sm:text-[3.5rem] ${nameColorItem?.effectClassName ?? ""}`}
-                style={{ backgroundImage: nameColorItem!.value }}
-              >
-                {title}
-              </h1>
-            ) : (
-              <h1
-                className={`mt-2 text-[2.5rem] font-bold leading-[1.02] tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[3.5rem] ${nameColorItem ? "" : "text-white"} ${nameColorItem?.effectClassName ?? ""}`}
-                style={nameColorItem ? { color: nameColorItem.value } : undefined}
-              >
-                {title}
-              </h1>
-            )}
-            {owner && (
-              <Link
-                href={`/u/${owner.username}`}
-                className={`mt-3 inline-flex items-center gap-1 rounded-full bg-white/15 py-1 text-[0.8125rem] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/25 ${
-                  owner.is_verified ? "pl-3 pr-1.5" : "px-3"
-                }`}
-              >
-                @{owner.username}
-                {owner.is_verified && <VerifiedBadge className="h-4 w-4" />}
-              </Link>
-            )}
-            {showRateCta && (
-              <a
-                href="#rate"
-                className="pressable mt-5 flex h-12 w-full max-w-xs items-center justify-center gap-1.5 rounded-full bg-white text-[1rem] font-semibold text-black"
-              >
-                Get your SORZA score
-                <ChevronRightIcon className="h-4 w-4" />
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 sm:px-6 sm:pt-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-5 pt-8 sm:px-6 sm:pt-10">
         {isOwner ? (
-          <div id="rate" className="scroll-mt-24">
+          <section id="score" className="scroll-mt-24">
+            <div id="rate" className="scroll-mt-24">
             <RateBuildPanel
               vehicleId={vehicle.id}
               crew={ownerCrew === undefined ? undefined : ownerCrew ? { id: ownerCrew.crew.id, name: ownerCrew.crew.name } : null}
@@ -468,41 +415,34 @@ export default async function VehiclePage({
                   : null
               }
             />
-          </div>
+            </div>
+          </section>
         ) : (
           score != null && (
-            <div className="glass-raised elev-2 rounded-[28px] p-5 sm:p-6">
-              <RatingBreakdownTrigger
+            <section id="score" className="scroll-mt-24">
+              <VisitorScorePanel
                 score={score}
+                bonus={activeBuild?.score_bonus ?? 0}
                 subscores={currentSubscores}
                 topPercent={topPercent}
                 history={ratingHistory}
                 kind={vehicleKind(vehicle.category)}
-                className="block w-full text-left"
-              >
-                <ScoreHero score={score} bonus={activeBuild?.score_bonus ?? 0} />
-              </RatingBreakdownTrigger>
-              <ScoreReasons
                 strengths={activeBuild?.ai_rating_strengths ?? null}
                 limitingFactors={activeBuild?.ai_rating_limiting_factors ?? null}
-                fallback={activeBuild?.ai_rating_summary ?? null}
+                summary={activeBuild?.ai_rating_summary ?? null}
+                signedIn={Boolean(user)}
               />
-              {/* Most visitors here came from a shared score ("Think yours
-                  can beat it?"), so answer the dare on the spot. A
-                  visitor's ?ref= is already remembered (CaptureInviteRef),
-                  so signing up from here still credits whoever shared it. */}
-              <div className="mt-5 border-t border-border pt-5 text-center">
-                <p className="text-[0.9375rem] font-semibold">Think yours can beat {score.toFixed(2)}?</p>
-                <Link
-                  href={user ? "/score" : "/signup"}
-                  className="pressable mt-3 flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-white text-[1rem] font-semibold text-black"
-                >
-                  Score your car free
-                  <ChevronRightIcon className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
+            </section>
           )
+        )}
+
+        {isOwner && (
+          <LeaderboardStatus
+            status={vehicle.ownership_verification_status}
+            hasPhoto={Boolean(heroMedia) || gallery.some((g) => g.media.kind === "image")}
+            rated={score != null}
+            rejectionReason={vehicle.ownership_rejection_reason ?? null}
+          />
         )}
 
         {decalOffer && (
@@ -527,14 +467,6 @@ export default async function VehiclePage({
           canRate={Boolean(user) && !isOwner}
         />
 
-        {isOwner && (
-          <LeaderboardStatus
-            status={vehicle.ownership_verification_status}
-            hasPhoto={Boolean(heroMedia) || gallery.some((g) => g.media.kind === "image")}
-            rated={score != null}
-            rejectionReason={vehicle.ownership_rejection_reason ?? null}
-          />
-        )}
 
         {!isOwner && user && buildParts.length > 0 && (
           <CopyBuildButton

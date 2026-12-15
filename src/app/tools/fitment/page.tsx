@@ -8,7 +8,7 @@ export default function FitmentToolPage() {
         title="Fitment"
         eyebrow="Calculator"
         back={{ href: "/garage", label: "Garage" }}
-        description="Real formulas applied to the numbers you enter. It does arithmetic, not a guess about whether a specific part fits your specific car."
+        description="Real formulas on the numbers you enter. It does arithmetic, not a guess about whether a specific part fits your car."
       />
       <FitmentCalculator />
     </PageShell>

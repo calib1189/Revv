@@ -1,66 +1,22 @@
 import { RefreshOnVisit } from "@/components/shell/refresh-on-visit";
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { listNotifications } from "@/lib/db/notifications";
 import { getProfilesByIds } from "@/lib/db/profiles";
 import { listPostMediaForPosts } from "@/lib/db/post-media";
 import { listFollowingIds } from "@/lib/db/follows";
-import { FollowButton } from "@/features/profile/follow-button";
-import { VideoThumbnail } from "@/features/profile/video-thumbnail";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
-import { Avatar } from "@/features/feed/avatar";
-import { MarkAllReadButton, UnreadDot } from "@/features/notifications/mark-all-read-button";
+import { MarkAllReadButton } from "@/features/notifications/mark-all-read-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { VerifiedBadge } from "@/components/ui/verified-badge";
-import {
-  BackIcon,
-  BellIcon,
-  CommentIcon,
-  HeartIcon,
-  PersonIcon,
-  UsersIcon,
-  CheckIcon,
-  CloseIcon,
-  GemIcon,
-  StarIcon,
-  PinIcon,
-} from "@/components/ui/icons";
-import { relativeTime } from "@/lib/format/relative-time";
+import { BackIcon, BellIcon } from "@/components/ui/icons";
+import { NotificationRow, NotificationSectionTitle } from "@/features/notifications/notification-row";
 import { getShopReviewPlaceIds } from "@/lib/db/shop-reviews";
 import { groupNotifications, groupedVerb } from "@/lib/notifications/group";
 import { NOTIFICATION_VERBS } from "@/lib/notifications/verbs";
 
 const KIND_VERB = NOTIFICATION_VERBS;
-
-/** The small badge on each avatar that says what kind of activity it
- * was, the way iOS marks a notification's source. */
-const KIND_BADGE: Record<string, { icon: ReactNode; color: string }> = {
-  like: { icon: <HeartIcon className="h-2.5 w-2.5" />, color: "#ff375f" },
-  comment: { icon: <CommentIcon className="h-2.5 w-2.5" />, color: "#0a84ff" },
-  comment_reply: { icon: <CommentIcon className="h-2.5 w-2.5" />, color: "#0a84ff" },
-  follow: { icon: <PersonIcon className="h-2.5 w-2.5" />, color: "#30d158" },
-  peer_rating: { icon: <StarIcon className="h-2.5 w-2.5" />, color: "#ffd60a" },
-  crew_join_request: { icon: <UsersIcon className="h-2.5 w-2.5" />, color: "#bf5af2" },
-  crew_join_approved: { icon: <UsersIcon className="h-2.5 w-2.5" />, color: "#bf5af2" },
-  crew_post: { icon: <UsersIcon className="h-2.5 w-2.5" />, color: "#bf5af2" },
-  meetup_attending: { icon: <PinIcon className="h-2.5 w-2.5" />, color: "#ff453a" },
-  shop_review: { icon: <StarIcon className="h-2.5 w-2.5" />, color: "#f0cd6e" },
-  story_mention: { icon: <PersonIcon className="h-2.5 w-2.5" />, color: "#e1141f" },
-  story_answer: { icon: <CommentIcon className="h-2.5 w-2.5" />, color: "#e1141f" },
-  comment_reaction: { icon: <HeartIcon className="h-2.5 w-2.5" />, color: "#ff375f" },
-  story_reaction: { icon: <HeartIcon className="h-2.5 w-2.5" />, color: "#e1141f" },
-  invite_joined: { icon: <UsersIcon className="h-2.5 w-2.5" />, color: "#30d158" },
-  meetup_approved: { icon: <CheckIcon className="h-2.5 w-2.5" />, color: "#30d158" },
-  meetup_rejected: { icon: <CloseIcon className="h-2.5 w-2.5" />, color: "#8e8e93" },
-  ad_approved: { icon: <CheckIcon className="h-2.5 w-2.5" />, color: "#30d158" },
-  vehicle_verified: { icon: <GemIcon className="h-2.5 w-2.5" />, color: "#f0cd6e" },
-  battle_won: { icon: <StarIcon className="h-2.5 w-2.5" />, color: "#f0cd6e" },
-  battle_upset: { icon: <StarIcon className="h-2.5 w-2.5" />, color: "#ff4433" },
-};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -167,7 +123,7 @@ export default async function NotificationsPage() {
             .filter((g) => g.items.length > 0)
             .map((group) => (
               <section key={group.title}>
-                <h2 className="px-4 pb-1 pt-2 text-[0.8125rem] font-semibold text-muted">{group.title}</h2>
+                <NotificationSectionTitle>{group.title}</NotificationSectionTitle>
                 <ul>
                   {/* Repeats from one person fold into one row
                       ("liked 2 of your posts"); the newest one leads. */}
@@ -176,7 +132,6 @@ export default async function NotificationsPage() {
                       ? (usernameByActorId.get(n.actor_id) ?? "unknown")
                       : "SORZA";
                     const verb = groupedVerb(n.kind, targetCount, KIND_VERB[n.kind] ?? n.kind);
-                    const badge = KIND_BADGE[n.kind];
                     const href =
                       n.kind === "follow" || n.kind === "invite_joined"
                         ? `/u/${username}`
@@ -215,64 +170,20 @@ export default async function NotificationsPage() {
                         : null;
 
                     return (
-                      <li key={n.id} className="flex items-center gap-3 pr-4 transition-colors active:bg-foreground/[0.06]">
-                        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3.5 py-3 pl-4">
-                          <span className="relative flex-shrink-0">
-                            <Avatar
-                              username={username}
-                              // SORZA's own notifications (no person behind
-                              // them) show the app icon, not a letter.
-                              avatarUrl={
-                                n.actor_id ? (avatarUrlByActorId.get(n.actor_id) ?? null) : "/icons/icon-192.png"
-                              }
-                              className="h-14 w-14 text-lg"
-                            />
-                            {badge && (
-                              <span
-                                className="absolute -bottom-0.5 -right-0.5 flex h-[20px] w-[20px] items-center justify-center rounded-full text-white ring-2 ring-background"
-                                style={{ background: badge.color }}
-                              >
-                                {badge.icon}
-                              </span>
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[0.9375rem] leading-snug">
-                              <span className="font-semibold">{username}</span>
-                              {n.actor_id && verifiedActorIds.has(n.actor_id) && (
-                                <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-0.15em]" />
-                              )}{" "}
-                              <span className="text-foreground/80">{verb}</span>
-                            </span>
-                            <span className="mt-0.5 block text-[0.8125rem] text-muted" suppressHydrationWarning>
-                              {relativeTime(n.created_at)}
-                            </span>
-                          </span>
-                          <UnreadDot unread={unread} />
-                        </Link>
-                        {followBack ? (
-                          <FollowButton
-                            followeeId={followBack.id}
-                            followeeUsername={followBack.username}
-                            initialIsFollowing={false}
-                            followLabel="Follow back"
-                            className="flex-shrink-0 px-4 py-1.5 text-[0.8125rem]"
-                          />
-                        ) : thumb ? (
-                          <Link
-                            href={href}
-                            aria-hidden
-                            tabIndex={-1}
-                            className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[10px] bg-surface"
-                          >
-                            {thumb.kind === "video" ? (
-                              <VideoThumbnail url={thumb.url} className="h-full w-full object-cover" />
-                            ) : (
-                              <Image src={thumb.url} alt="" fill sizes="48px" className="object-cover" />
-                            )}
-                          </Link>
-                        ) : null}
-                      </li>
+                      <NotificationRow
+                        key={n.id}
+                        href={href}
+                        kind={n.kind}
+                        username={username}
+                        avatarUrl={n.actor_id ? (avatarUrlByActorId.get(n.actor_id) ?? null) : null}
+                        fromSorza={!n.actor_id}
+                        verified={Boolean(n.actor_id && verifiedActorIds.has(n.actor_id))}
+                        verb={verb}
+                        createdAt={n.created_at}
+                        unread={unread}
+                        thumb={thumb}
+                        followBack={followBack}
+                      />
                     );
                   })}
                 </ul>

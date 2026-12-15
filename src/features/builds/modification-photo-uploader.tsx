@@ -37,7 +37,7 @@ export function ModificationPhotoUploader({
   category: string | null;
   rawName: string;
   /** Errors are shown by the row (full width, under the mod's name)
-   * rather than squeezed under this 56px thumbnail. */
+   * rather than squeezed under this 48px thumbnail. */
   onError: (message: string | null) => void;
 }) {
   const [isUploading, setIsUploading] = useState(false);
@@ -114,14 +114,14 @@ export function ModificationPhotoUploader({
         disabled={isUploading}
         onClick={() => inputRef.current?.click()}
         aria-label={photoUrl ? "Change photo" : "Add a real photo of this part"}
-        className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[14px] bg-foreground/[0.06] text-muted disabled:opacity-60"
+        className="pressable relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[12px] bg-foreground/[0.06] text-muted disabled:opacity-60"
       >
         {photoUrl ? (
-          <Image src={photoUrl} alt="" fill sizes="56px" className="object-cover" />
+          <Image src={photoUrl} alt="" fill sizes="48px" className="object-cover" />
         ) : (
           // Invoked as a plain function, not <CategoryIcon /> — see the
           // matching comment in modification-list.tsx's ModificationIcon.
-          getCategoryIcon(category, rawName)({ className: "h-6 w-6" })
+          getCategoryIcon(category, rawName)({ className: "h-[22px] w-[22px]" })
         )}
         {isUploading && (
           <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-white">

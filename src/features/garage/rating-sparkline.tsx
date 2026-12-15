@@ -10,7 +10,7 @@ export function RatingSparkline({ scores }: { scores: number[] }) {
   const path = points.map((p) => `${p.x},${p.y}`).join(" ");
 
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-14 w-full text-accent" aria-hidden="true">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-14 w-full" aria-hidden="true">
       <polyline
         points={path}
         fill="none"

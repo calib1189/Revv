@@ -94,21 +94,21 @@ export function VehicleForm({
       }}
       className="flex flex-col gap-7"
     >
-      {state.error && <Callout tone="danger">{state.error}</Callout>}
-
       <FormGroup title="Vehicle">
         <FormField
           label="Year"
           id="year"
           name="year"
           inputMode="numeric"
+          maxLength={4}
+          enterKeyHint="next"
           placeholder="Required"
           defaultValue={values?.year ?? ""}
           required
         />
-        <FormField label="Make" id="make" name="make" placeholder="Required" value={make} onChange={handleMakeChange} required />
-        <FormField label="Model" id="model" name="model" placeholder="Required" value={model} onChange={handleModelChange} required />
-        <FormField label="Trim" id="trim" name="trim" placeholder="Optional" defaultValue={values?.trim ?? ""} />
+        <FormField label="Make" id="make" name="make" placeholder="Required" autoCapitalize="words" enterKeyHint="next" value={make} onChange={handleMakeChange} required />
+        <FormField label="Model" id="model" name="model" placeholder="Required" autoCapitalize="words" enterKeyHint="next" value={model} onChange={handleModelChange} required />
+        <FormField label="Trim" id="trim" name="trim" placeholder="Optional" autoCapitalize="words" defaultValue={values?.trim ?? ""} />
         <FormSelect label="Category" id="category" name="category" value={category} onChange={handleCategoryChange}>
           {VEHICLE_CATEGORIES.map((c) => (
             <option key={c} value={c}>
@@ -127,13 +127,17 @@ export function VehicleForm({
           id="mileage"
           name="mileage"
           inputMode="numeric"
-          placeholder="Optional"
+          enterKeyHint="next"
+          placeholder="Miles"
           defaultValue={vehicle?.mileage ?? ""}
         />
       </FormGroup>
 
-      <FormGroup title="About" footer="A nickname replaces make and model as the car's name everywhere on SORZA.">
+      <FormGroup footer="A nickname replaces make and model as the car's name everywhere on SORZA.">
         <FormField label="Nickname" id="nickname" name="nickname" placeholder="Optional" defaultValue={vehicle?.nickname ?? ""} />
+      </FormGroup>
+
+      <FormGroup title="Story">
         <FormTextarea
           id="description"
           name="description"
@@ -144,7 +148,11 @@ export function VehicleForm({
         />
       </FormGroup>
 
-      <Button type="submit" disabled={isPending} className="h-12 w-full text-[1rem] font-semibold">
+      {/* Beside the button just tapped, not at the top of a long form
+          the person has scrolled away from. */}
+      {state.error && <Callout tone="danger">{state.error}</Callout>}
+
+      <Button type="submit" disabled={isPending} className="mt-1 h-[52px] w-full text-[1.0625rem] font-semibold">
         {isPending ? "Saving…" : submitLabel}
       </Button>
     </form>

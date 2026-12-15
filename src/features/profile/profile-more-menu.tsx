@@ -27,7 +27,7 @@ export function ProfileMoreMenu({
           aria-label="More actions"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className={`pressable glass flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-foreground ${open ? "brightness-125" : ""}`}
+          className={`pressable glass flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-foreground ${open ? "brightness-125" : ""}`}
         >
           <MoreIcon className="h-5 w-5" />
         </button>

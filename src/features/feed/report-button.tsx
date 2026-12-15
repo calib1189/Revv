@@ -38,6 +38,7 @@ export function ReportButton({
   targetType,
   targetId,
   defaultOpen = false,
+  triggerClassName = "inline-flex min-h-11 items-center text-sm text-muted hover:text-foreground",
 }: {
   targetType: "post" | "comment" | "vehicle" | "profile" | "shop_review" | "daily_submission" | "rating_reason";
   targetId: string;
@@ -46,6 +47,8 @@ export function ReportButton({
    * where showing this component's own "Report" link first would just
    * be a second, redundant click to reach the same form. */
   defaultOpen?: boolean;
+  /** Restyles the closed "Report" link to sit in a row of its own kind. */
+  triggerClassName?: string;
 }) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const action = createReportAction.bind(null, targetType, targetId);
@@ -62,7 +65,7 @@ export function ReportButton({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex min-h-11 items-center text-sm text-muted hover:text-foreground"
+        className={triggerClassName}
       >
         Report
       </button>

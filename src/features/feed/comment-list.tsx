@@ -82,7 +82,7 @@ export function CommentList({
   }
 
   return (
-    <ul className="flex flex-col gap-6">
+    <ul className="flex flex-col gap-5">
       {topLevel.map((comment) => {
         const replies = repliesByParent.get(comment.id) ?? [];
         const isReplying = replyingTo === comment.id;
@@ -91,7 +91,7 @@ export function CommentList({
         const hidden = replies.length - visibleReplies.length;
 
         return (
-          <li key={comment.id} className="animate-rise-in flex flex-col gap-3.5">
+          <li key={comment.id} className="animate-rise-in flex flex-col gap-3">
             <CommentRow
               comment={comment}
               postId={postId}
@@ -108,7 +108,7 @@ export function CommentList({
             />
 
             {visibleReplies.length > 0 && (
-              <ul className="ml-12 flex flex-col gap-3.5">
+              <ul className="ml-12 flex flex-col gap-3">
                 {visibleReplies.map((reply) => (
                   <li key={reply.id}>
                     <CommentRow
@@ -192,40 +192,46 @@ function CommentRow({
         )}
       </Link>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-[0.8125rem]">
-          <Link
-            href={`/u/${comment.authorUsername}`}
-            className="flex min-w-0 items-center gap-1 font-semibold text-muted hover:text-foreground"
-          >
-            <span className="truncate">{comment.authorDisplayName || comment.authorUsername}</span>
-            {comment.authorIsVerified && <VerifiedBadge className="h-[13px] w-[13px]" />}
-          </Link>
-          <span className="flex-shrink-0 text-muted/70" suppressHydrationWarning>
-            {relativeTime(comment.created_at)}
-          </span>
-        </p>
+        <Link
+          href={`/u/${comment.authorUsername}`}
+          className="flex min-w-0 max-w-full items-center gap-1 text-[0.8125rem] font-semibold leading-tight text-muted hover:text-foreground"
+        >
+          <span className="truncate">{comment.authorDisplayName || comment.authorUsername}</span>
+          {comment.authorIsVerified && <VerifiedBadge className="h-[13px] w-[13px] flex-shrink-0" />}
+        </Link>
         {gif ? (
-          <GifImage gif={gif} className="mt-1 max-w-[180px] rounded-xl" />
+          <GifImage gif={gif} className="mt-1.5 max-w-[180px] rounded-xl" />
         ) : (
           <>
             {comment.body && (
-              <p className="mt-0.5 whitespace-pre-line break-words text-[0.9375rem] leading-snug text-foreground">
+              <p className="mt-0.5 whitespace-pre-line break-words text-[0.9375rem] leading-[1.4] text-foreground">
                 {comment.body}
               </p>
             )}
             {comment.photo && <CommentPhoto photo={comment.photo} alt={`Photo from @${comment.authorUsername}`} />}
           </>
         )}
-        <div className="mt-1.5 flex items-center gap-4 text-[0.8125rem] font-semibold text-muted">
+        {/* When, then what you can do about it — one quiet line, the
+            reactions at its end. */}
+        <div className="mt-1 flex min-h-8 flex-wrap items-center gap-x-4 text-[0.8125rem] text-muted">
+          <span className="flex-shrink-0 text-muted/80" suppressHydrationWarning>
+            {relativeTime(comment.created_at)}
+          </span>
           {onReply && (
-            <button type="button" onClick={onReply} className="-my-2 py-2 hover:text-foreground">
+            <button type="button" onClick={onReply} className="-my-2 py-2 font-semibold hover:text-foreground">
               Reply
             </button>
           )}
           {currentUserId === comment.author_id ? (
             <DeleteCommentButton commentId={comment.id} postId={postId} onDeleted={onDeleted} />
           ) : (
-            currentUserId && <ReportButton targetType="comment" targetId={comment.id} />
+            currentUserId && (
+              <ReportButton
+                targetType="comment"
+                targetId={comment.id}
+                triggerClassName="-my-2 py-2 font-medium text-muted hover:text-foreground"
+              />
+            )
           )}
           <CommentReactions commentId={comment.id} initial={comment.reactions} canReact={Boolean(currentUserId)} />
         </div>

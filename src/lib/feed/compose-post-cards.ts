@@ -162,6 +162,9 @@ export async function composePostCards(
       // own clamp at write time.
       soundStartMs: sound ? clampSoundStartMs(post.sound_start_ms, sound.duration_ms) : 0,
       authorBestRatingScore: bestScoreByAuthor.get(post.author_id) ?? null,
+      vehicleRatingScore: post.vehicle_id
+        ? (authorActiveBuildByVehicle.get(post.vehicle_id)?.score ?? null)
+        : null,
       media: mediaByPost.get(post.id) ?? [],
       likeCount: likeCounts.get(post.id) ?? 0,
       commentCount: commentCounts.get(post.id) ?? 0,

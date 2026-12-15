@@ -103,7 +103,8 @@ export function ChooseUsernameScreen({ suggestion }: { suggestion: string | null
       className="fixed inset-0 z-[95] overflow-y-auto bg-background"
     >
       <div className="mx-auto flex min-h-full w-full max-w-sm flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+3.5rem)]">
-        <Image src="/logo-mark.png" alt="" width={44} height={44} priority className="animate-section-rise" />
+        <Image src="/logo-mark.png" alt="" width={44} height={44} priority className="logo-ink-dark animate-section-rise" />
+        <Image src="/logo-mark-dark.png" alt="" width={44} height={44} className="logo-ink-light animate-section-rise" />
         <h1
           id="choose-username-title"
           className="animate-section-rise mt-8 text-balance text-[2rem] font-bold leading-[1.1] tracking-[-0.03em]"

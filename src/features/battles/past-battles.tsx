@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { MediaImg } from "@/components/ui/media-img";
-import { ChevronRightIcon } from "@/components/ui/icons";
 import { addDays, dailyDateKey } from "@/lib/daily/day";
 import type { BattleView } from "@/lib/battles/load";
 
@@ -37,10 +36,10 @@ export function PastBattles({
   if (battles.length === 0) return null;
   const todayKey = dailyDateKey(new Date());
   return (
-    <section id="past-results" className="flex scroll-mt-20 flex-col gap-5">
+    <section id="past-results" className="flex scroll-mt-20 flex-col gap-6">
       {title !== null && (
-        <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[1.125rem] font-bold">{title}</h2>
+        <div className="flex items-baseline justify-between px-0.5">
+          <h2 className="text-[1.375rem] font-bold tracking-[-0.02em]">{title}</h2>
           {seeAll && (
             <Link href="/battle/results" className="text-[0.875rem] font-semibold text-accent">
               See all
@@ -50,8 +49,8 @@ export function PastBattles({
       )}
       {byDay(battles).map((day) => (
         <div key={day.dateKey} className="flex flex-col gap-2">
-          <h3 className="micro-label px-1 text-muted">{dayLabel(day.dateKey, todayKey)}</h3>
-          <ul className="glass-raised elev-1 flex flex-col overflow-hidden rounded-[22px]">
+          <h3 className="micro-label px-0.5 text-muted">{dayLabel(day.dateKey, todayKey)}</h3>
+          <ul className="-mx-2 flex flex-col">
             {day.battles.map((b, i) => (
               <PastBattleRow key={b.id} battle={b} divided={i > 0} />
             ))}
@@ -82,37 +81,42 @@ function PastBattleRow({ battle: b, divided }: { battle: BattleView; divided: bo
           ? "Your pick lost"
           : null
       : null;
+  const first = winner ?? b.a;
+  const second = loser ?? b.b;
   return (
     <li className="relative">
-      {divided && <span className="absolute left-4 right-4 top-0 h-px bg-border" />}
-      <Link href={`/battle/${b.id}`} className="pressable flex items-center gap-3 px-4 py-3">
-        <span className="relative flex h-14 w-[5.25rem] flex-shrink-0 overflow-hidden rounded-[12px] bg-fill">
-          {[b.a, b.b].map((car) => (
+      {divided && <span className="absolute left-[7.25rem] right-2 top-0 h-px bg-border" />}
+      <Link
+        href={`/battle/${b.id}`}
+        className="flex min-h-[4.75rem] items-center gap-3 rounded-[16px] px-2 py-2.5 transition-[background-color,transform] duration-150 active:scale-[0.99] active:bg-foreground/[0.05]"
+      >
+        {/* The two cars side by side, winner first and in full colour. */}
+        <span className="relative flex h-[3.25rem] w-24 flex-shrink-0 gap-[2px] overflow-hidden rounded-[10px] bg-fill">
+          {[first, second].map((car) => (
             <span
               key={car.vehicleId}
               className={`relative h-full w-1/2 ${winner && winner.vehicleId !== car.vehicleId ? "opacity-40 grayscale" : ""}`}
             >
-              <MediaImg src={car.heroUrl} sizes="44px" className="h-full w-full object-cover" loading="lazy" />
+              <MediaImg src={car.heroUrl} sizes="48px" className="h-full w-full object-cover" loading="lazy" />
             </span>
           ))}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[0.9375rem] font-semibold">
-            {winner && loser ? `${winner.title} beat ${loser.title}` : `${b.a.title} tied ${b.b.title}`}
+          <span className="block truncate text-[0.9375rem] font-semibold tracking-[-0.01em]">{first.title}</span>
+          <span className="block truncate text-[0.8125rem] text-muted">
+            {winner ? "beat" : "tied"} {second.title}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-muted">
+          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[0.75rem] text-muted">
             <span className="numeral">
-              {winner ? `${winPct}–${100 - winPct}` : "50–50"} · {total} {total === 1 ? "vote" : "votes"}
+              {total} {total === 1 ? "vote" : "votes"}
             </span>
-            {r.upset && (
-              <span className="rounded-full bg-accent/15 px-1.5 text-[0.625rem] font-bold uppercase tracking-[0.06em] text-accent">
-                Upset
-              </span>
-            )}
+            {r.upset && <span className="micro-label text-accent">Upset</span>}
             {yours && <span className="font-medium text-foreground/80">{yours}</span>}
           </span>
         </span>
-        <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted" />
+        <span className="numeral flex-shrink-0 text-[1.125rem] leading-none tracking-[-0.02em]">
+          {winner ? `${winPct}–${100 - winPct}` : "50–50"}
+        </span>
       </Link>
     </li>
   );

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { toggleLikeAction } from "@/features/feed/actions";
 import { HeartIcon } from "@/components/ui/icons";
+import { formatCompactNumber } from "@/lib/format/compact-number";
 
 export function LikeButton({
   postId,
@@ -20,16 +21,18 @@ export function LikeButton({
 }) {
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
+  const [beat, setBeat] = useState(0);
   const [, startTransition] = useTransition();
 
   if (!isAuthenticated) {
     return (
       <Link
         href="/login"
-        className="flex items-center gap-1.5 text-sm text-muted"
+        aria-label="Log in to like"
+        className="pressable -m-2 flex min-h-11 items-center gap-1.5 p-2 text-[0.9375rem] font-semibold text-foreground"
       >
         <HeartIcon className={iconClassName} />
-        {count > 0 && <span>{count}</span>}
+        {count > 0 && <span className="numeral">{formatCompactNumber(count)}</span>}
       </Link>
     );
   }
@@ -38,6 +41,7 @@ export function LikeButton({
     const wasLiked = liked;
     setLiked(!wasLiked);
     setCount((c) => c + (wasLiked ? -1 : 1));
+    if (!wasLiked) setBeat((n) => n + 1);
 
     startTransition(async () => {
       try {
@@ -55,12 +59,12 @@ export function LikeButton({
       onClick={handleClick}
       aria-pressed={liked}
       aria-label={liked ? "Unlike" : "Like"}
-      className={`flex items-center gap-1.5 text-sm transition-colors ${
-        liked ? "text-accent" : "text-muted hover:text-foreground"
+      className={`pressable -m-2 flex min-h-11 items-center gap-1.5 p-2 text-[0.9375rem] font-semibold transition-colors duration-150 ${
+        liked ? "text-accent" : "text-foreground"
       }`}
     >
-      <HeartIcon className={iconClassName} filled={liked} />
-      {count > 0 && <span>{count}</span>}
+      <HeartIcon key={beat} className={`${iconClassName} ${liked && beat > 0 ? "animate-like-beat" : ""}`} filled={liked} />
+      {count > 0 && <span className="numeral text-foreground">{formatCompactNumber(count)}</span>}
     </button>
   );
 }

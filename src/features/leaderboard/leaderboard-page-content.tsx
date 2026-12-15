@@ -14,10 +14,8 @@ import { listFollowingIds } from "@/lib/db/follows";
 import { listCrewIdsForUser, listApprovedMembersForCrews } from "@/lib/db/crew-members";
 import { composeLeaderboard } from "@/lib/leaderboard/compose-leaderboard";
 import {
-  rankForScore,
   rankRangeLabel,
   tierColorVar,
-  RANK_AMBIENT_COLORS,
   RANK_LABELS,
   type RankTier,
 } from "@/lib/rating/rank";
@@ -77,8 +75,8 @@ async function resolveScopeOwnerIds(
 function TierHeading({ tier }: { tier: RankTier }) {
   const Icon = RANK_MATERIAL_ICONS[tier];
   return (
-    <div className="mb-2.5 flex items-center gap-2.5 px-1">
-      <Icon className="h-5 w-5 flex-shrink-0" />
+    <div className="mb-1.5 flex items-center gap-2 px-0.5">
+      <Icon className="h-[18px] w-[18px] flex-shrink-0" />
       <h2 className="micro-label flex-shrink-0" style={{ color: tierColorVar(tier) }}>
         {RANK_LABELS[tier]}
       </h2>
@@ -185,10 +183,10 @@ export async function LeaderboardPageContent({
     todayBattlePromise,
   ]);
 
-  // The top five as photo cards: #1 the big card, #2–#5 a 2×2 grid under
-  // it, then the list from #6.
-  const runnersUp = entries.slice(1, 5);
-  const rest = entries.slice(5);
+  // The top three as photo cards: #1 the big card, #2 and #3 side by side
+  // under it, then the list from #4.
+  const runnersUp = entries.slice(1, 3);
+  const rest = entries.slice(3);
 
   // Where the viewer's own best build sits, so the first thing they look
   // for is the first thing the page answers. Matched on username because
@@ -209,29 +207,15 @@ export async function LeaderboardPageContent({
         }
       : null;
 
-  // The board's ambient colour is whoever currently leads it — the page
-  // literally changes mood the day someone new takes No. 1.
-  const leadTier = entries[0] ? rankForScore(entries[0].score) : null;
   const liveBattle = todayBattle && !todayBattle.ended ? todayBattle : null;
   // Below the podium the tier is named once per run of rows, not on
   // every row.
-  const restGroups = groupByTier(rest, 6);
+  const restGroups = groupByTier(rest, 4);
   // The day's biggest mover on this board, called out on its own.
   const climb = biggestClimb(entries, movement);
 
   return (
     <div className="relative w-full flex-1 overflow-x-clip">
-      {leadTier && (
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[360px]">
-          <div
-            className="ambient-fade absolute inset-0 opacity-40"
-            style={{
-              backgroundImage: `radial-gradient(120% 90% at 50% 0%, ${RANK_AMBIENT_COLORS[leadTier]}40 0%, transparent 70%)`,
-            }}
-          />
-        </div>
-      )}
-
       <div className="relative mx-auto w-full max-w-2xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
       {viewerEntry && <RevealMyPlaceOnArrival />}
       <header className="animate-section-rise mb-5">
@@ -309,7 +293,7 @@ export async function LeaderboardPageContent({
             isViewer={entries[0].buildId === viewerEntry?.buildId}
           />
           {runnersUp.length > 0 && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {runnersUp.map((entry, i) => (
                 <LeaderboardRunnerUpCard
                   key={entry.buildId}
@@ -327,9 +311,9 @@ export async function LeaderboardPageContent({
             </div>
           )}
           {restGroups.map((group, g) => (
-            <section key={group.tier} className={g === 0 ? "mt-4" : "mt-3"}>
+            <section key={group.tier} className={g === 0 ? "mt-5" : "mt-6"}>
               <TierHeading tier={group.tier} />
-              <div className="glass-raised elev-1 overflow-hidden rounded-[22px] [&>*+*]:before:absolute [&>*+*]:before:left-[6.875rem] [&>*+*]:before:right-0 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-border [&>*+*]:before:content-['']">
+              <div className="-mx-2 [&>*+*]:before:absolute [&>*+*]:before:left-[8.25rem] [&>*+*]:before:right-2 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-border [&>*+*]:before:content-['']">
                 {group.entries.map((entry, i) => (
                   <LeaderboardRow
                     key={entry.buildId}

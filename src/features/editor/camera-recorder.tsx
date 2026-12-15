@@ -1179,7 +1179,7 @@ export function CameraRecorder({
                 onClick={finishRecording}
                 disabled={elapsedMs < 500}
                 aria-label="Done recording"
-                className="pressable flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-[0_10px_24px_-10px_rgb(255_68_51/0.8)] disabled:opacity-40"
+                className="pressable flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white disabled:opacity-40"
               >
                 <CheckIcon className="h-6 w-6" strokeWidth={2.5} />
               </button>

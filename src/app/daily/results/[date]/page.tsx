@@ -7,6 +7,7 @@ import { dailyDateKey, isChallengeOpen, isDateKey } from "@/lib/daily/day";
 import { formatDayLong } from "@/lib/daily/format";
 import { loadChallengeResults } from "@/lib/daily/results";
 import { ResultsPodium } from "@/features/daily/results-podium";
+import { coinsPrizeLabel } from "@/lib/daily/prize";
 
 export const metadata: Metadata = { title: "Results · Sorza Daily" };
 
@@ -30,7 +31,12 @@ export default async function DailyDayResultsPage({ params }: { params: Promise<
         description={challenge.description}
         back={{ href: "/daily/results", label: "Past results" }}
       />
-      <ResultsPodium podium={results.podium} entryCount={results.entryCount} voteTotal={results.voteTotal} />
+      <ResultsPodium
+        podium={results.podium}
+        entryCount={results.entryCount}
+        voteTotal={results.voteTotal}
+        hideEntryVotes={coinsPrizeLabel(challenge) !== null}
+      />
     </PageShell>
   );
 }

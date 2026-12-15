@@ -12,13 +12,12 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** One tab. Active state is carried by a filled pill behind the icon
- * plus the accent colour — not by a drop-shadow glow, which is what this
- * bar used to do. That approach needed per-icon tuning (FlagIcon's thin
- * multi-stroke silhouette scattered visibly more light than the bulkier
- * ones at identical values, so Crews had its own weaker constant), and a
- * glow is exactly the effect the house style rules out. A pill needs no
- * tuning because it sits behind the icon rather than tracing it. */
+/** One tab, drawn the way iOS draws them: the icon and its label tinted
+ * when it's the screen you're on, nothing behind them. The active icon's
+ * stroke also thickens a step, so the state still reads for anyone who
+ * can't tell the accent from the idle grey. (It used to be a tinted pill
+ * behind the icon, and before that a glow; both are decoration the
+ * house style rules out.) */
 function TabItem({
   href,
   label,
@@ -34,24 +33,22 @@ function TabItem({
   immersive: boolean;
   children: React.ReactNode;
 }) {
-  const idle = immersive ? "text-white/70" : "text-muted";
+  const idle = immersive ? "text-white/65" : "text-muted";
   return (
     <Link
       href={href}
       aria-label={badge ? `${label}, ${badge} unread` : label}
       aria-current={active ? "page" : undefined}
-      className="group flex w-[4.5rem] flex-col items-center justify-center gap-0.5 transition-transform duration-150 ease-[var(--ease-ios)] active:scale-90"
+      className={`flex w-[4.5rem] flex-col items-center justify-center gap-[3px] transition-[transform,color] duration-150 ease-[var(--ease-ios)] active:scale-[0.9] ${
+        active ? (immersive ? "text-white" : "text-accent") : idle
+      } ${active ? "[&_svg]:[stroke-width:2.1]" : ""}`}
     >
-      <span
-        className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200 ${
-          active ? "bg-accent/12 text-accent" : idle
-        }`}
-      >
+      <span className="relative flex h-6 w-6 items-center justify-center [&>svg]:h-6 [&>svg]:w-6">
         {children}
         {badge !== undefined && badge > 0 && (
           <span
-            className={`absolute -right-0.5 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[0.625rem] font-bold leading-none text-accent-foreground ring-2 ${
-              immersive ? "ring-black" : "ring-[var(--glass-solid-raised)]"
+            className={`absolute -right-2 -top-1 flex h-[1.0625rem] min-w-[1.0625rem] items-center justify-center rounded-full bg-accent px-[5px] text-[0.625rem] font-bold tabular-nums leading-none text-white ring-2 ${
+              immersive ? "ring-black" : "ring-[var(--bar-bg)]"
             }`}
           >
             {badge > 9 ? "9+" : badge}
@@ -59,9 +56,7 @@ function TabItem({
         )}
       </span>
       <span
-        className={`text-[0.625rem] leading-none transition-colors duration-200 ${
-          active ? "font-bold text-accent" : `font-semibold ${idle}`
-        }`}
+        className={`text-[0.625rem] leading-none tracking-[0.01em] ${active ? "font-semibold" : "font-medium"}`}
       >
         {label}
       </span>
@@ -94,20 +89,20 @@ export function BottomTabBar({
     // useHideBottomNav and its rule in globals.css.
     <nav
       data-bottom-nav
-      className={`fixed inset-x-0 bottom-0 z-[15] rounded-none pb-[var(--bottom-nav-pad)] ${
-        immersive ? "border-t border-white/10 bg-black" : "glass-raised border-x-0 border-b-0"
+      className={`fixed inset-x-0 bottom-0 z-[15] pb-[var(--bottom-nav-pad)] ${
+        immersive ? "bg-black shadow-[inset_0_0.5px_0_rgb(255_255_255/0.12)]" : "app-bar app-bar-bottom"
       }`}
     >
-      <div className="mx-auto flex h-[3.25rem] max-w-5xl items-stretch justify-around px-2">
+      <div className="mx-auto flex h-[3.25rem] max-w-lg items-stretch justify-around px-2">
         <TabItem href="/friends" label="Friends" active={isActive(pathname, "/friends")} immersive={immersive}>
-          <UsersIcon className="h-5 w-5" />
+          <UsersIcon />
         </TabItem>
 
         <TabItem href="/crews" label="Crews" active={isActive(pathname, "/crews")} immersive={immersive}>
-          <CrewIcon className="h-5 w-5" />
+          <CrewIcon />
         </TabItem>
 
-        <CreateMenu />
+        <CreateMenu immersive={immersive} />
 
         <TabItem
           href="/messages"
@@ -116,11 +111,11 @@ export function BottomTabBar({
           badge={unreadInboxCount}
           immersive={immersive}
         >
-          <CommentIcon className="h-5 w-5" />
+          <CommentIcon />
         </TabItem>
 
         <TabItem href={profileHref} label="Profile" active={isActive(pathname, profileHref)} immersive={immersive}>
-          <PersonIcon className="h-5 w-5" />
+          <PersonIcon />
         </TabItem>
       </div>
     </nav>

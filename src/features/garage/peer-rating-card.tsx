@@ -88,7 +88,7 @@ function ReasonList({ reasons, viewerId }: { reasons: RatingReasonView[]; viewer
   const shown = all ? reasons : reasons.slice(0, REASONS_SHOWN);
   return (
     <div className="mt-4 border-t border-border pt-4">
-      <p className="text-[0.8125rem] font-medium text-muted">Why people rated it</p>
+      <p className="micro-label text-muted">Why people rated it</p>
       <ul className="mt-3 flex flex-col gap-3.5">
         {shown.map((r) => (
           <li key={r.raterId} className="flex gap-2.5">
@@ -290,16 +290,16 @@ export function PeerRatingCard({
     <div className="glass-raised elev-1 rounded-[22px] p-5">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[0.8125rem] font-medium text-muted">Community rating</p>
+          <p className="micro-label text-muted">Community rating</p>
           {summary.count > 0 ? (
-            <p className="mt-1 flex items-baseline gap-2">
-              <span className="numeral text-[1.75rem] leading-none">{summary.average!.toFixed(1)}</span>
+            <p className="mt-2 flex items-baseline gap-2">
+              <span className="numeral text-[2.25rem] font-bold leading-none tracking-[-0.04em]">{summary.average!.toFixed(1)}</span>
               <span className="text-[0.8125rem] text-muted">
                 {summary.count} {summary.count === 1 ? "rating" : "ratings"}
               </span>
             </p>
           ) : (
-            <p className="mt-1 text-[0.9375rem] font-semibold">No ratings yet</p>
+            <p className="mt-2 text-[1.0625rem] font-semibold">No ratings yet</p>
           )}
         </div>
         <StarRow value={Math.round(summary.average ?? 0)} size="sm" />

@@ -4,6 +4,7 @@ import { GetAppPage } from "@/features/landing/get-app-page";
 import { detectInAppBrowser } from "@/lib/in-app-browser";
 import { isIosUserAgent } from "@/lib/app-store";
 import { parseRefCode } from "@/lib/creators/parse";
+import { getTopEntries } from "@/features/landing/top-entries";
 
 export const metadata: Metadata = {
   title: { absolute: "Get SORZA: Rate Your Car with AI" },
@@ -15,5 +16,8 @@ export default async function GetPage({ searchParams }: { searchParams: Promise<
   const platform = isIosUserAgent(userAgent) ? "ios" : userAgent && /Android/i.test(userAgent) ? "android" : "other";
   const { ref } = await searchParams;
   const inviteCode = typeof ref === "string" ? parseRefCode(ref) : null;
-  return <GetAppPage inApp={detectInAppBrowser(userAgent)} platform={platform} inviteCode={inviteCode} />;
+  const topEntry = (await getTopEntries()).find((e) => e.heroUrl) ?? null;
+  return (
+    <GetAppPage inApp={detectInAppBrowser(userAgent)} platform={platform} inviteCode={inviteCode} topEntry={topEntry} />
+  );
 }

@@ -26,6 +26,7 @@ import { formatUsd } from "@/lib/points/packs";
 import type { ShopOrder } from "@/lib/db/shop-orders";
 import {
   CheckIcon,
+  ChevronRightIcon,
   CloseIcon,
   GemIcon,
   SearchIcon,
@@ -374,13 +375,26 @@ export function ShopHome({
   const shownCount = groups.reduce((n, g) => n + g.products.length, 0);
 
   const bestDecal = decals[0] ?? null;
+  const featureCount = Number(showTees && liveTees.length > 0) + Number(Boolean(featured)) + Number(Boolean(bestDecal || posters[0]));
 
   return (
     <div className="flex flex-col">
-      {/* The header: title and points, search, shortcuts. */}
+      {/* The header: title and orders, the wallet, search. */}
       <header>
         <PointsWallet
           title={<h1 className="text-[2.125rem] font-bold leading-none tracking-[-0.03em] sm:text-[2.75rem]">Shop</h1>}
+          trailing={
+            <button
+              type="button"
+              onClick={() => setOrdersOpen(true)}
+              aria-label={activeOrders > 0 ? `Orders, ${activeOrders} in progress` : "Orders"}
+              className="pressable relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]"
+            >
+              <ShoppingBagIcon className="h-5 w-5" />
+              {activeOrders > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background" />}
+            </button>
+          }
+          earnHref="/daily"
           balance={balance}
           userId={userId}
           packsEnabled={packsEnabled}
@@ -394,7 +408,7 @@ export function ShopHome({
             e.preventDefault();
             tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="mt-4 flex h-12 items-center gap-2.5 rounded-full bg-foreground/[0.06] pl-4 pr-1.5 ring-1 ring-border transition-shadow focus-within:ring-2 focus-within:ring-foreground/25"
+          className="mt-3 flex h-11 items-center gap-2.5 rounded-full bg-foreground/[0.06] pl-4 pr-1 transition-shadow focus-within:ring-2 focus-within:ring-foreground/25"
         >
           <SearchIcon className="h-[18px] w-[18px] flex-shrink-0 text-muted" />
           <input
@@ -411,12 +425,6 @@ export function ShopHome({
             </button>
           )}
         </form>
-
-        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <Shortcut label="Orders" dot={activeOrders > 0} onClick={() => setOrdersOpen(true)} icon={<ShoppingBagIcon className="h-4 w-4" />} />
-          {packsEnabled && <Shortcut label="Get SORZA Coins" onClick={() => setWalletOpen(true)} icon={<PointsIcon className="h-[1.125rem] w-[1.125rem]" />} />}
-          <Shortcut label="Earn free" href="/daily" icon={<StarIcon className="h-4 w-4" />} />
-        </div>
       </header>
 
       {banner && <div className="mt-5">{banner}</div>}
@@ -427,80 +435,91 @@ export function ShopHome({
         </p>
       )}
 
-      {/* Featured promos. */}
-      <div className="no-scrollbar -mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        {showTees && (
-          <Promo
-            eyebrow={teeDrop ? "Limited drop" : "New drop"}
-            title={teeDrop ? `${teeDrop.name} Tee` : "SORZA Tees"}
-            sub={
-              teeDrop?.endsAt ? (
-                <>
-                  <span className="block font-semibold text-foreground">
-                    Ends in <DropCountdown endsAt={teeDrop.endsAt} />
-                  </span>
-                  Gone after {teeDropEndLabel(teeDrop)} · from {formatUsd(TEE_FROM_CENTS)}
-                </>
-              ) : (
-                `Heavy cotton · from ${formatUsd(TEE_FROM_CENTS)}`
-              )
-            }
-            tone="#e1141f"
-            onClick={() => goTo("tees")}
-            // a drop is one shirt: it sits beside the text, sized to the shirt
-            row={teeDrop !== null}
-          >
-            {/* A drop's card is about the drop: only its shirt. */}
-            {(teeDrop ? [teeDrop] : liveTees.slice(0, 2)).map((d) => (
-              <MiniTile
-                key={d.id}
-                label={formatUsd(TEE_FROM_CENTS)}
-                onClick={() => {
-                  setTee(d);
+      {/* Featured: each a big product shot with its name and price under
+          it, swiped sideways. Hidden while searching. */}
+      {!query && featureCount > 0 && (
+        <div
+          className="no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:gap-4 sm:overflow-visible sm:px-0"
+          // Side by side on wider screens, one column per promo.
+          style={{ gridTemplateColumns: `repeat(${featureCount}, minmax(0, 1fr))` }}
+        >
+          {showTees && liveTees.length > 0 && (
+            <Feature
+              only={featureCount === 1}
+              eyebrow={teeDrop ? "Limited drop" : "New drop"}
+              live={teeDrop !== null}
+              title={teeDrop ? `${teeDrop.name} Tee` : "SORZA Tees"}
+              sub={
+                teeDrop?.endsAt ? (
+                  <>
+                    Ends in <DropCountdown endsAt={teeDrop.endsAt} /> · gone after {teeDropEndLabel(teeDrop)}
+                  </>
+                ) : (
+                  "Heavy cotton, printed to order"
+                )
+              }
+              price={<Price usd={TEE_FROM_CENTS} from />}
+              onClick={() => {
+                // A drop is one shirt: straight to it. Otherwise the range.
+                if (teeDrop) {
+                  setTee(teeDrop);
                   setTeeOpen(true);
-                }}
-              >
-                <TeeStill design={d.id} alt={d.name} className="h-[92%] w-[92%]" />
-              </MiniTile>
-            ))}
-          </Promo>
-        )}
-        {featured && (
-          <Promo eyebrow="Featured this week" title={featured.name} sub={`${RARITY_LABEL[rarityFor(featured.price, featured.founderOnly, featured.streakOnly)]} ${STORE_CATEGORY_LABELS[featured.category].toLowerCase()}`} tone={RARITY_COLOR[rarityFor(featured.price, featured.founderOnly, featured.streakOnly)]} onClick={() => open({ kind: "cosmetic", key: featured.id, item: featured })} row>
-            <MiniTile
-              wide
-              label={owned.has(featured.id) ? "Owned" : `${featured.price.toLocaleString()} Coins`}
-              onClick={() => open({ kind: "cosmetic", key: featured.id, item: featured })}
+                } else goTo("tees");
+              }}
             >
-              <span className="absolute inset-0">
-                <ItemTile item={featured} previewLabel={labels[scopeOf(featured.category)]} media={media} />
-              </span>
-            </MiniTile>
-          </Promo>
-        )}
-        {(decals.length > 0 || posters.length > 0) && (
-          <Promo eyebrow="Made for your car" title="Rank decals & posters" sub="Printed and shipped free in the US" tone="#ffd60a" onClick={() => goTo("car")} row>
-            {/* One tile, like the other promos: the best decal, else the
-                poster. The card itself opens the section with both. */}
-            {bestDecal ? (
-              <MiniTile label={formatUsd(decalPriceCents)} onClick={() => open({ kind: "decal", key: "d", offer: bestDecal })}>
-                <StickerArt tier={bestDecal.tier} className="h-[72%] w-[72%]" />
-              </MiniTile>
-            ) : (
-              posters[0] && (
-                <MiniTile label="Poster" onClick={() => open({ kind: "poster", key: "p", offer: posters[0] })}>
-                  <PosterPrint offer={posters[0]} width={300} className="h-[80%]" />
-                </MiniTile>
-              )
-            )}
-          </Promo>
-        )}
-      </div>
+              {teeDrop ? (
+                <TeeStill design={teeDrop.id} alt={teeDrop.name} className="h-[90%] w-[90%]" />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center">
+                  {liveTees.slice(0, 2).map((d) => (
+                    <TeeStill key={d.id} design={d.id} alt={d.name} className="h-[84%] w-[48%]" />
+                  ))}
+                </span>
+              )}
+            </Feature>
+          )}
+          {featured && (
+            <Feature
+              only={featureCount === 1}
+              eyebrow="Featured this week"
+              title={featured.name}
+              sub={`${RARITY_LABEL[rarityFor(featured.price, featured.founderOnly, featured.streakOnly)]} ${STORE_CATEGORY_LABELS[featured.category].toLowerCase()}`}
+              price={
+                owned.has(featured.id) ? (
+                  <span className="text-[0.875rem] font-semibold text-muted">Owned</span>
+                ) : (
+                  <CoinPrice amount={featured.price} />
+                )
+              }
+              onClick={() => open({ kind: "cosmetic", key: featured.id, item: featured })}
+              bare
+            >
+              <ItemTile item={featured} previewLabel={labels[scopeOf(featured.category)]} media={media} />
+            </Feature>
+          )}
+          {(bestDecal || posters[0]) && (
+            <Feature
+              only={featureCount === 1}
+              eyebrow="Made from your car"
+              title={bestDecal ? "Rank decals & posters" : "Build posters"}
+              sub="Printed to order, shipped free in the US"
+              price={bestDecal ? <Price usd={decalPriceCents} from /> : null}
+              onClick={() => goTo("car", "prints")}
+            >
+              {bestDecal ? (
+                <StickerArt tier={bestDecal.tier} className="h-[62%] w-[62%]" />
+              ) : (
+                posters[0] && <PosterPrint offer={posters[0]} width={300} className="h-[80%]" />
+              )}
+            </Feature>
+          )}
+        </div>
+      )}
 
       {/* Category tabs, pinned while you scroll the grid. */}
       <div
         ref={tabsRef}
-        className="sticky z-[5] -mx-4 mt-5 border-b border-border bg-background/92 px-4 backdrop-blur-xl sm:mx-0 sm:px-0"
+        className="sticky z-[5] -mx-4 mt-7 border-b border-border bg-background/92 px-4 backdrop-blur-xl sm:mx-0 sm:px-0"
         // Pinned just under the app's top bar, not behind it.
         style={{ top: HEADER_HEIGHT, scrollMarginTop: HEADER_HEIGHT }}
       >
@@ -516,12 +535,12 @@ export function ShopHome({
                   setQuery("");
                 }}
                 aria-current={active ? "true" : undefined}
-                className={`relative flex-shrink-0 py-3 text-[0.9375rem] font-bold transition-colors ${
-                  active ? "text-foreground" : s.id === "tees" ? "text-accent" : "text-muted hover:text-foreground"
+                className={`relative flex min-h-11 flex-shrink-0 items-center text-[0.9375rem] font-semibold transition-colors ${
+                  active ? "text-foreground" : "text-muted hover:text-foreground"
                 }`}
               >
                 {s.label}
-                {active && <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-foreground" />}
+                {active && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-foreground" />}
               </button>
             );
           })}
@@ -583,33 +602,39 @@ export function ShopHome({
             />
           );
           return (
-            <section key={g.id} id={`shop-group-${g.id}`} className="mt-6 first:mt-4" style={{ scrollMarginTop: `calc(${HEADER_HEIGHT} + 3.5rem)` }}>
+            <section key={g.id} id={`shop-group-${g.id}`} className="mt-8 first:mt-5" style={{ scrollMarginTop: `calc(${HEADER_HEIGHT} + 3.5rem)` }}>
               {!query && (
                 <div className="mb-3 flex items-end justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="text-[1.1875rem] font-bold leading-tight tracking-[-0.01em]">
+                    <h2 className="text-[1.25rem] font-bold leading-tight tracking-[-0.02em]">
                       {g.title}
-                      <span className="numeral ml-2 text-[0.875rem] font-semibold text-muted">{g.products.length}</span>
+                      <span className="numeral ml-2 text-[0.875rem] font-medium text-muted">{g.products.length}</span>
                     </h2>
                     {g.note && <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{g.note}</p>}
                   </div>
                   {shelf && g.products.length > 2 && (
-                    <button type="button" onClick={() => goTo(g.area, g.id)} className="-my-2 flex-shrink-0 py-2 pl-3 text-[0.875rem] font-semibold text-accent">
+                    <button
+                      type="button"
+                      onClick={() => goTo(g.area, g.id)}
+                      aria-label={`See all ${g.title.toLowerCase()}`}
+                      className="-my-2 -mr-1 flex min-h-11 flex-shrink-0 items-center gap-0.5 pl-3 text-[0.875rem] font-semibold text-foreground/70 hover:text-foreground"
+                    >
                       See all
+                      <ChevronRightIcon className="h-4 w-4" />
                     </button>
                   )}
                 </div>
               )}
               {shelf ? (
-                <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+                <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:scroll-px-0 sm:px-0">
                   {g.products.slice(0, 12).map((p) => (
-                    <div key={p.key} className="w-[44%] max-w-[200px] flex-shrink-0 snap-start">
+                    <div key={p.key} className="w-[42%] max-w-[200px] flex-shrink-0 snap-start">
                       {card(p)}
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{g.products.map(card)}</div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">{g.products.map(card)}</div>
               )}
             </section>
           );
@@ -673,72 +698,64 @@ export function ShopHome({
   );
 }
 
-function Shortcut({ label, icon, onClick, href, dot }: { label: string; icon: React.ReactNode; onClick?: () => void; href?: string; dot?: boolean }) {
-  const cls = "pressable relative flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.05] px-3.5 text-[0.8125rem] font-semibold ring-1 ring-border";
-  const inner = (
-    <>
-      {icon}
-      {label}
-      {dot && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background" />}
-    </>
-  );
-  return href ? (
-    <Link href={href} className={cls}>
-      {inner}
-    </Link>
-  ) : (
-    <button type="button" onClick={onClick} className={cls}>
-      {inner}
-    </button>
-  );
-}
-
-function Promo({
+/** A featured promo: the product big on its stage, then its name and
+ * price under it, Apple Store style. The whole card is one tap. */
+function Feature({
   eyebrow,
+  live = false,
   title,
   sub,
-  tone,
+  price,
   onClick,
-  row = false,
+  only = false,
+  bare = false,
   children,
 }: {
-  eyebrow: React.ReactNode;
+  eyebrow: string;
+  /** A live drop: the eyebrow takes the accent. */
+  live?: boolean;
   title: string;
-  sub: React.ReactNode;
-  tone: string;
+  sub: ReactNode;
+  price: ReactNode;
   onClick: () => void;
-  /** Tiles beside the text instead of under it: for a single product. */
-  row?: boolean;
-  children: React.ReactNode;
+  /** The only promo: full width instead of a card in a carousel. */
+  only?: boolean;
+  /** The art brings its own background (a cosmetic worn on a profile). */
+  bare?: boolean;
+  children: ReactNode;
 }) {
-  return (
-    <section
-      className={`relative flex w-[84%] max-w-[360px] flex-shrink-0 snap-start self-start overflow-hidden rounded-[24px] bg-surface ring-1 ring-border ${
-        row ? "flex-row items-center gap-3.5 p-3" : "flex-col p-4"
-      }`}
-    >
-      <button type="button" onClick={onClick} className={`relative text-left ${row ? "order-2 min-w-0 flex-1" : ""}`}>
-        <p className="tone-text text-[0.75rem] font-bold uppercase tracking-[0.08em]" style={{ "--tone": tone } as CSSProperties}>
-          {eyebrow}
-        </p>
-        <p className={`mt-1 font-extrabold leading-tight tracking-[-0.02em] ${row ? "line-clamp-2 text-[1.1875rem]" : "line-clamp-1 text-[1.375rem]"}`}>{title}</p>
-        <p className={`text-[0.8125rem] text-muted ${row ? "mt-1.5 leading-snug" : "mt-0.5"}`}>{sub}</p>
-      </button>
-      <div className={`relative flex gap-2.5 ${row ? "order-1 w-[116px] flex-shrink-0" : "mt-3"}`}>{children}</div>
-    </section>
-  );
-}
-
-function MiniTile({ label, wide, onClick, children }: { label: string; wide?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`pressable relative flex h-[132px] min-w-0 items-center justify-center overflow-hidden rounded-[16px] bg-[radial-gradient(70%_60%_at_50%_35%,#34343b,#141417_75%)] ${wide ? "flex-[2]" : "flex-1"}`}
+      className={`pressable flex flex-shrink-0 snap-start flex-col text-left sm:w-auto sm:max-w-none ${only ? "w-full" : "w-[86%] max-w-[400px]"}`}
     >
-      {children}
-      <span className="numeral absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[0.75rem] font-bold text-black shadow">{label}</span>
+      <span
+        className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[22px] ${bare ? "bg-surface" : PRODUCT_STAGE}`}
+      >
+        {bare ? <span className="absolute inset-0">{children}</span> : children}
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/[0.06]" />
+      </span>
+      <span className="mt-3 block w-full min-w-0 px-0.5">
+        <span className={`flex items-center gap-1.5 truncate text-[0.6875rem] font-bold uppercase tracking-[0.1em] ${live ? "text-accent" : "text-muted"}`}>
+          {live && <span aria-hidden className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-accent" />}
+          {eyebrow}
+        </span>
+        <span className="mt-1 block truncate text-[1.25rem] font-bold leading-tight tracking-[-0.02em]">{title}</span>
+        <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">{sub}</span>
+        {price && <span className="mt-2 flex">{price}</span>}
+      </span>
     </button>
+  );
+}
+
+/** A price in SORZA Coins: the coin, then the amount. */
+function CoinPrice({ amount, size = "md" }: { amount: number; size?: "sm" | "md" }) {
+  return (
+    <span className={`numeral flex items-center gap-1 font-bold ${size === "sm" ? "text-[0.9375rem]" : "text-[1.0625rem]"}`}>
+      <PointsIcon className={size === "sm" ? "h-4 w-4" : "h-[1.125rem] w-[1.125rem]"} />
+      {amount.toLocaleString()}
+    </span>
   );
 }
 
@@ -765,12 +782,9 @@ function ProductCard({
   onOpen: () => void;
 }) {
   let media: React.ReactNode;
-  // One shape for everything, so every grid and shelf lines up.
-  const aspect = "aspect-[4/5]";
   let title: string;
   let price: React.ReactNode;
-  let badge: React.ReactNode = null;
-  const shipping = <span className="rounded-[6px] bg-[#34c759]/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-[#34c759]">Free shipping</span>;
+  let meta: React.ReactNode = null;
 
   if (product.kind === "tee") {
     title = `${product.design.name} Tee`;
@@ -781,32 +795,32 @@ function ProductCard({
     );
     price = <Price usd={TEE_FROM_CENTS} />;
     // Free shipping is said once, in the tees' heading; a drop says when it ends.
-    badge = product.design.endsAt ? (
-      <span className="truncate text-[0.75rem] font-semibold text-accent">
+    meta = product.design.endsAt ? (
+      <span className="truncate font-semibold text-accent">
         Ends in <DropCountdown endsAt={product.design.endsAt} />
       </span>
     ) : (
-      <span className="text-[0.75rem] font-medium text-muted">Heavy cotton</span>
+      <span className="truncate text-muted">Heavy cotton</span>
     );
   } else if (product.kind === "decal") {
-    title = `${RANK_LABELS[product.offer.tier]} rank decal · ${product.offer.carName}`;
+    title = `${RANK_LABELS[product.offer.tier]} rank decal`;
     media = (
       <span className={`absolute inset-0 flex items-center justify-center ${PRODUCT_STAGE}`}>
-        <StickerArt tier={product.offer.tier} className="h-[70%] w-[70%]" />
+        <StickerArt tier={product.offer.tier} className="h-[66%] w-[66%]" />
       </span>
     );
     price = <Price usd={decalPriceCents} />;
-    badge = shipping;
+    meta = <span className="truncate text-muted">{product.offer.carName} · Free shipping</span>;
   } else if (product.kind === "poster") {
-    title = `Build poster · ${product.offer.carName}`;
+    title = "Build poster";
     media = (
       <span className={`absolute inset-0 flex items-center justify-center ${PRODUCT_STAGE}`}>
-        <PosterPrint offer={product.offer} className="h-[82%]" />
+        <PosterPrint offer={product.offer} className="h-[80%]" />
       </span>
     );
     const sharp = product.offer.products.filter((p) => p.sharp).map((p) => p.priceCents);
     price = sharp.length > 0 ? <Price usd={Math.min(...sharp)} from /> : <span className="text-[0.75rem] text-muted">Photo too small</span>;
-    badge = shipping;
+    meta = <span className="truncate text-muted">{product.offer.carName} · Free shipping</span>;
   } else {
     const item = product.item;
     // Every cosmetic is shown worn (look-preview).
@@ -817,33 +831,39 @@ function ProductCard({
         <ItemTile item={item} previewLabel={previewLabel} media={previewMedia} />
       </span>
     );
-    badge = (
-      <span className="tone-text truncate text-[0.75rem] font-semibold" style={{ "--tone": RARITY_COLOR[rarity] } as CSSProperties}>
-        {RARITY_LABEL[rarity]}
-        {showCategory && <span className="font-medium text-muted"> · {GROUP_INFO[item.category]?.title ?? STORE_CATEGORY_LABELS[item.category]}</span>}
+    meta = (
+      <span className="truncate">
+        <span className="tone-text font-semibold" style={{ "--tone": RARITY_COLOR[rarity] } as CSSProperties}>
+          {RARITY_LABEL[rarity]}
+        </span>
+        {showCategory && <span className="text-muted"> · {GROUP_INFO[item.category]?.title ?? STORE_CATEGORY_LABELS[item.category]}</span>}
       </span>
     );
     price = owned ? (
-      <span className="text-[0.875rem] font-semibold text-muted">{equipped ? "Wearing" : "Owned"}</span>
+      <span className="flex items-center gap-1 text-[0.875rem] font-semibold text-muted">
+        {equipped && <CheckIcon className="h-3.5 w-3.5 text-accent" />}
+        {equipped ? "Wearing" : "Owned"}
+      </span>
     ) : item.streakOnly ? (
-      <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-muted">
+      <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-muted">
         <FlameIcon className="h-3.5 w-3.5" style={{ color: RARITY_COLOR.streak }} />
         Streak garage
       </span>
     ) : (
-      <span className="numeral flex items-center gap-1 text-[1rem] font-extrabold">
-        <PointsIcon className="h-4 w-4" />
-        {item.price.toLocaleString()}
-      </span>
+      <CoinPrice amount={item.price} size="sm" />
     );
   }
 
   return (
-    <button type="button" onClick={onOpen} className="pressable flex h-full w-full flex-col overflow-hidden rounded-[16px] bg-surface text-left ring-1 ring-border">
-      <span className={`relative block w-full overflow-hidden ${aspect} ${equipped ? "ring-2 ring-inset ring-accent" : ""}`}>
+    <button type="button" onClick={onOpen} className="pressable flex h-full w-full flex-col text-left">
+      <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-surface">
         {media}
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-0 rounded-[inherit] ring-inset ${equipped ? "ring-2 ring-accent" : "ring-1 ring-white/[0.06]"}`}
+        />
         {featured && (
-          <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-white">Featured</span>
+          <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.08em] text-white backdrop-blur-md">Featured</span>
         )}
         {owned && (
           <span
@@ -854,10 +874,10 @@ function ProductCard({
           </span>
         )}
       </span>
-      <span className="flex flex-1 flex-col gap-1 p-2.5">
+      <span className="flex flex-1 flex-col px-0.5 pt-2.5">
         <span className="line-clamp-1 text-[0.875rem] font-semibold leading-snug">{title}</span>
-        {badge && <span className="flex min-w-0">{badge}</span>}
-        <span className="mt-auto flex items-baseline justify-between gap-2 pt-0.5">{price}</span>
+        {meta && <span className="mt-0.5 flex min-w-0 text-[0.75rem]">{meta}</span>}
+        <span className="mt-auto flex items-baseline pt-1.5">{price}</span>
       </span>
     </button>
   );
@@ -866,10 +886,10 @@ function ProductCard({
 function Price({ usd, from }: { usd: number; from?: boolean }) {
   const [dollars, cents] = (usd / 100).toFixed(2).split(".");
   return (
-    <span className="numeral flex items-baseline font-extrabold">
-      {from && <span className="mr-1 text-[0.6875rem] font-semibold text-muted">from</span>}
+    <span className="numeral flex items-baseline font-bold">
+      {from && <span className="mr-1 text-[0.75rem] font-medium text-muted">From</span>}
       <span className="text-[0.75rem]">$</span>
-      <span className="text-[1.125rem] leading-none">{dollars}</span>
+      <span className="text-[1.0625rem] leading-none">{dollars}</span>
       <span className="text-[0.75rem]">.{cents}</span>
     </span>
   );
@@ -892,9 +912,9 @@ function OrdersList({ orders }: { orders: ShopOrder[] }) {
     );
   }
   return (
-    <ul className="flex flex-col gap-2 pb-2">
+    <ul className="flex flex-col pb-2">
       {orders.map((o) => (
-        <li key={o.id} className="flex items-center gap-3 rounded-[18px] bg-foreground/[0.04] p-3 ring-1 ring-border">
+        <li key={o.id} className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
           <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[12px] bg-foreground/[0.06]">
             {o.kind === "tee" ? <ShoppingBagIcon className="h-5 w-5" /> : o.kind === "decal" ? <GemIcon className="h-5 w-5" /> : <StarIcon className="h-5 w-5" />}
           </span>
@@ -1022,7 +1042,10 @@ function ItemDetail({
         </button>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="numeral text-center text-[0.875rem] font-semibold">You need {short.toLocaleString()} more Coins</p>
+          <p className="numeral text-center text-[0.8125rem] text-muted">
+            You have <span className="font-semibold text-foreground">{balance.toLocaleString()}</span> Coins. You need{" "}
+            <span className="font-semibold text-foreground">{short.toLocaleString()}</span> more.
+          </p>
           {packsEnabled ? (
             <button type="button" onClick={onGetPoints} className="pressable flex h-12 w-full items-center justify-center rounded-full bg-accent text-[0.9375rem] font-semibold text-accent-foreground">
               Get SORZA Coins

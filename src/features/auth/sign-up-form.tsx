@@ -41,6 +41,7 @@ export function SignUpForm() {
       <div>
         <Label htmlFor="username">Username</Label>
         <Input
+          className="border-transparent bg-fill"
           id="username"
           name="username"
           autoComplete="username"
@@ -58,6 +59,7 @@ export function SignUpForm() {
       <div>
         <Label htmlFor="email">Email</Label>
         <Input
+          className="border-transparent bg-fill"
           id="email"
           name="email"
           type="email"
@@ -71,6 +73,7 @@ export function SignUpForm() {
       <div>
         <Label htmlFor="password">Password</Label>
         <Input
+          className="border-transparent bg-fill"
           id="password"
           name="password"
           type="password"

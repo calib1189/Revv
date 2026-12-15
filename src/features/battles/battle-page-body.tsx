@@ -60,24 +60,55 @@ export function BattlePageBody({
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-8 px-4 pb-16 pt-8 sm:px-6">
-        <section className="glass-raised elev-1 rounded-[22px] p-5 text-[0.875rem] leading-relaxed text-muted">
-          <p className="mb-2 text-[0.9375rem] font-semibold text-foreground">How it works</p>
-          <p>
-            Every day at midnight Central, three new matchups go up between approved builds. Vote in each for the better
-            one: +{BATTLE_POINTS.voted} Coins for voting and +{BATTLE_POINTS.calledIt} more if you call a winner, once a
-            day each. Results show the next day.
-          </p>
-          <p className="mt-2">
-            The winning car&apos;s owner gets +{BATTLE_POINTS.win} Coins, or +{BATTLE_POINTS.upsetWin} for an upset: when
-            the crowd picks the car SORZA scored lower. Scores stay hidden until you vote, so you judge the build, not the
-            number.
-          </p>
-          <p className="mt-2">
-            Want your car in sooner? Skip the line from your car&apos;s page for {SKIP_LINE.price} Coins. Your car leads one of
-            the next battles against the closest score, and if it doesn&apos;t get one within {SKIP_LINE.expiresDays} days, the
-            Coins come back.
-          </p>
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-10 px-4 pb-16 pt-8 sm:px-6">
+        <section aria-labelledby="battle-how" className="flex flex-col gap-3">
+          <h2 id="battle-how" className="px-0.5 text-[1.375rem] font-bold tracking-[-0.02em]">
+            How it works
+          </h2>
+          <ol className="flex flex-col text-[0.875rem] leading-relaxed text-muted">
+            {[
+              {
+                title: "Vote",
+                body: (
+                  <>
+                    Every day at midnight Central, three new matchups go up between approved builds. Vote in each for
+                    the better one: +{BATTLE_POINTS.voted} Coins for voting and +{BATTLE_POINTS.calledIt} more if you
+                    call a winner, once a day each. Results show the next day.
+                  </>
+                ),
+              },
+              {
+                title: "Win",
+                body: (
+                  <>
+                    The winning car&apos;s owner gets +{BATTLE_POINTS.win} Coins, or +{BATTLE_POINTS.upsetWin} for an
+                    upset: when the crowd picks the car SORZA scored lower. Scores stay hidden until you vote, so you
+                    judge the build, not the number.
+                  </>
+                ),
+              },
+              {
+                title: "Skip the line",
+                body: (
+                  <>
+                    Want your car in sooner? Skip the line from your car&apos;s page for {SKIP_LINE.price} Coins. Your
+                    car leads one of the next battles against the closest score, and if it doesn&apos;t get one within{" "}
+                    {SKIP_LINE.expiresDays} days, the Coins come back.
+                  </>
+                ),
+              },
+            ].map((step, i) => (
+              <li key={step.title} className={`flex gap-4 py-3.5 ${i > 0 ? "border-t border-border" : ""}`}>
+                <span className="numeral w-5 flex-shrink-0 pt-px text-[1.0625rem] font-semibold leading-snug text-foreground/40">
+                  {i + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[0.9375rem] font-semibold text-foreground">{step.title}</span>
+                  <span className="mt-0.5 block">{step.body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <PastBattles battles={past} seeAll />

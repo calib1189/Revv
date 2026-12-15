@@ -24,7 +24,7 @@ export function TermsCheckbox({
     <div className="flex flex-col gap-2">
       <label
         id={TERMS_CHECKBOX_ID}
-        className={`flex cursor-pointer items-start gap-3 rounded-2xl glass-inset px-3.5 py-3 transition-[outline-color] ${
+        className={`flex cursor-pointer items-start gap-3 rounded-2xl px-1 py-1 transition-[outline-color] ${
           attention ? "outline-2 outline-offset-2 outline-accent" : "outline-2 outline-offset-2 outline-transparent"
         }`}
       >

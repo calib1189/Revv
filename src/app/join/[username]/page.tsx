@@ -8,12 +8,13 @@ import { getProfileByUsername } from "@/lib/db/profiles";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { listVehiclesByOwner } from "@/lib/db/vehicles";
 import { listActiveBuildsByVehicleIds } from "@/lib/db/builds";
-import { RANK_LABELS, rankForScore } from "@/lib/rating/rank";
+import { RANK_LABELS, RANK_TEXT_COLORS, rankForScore } from "@/lib/rating/rank";
+import { RANK_MATERIAL_ICONS } from "@/features/garage/rank-material-icons";
 import { formatScore } from "@/lib/rating/share-text";
 import { Avatar } from "@/features/feed/avatar";
 import { RememberInviter } from "@/features/invites/remember-inviter";
 import { MediaImg } from "@/components/ui/media-img";
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
 
 type Props = { params: Promise<{ username: string }> };
 
@@ -65,70 +66,81 @@ export default async function JoinPage({ params }: Props) {
     : null;
   const isSelf = viewer?.id === inviter.id;
 
+  const tier = featured?.score != null ? rankForScore(featured.score) : null;
+  const TierIcon = tier ? RANK_MATERIAL_ICONS[tier] : null;
+  const cta = "h-12 w-full text-[1rem] font-semibold";
+
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-12 sm:pt-10">
       {!viewer && <RememberInviter username={inviter.username} />}
 
-      <div className="animate-section-rise glass-raised elev-3 overflow-hidden rounded-[32px]">
-        {carUrl ? (
-          <div className="relative aspect-[4/3] w-full bg-surface">
-            <MediaImg src={carUrl} sizes="(max-width: 640px) 100vw, 384px" className="h-full w-full object-cover" loading="eager" />
-            {featured?.score != null && (
-              <span className="numeral absolute bottom-3 right-3 rounded-full bg-black/65 px-3 py-1 text-[0.8125rem] font-semibold text-white backdrop-blur">
-                {formatScore(featured.score)} · {RANK_LABELS[rankForScore(featured.score)]}
+      {/* Their car, big: the photo is the pitch. It fades into the page
+          where the invite text begins, no card around it. */}
+      {carUrl ? (
+        <div className="animate-section-rise relative aspect-[4/5] max-h-[60dvh] w-full overflow-hidden bg-surface sm:rounded-[28px]">
+          <MediaImg src={carUrl} sizes="(max-width: 640px) 100vw, 448px" className="h-full w-full object-cover" loading="eager" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background via-background/60 to-transparent" />
+          {tier && TierIcon && featured?.score != null && (
+            <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-black/55 py-1.5 pl-2 pr-3 text-white backdrop-blur-md">
+              <TierIcon className="h-[18px] w-[18px]" />
+              <span className="numeral text-[0.9375rem] leading-none">{formatScore(featured.score)}</span>
+              <span className="micro-label" style={{ color: RANK_TEXT_COLORS[tier] }}>
+                {RANK_LABELS[tier]}
               </span>
-            )}
-          </div>
-        ) : (
-          <div className="flex justify-center pt-8">
-            <Image src="/logo-full-v2.png" alt="SORZA" width={120} height={120} quality={100} priority />
-          </div>
-        )}
-
-        <div className="flex flex-col items-center px-6 pb-7 pt-6 text-center">
-          <Avatar username={inviter.username} avatarUrl={avatarUrl} className="h-16 w-16 text-2xl" />
-          <h1 className="mt-3 text-balance text-[1.5rem] font-bold leading-tight tracking-[-0.025em]">
-            @{inviter.username} invited you to SORZA
-          </h1>
-          <p className="mt-2 text-[0.9375rem] leading-snug text-muted">
-            {carName ? `See their ${carName}, then log your own build. ` : "Log your build. "}
-            AI rates it out of 100 and ranks it against everyone else&apos;s.
-          </p>
-
-          {isSelf ? (
-            <>
-              <p className="mt-6 text-[0.875rem] text-muted">This is your invite link.</p>
-              <Link href="/invite" className="mt-3 w-full">
-                <Button className="h-12 w-full text-[1rem] font-semibold">See your invites</Button>
-              </Link>
-            </>
-          ) : viewer ? (
-            <Link href={`/u/${inviter.username}`} className="mt-6 w-full">
-              <Button className="h-12 w-full text-[1rem] font-semibold">See @{inviter.username}&apos;s profile</Button>
-            </Link>
-          ) : (
-            <>
-              <Link href="/signup" className="mt-6 w-full">
-                <Button className="h-12 w-full text-[1rem] font-semibold">Create your account</Button>
-              </Link>
-              <Link href="/get" className="mt-3 w-full">
-                <Button variant="secondary" className="h-12 w-full text-[1rem] font-semibold">
-                  Get the iPhone app
-                </Button>
-              </Link>
-              <p className="mt-4 text-[0.8125rem] leading-snug text-muted">
-                Signing up in the app? Enter <span className="font-semibold text-foreground">@{inviter.username}</span>{" "}
-                when it asks who invited you.
-              </p>
-              <p className="mt-4 text-[0.875rem] text-muted">
-                Already on SORZA?{" "}
-                <Link href="/login" className="font-semibold text-accent">
-                  Log in
-                </Link>
-              </p>
-            </>
+            </span>
           )}
         </div>
+      ) : (
+        <div className="flex justify-center pt-14">
+          <Image src="/logo-full-v2.png" alt="SORZA" width={120} height={120} quality={100} priority />
+        </div>
+      )}
+
+      <div className={`relative flex flex-col items-center px-6 text-center ${carUrl ? "-mt-12" : "mt-8"}`}>
+        <Avatar
+          username={inviter.username}
+          avatarUrl={avatarUrl}
+          className="h-[72px] w-[72px] text-2xl ring-4 ring-background"
+        />
+        <h1 className="mt-4 text-balance text-[1.75rem] font-bold leading-[1.1] tracking-[-0.03em]">
+          @{inviter.username} invited you to SORZA
+        </h1>
+        <p className="mt-3 max-w-xs text-[0.9375rem] leading-snug text-muted">
+          {carName ? `That's their ${carName}. Log your own build, ` : "Log your build, "}
+          get it rated out of 100 by AI and see where it ranks.
+        </p>
+
+        {isSelf ? (
+          <>
+            <p className="mt-8 text-[0.875rem] text-muted">This is your invite link.</p>
+            <Link href="/invite" className={buttonClassName("primary", `mt-3 ${cta}`)}>
+              See your invites
+            </Link>
+          </>
+        ) : viewer ? (
+          <Link href={`/u/${inviter.username}`} className={buttonClassName("primary", `mt-8 ${cta}`)}>
+            See @{inviter.username}&apos;s profile
+          </Link>
+        ) : (
+          <>
+            <Link href="/signup" className={buttonClassName("primary", `mt-8 ${cta}`)}>
+              Create your account
+            </Link>
+            <Link href="/get" className={buttonClassName("secondary", `mt-3 ${cta}`)}>
+              Get the iPhone app
+            </Link>
+            <p className="mt-5 max-w-xs text-[0.8125rem] leading-snug text-muted">
+              Signing up in the app? Enter <span className="font-semibold text-foreground">@{inviter.username}</span>{" "}
+              when it asks who invited you.
+            </p>
+            <p className="mt-6 text-[0.875rem] text-muted">
+              Already on SORZA?{" "}
+              <Link href="/login" className="-my-3 inline-block py-3 font-semibold text-accent">
+                Log in
+              </Link>
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

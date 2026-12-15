@@ -61,15 +61,18 @@ export function Sheet({
         aria-label="Close"
         tabIndex={-1}
         onClick={onClose}
-        className="animate-fade-in absolute inset-0 bg-black/60"
+        className="animate-fade-in absolute inset-0 bg-black/55"
       />
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="glass-raised relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[28px] pb-[env(safe-area-inset-bottom)] outline-none animate-sheet-up sm:mb-6 sm:rounded-[28px]"
+        className="sheet-surface relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[28px] pb-[env(safe-area-inset-bottom)] outline-none animate-sheet-up sm:mb-6 sm:rounded-[28px]"
       >
-        <div className="flex items-center justify-between gap-3 py-1.5 pl-5 pr-2.5">
-          <h2 className="min-w-0 truncate text-[1.0625rem] font-semibold tracking-[-0.01em]">{title}</h2>
+        {/* The grabber: says "this is a sheet" at a glance, the way every
+            iOS sheet does. Decorative; Close and the backdrop dismiss. */}
+        <div aria-hidden className="mx-auto mt-2 h-[5px] w-9 flex-shrink-0 rounded-full bg-foreground/20 sm:hidden" />
+        <div className="flex items-center justify-between gap-3 pb-1 pl-5 pr-2.5 pt-0.5 sm:pt-2">
+          <h2 className="min-w-0 truncate text-[1.1875rem] font-bold tracking-[-0.02em]">{title}</h2>
           {/* 44px to tap, 32px to see. */}
           <button
             type="button"

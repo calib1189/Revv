@@ -19,6 +19,7 @@ import { useLongPress } from "@/features/feed/use-long-press";
 import { useSoundSegment } from "@/features/feed/use-sound-segment";
 import {
   ChatBubbleIcon,
+  ChevronRightIcon,
   EyeIcon,
   HeartIcon,
   MusicIcon,
@@ -28,6 +29,8 @@ import {
   WheelIcon,
 } from "@/components/ui/icons";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
+import { RANK_LABELS, RANK_TEXT_COLORS, rankForScore } from "@/lib/rating/rank";
+import { formatScore } from "@/lib/rating/share-text";
 import { MediaImg } from "@/components/ui/media-img";
 import { formatCompactNumber } from "@/lib/format/compact-number";
 import { relativeTime } from "@/lib/format/relative-time";
@@ -41,7 +44,11 @@ import { videoFillsScreen } from "@/features/feed/video-fit";
  * legible over a bright frame without a box behind it. */
 /** Feed photos are drawn edge to edge. */
 export const FEED_IMAGE_SIZES = "100vw";
-const ON_VIDEO_SHADOW ="[filter:drop-shadow(0_1px_4px_rgb(0_0_0/0.55))]";
+const ON_VIDEO_SHADOW = "[filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.5))]";
+/** Every control in the action rail: the icon in a 44px column, its
+ * count underneath. */
+const RAIL_ITEM = `pressable flex w-12 flex-col items-center gap-[3px] text-white ${ON_VIDEO_SHADOW}`;
+const RAIL_COUNT = "numeral text-[0.75rem] font-semibold leading-none tracking-[-0.01em] text-white/95";
 
 /** The feed scrolls inside its own container, and an observer rooted at
  * the viewport sees everything clipped by it as hidden, whatever its
@@ -136,11 +143,11 @@ function RailAction({
 }) {
   const inner = (
     <>
-      <span className="flex h-10 w-10 items-center justify-center">{children}</span>
-      {caption && <span className="numeral text-[0.6875rem] font-semibold leading-none">{caption}</span>}
+      <span className="flex h-11 w-11 items-center justify-center">{children}</span>
+      {caption && <span className={RAIL_COUNT}>{caption}</span>}
     </>
   );
-  const className = `pressable flex flex-col items-center gap-0.5 text-white ${ON_VIDEO_SHADOW}`;
+  const className = RAIL_ITEM;
   if (href) {
     return (
       <Link href={href} aria-label={label} className={className}>
@@ -172,7 +179,7 @@ function LikeAction({
   burstKey: number;
 }) {
   const heart = (
-    <span className="relative flex h-10 w-10 items-center justify-center">
+    <span className="relative flex h-11 w-11 items-center justify-center">
       {liked && burstKey > 0 && (
         <span
           key={`ring-${burstKey}`}
@@ -188,13 +195,13 @@ function LikeAction({
     </span>
   );
   const caption = count > 0 ? formatCompactNumber(count) : null;
-  const className = `pressable flex flex-col items-center gap-0.5 text-white ${ON_VIDEO_SHADOW}`;
+  const className = RAIL_ITEM;
 
   if (!isAuthenticated) {
     return (
       <Link href="/login" aria-label="Log in to like" className={className}>
         {heart}
-        {caption && <span className="numeral text-[0.6875rem] font-semibold leading-none">{caption}</span>}
+        {caption && <span className={RAIL_COUNT}>{caption}</span>}
       </Link>
     );
   }
@@ -850,7 +857,7 @@ function PhotoMedia({
       {urls.length > 1 && (
         <div
           aria-label={`Photo ${index + 1} of ${urls.length}`}
-          className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5"
+          className="pointer-events-none absolute inset-x-0 bottom-[7px] flex justify-center gap-1.5"
         >
           {urls.map((url, i) => (
             <span
@@ -907,6 +914,21 @@ function Caption({ text, onExpandedChange }: { text: string; onExpandedChange: (
         </button>
       )}
     </div>
+  );
+}
+
+/** The tagged car's own SORZA score, inside its pill, in its tier's color. */
+function ScoreChip({ score }: { score: number }) {
+  const tier = rankForScore(score);
+  return (
+    <span
+      title={`SORZA score · ${RANK_LABELS[tier]}`}
+      aria-label={`SORZA score ${formatScore(score)}, ${RANK_LABELS[tier]}`}
+      className="numeral flex-shrink-0 text-[0.8125rem] font-bold tracking-[-0.01em]"
+      style={{ color: RANK_TEXT_COLORS[tier] }}
+    >
+      {formatScore(score)}
+    </span>
   );
 }
 
@@ -1081,13 +1103,23 @@ export function SwipeSlide({
           />
         ))}
 
-      {/* Scrims: a light one under the floating top bar, and one along
-          the bottom under the caption that deepens when it opens. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/40 to-transparent" />
+      {/* Scrims: a light one under the floating top bar, and an eased one
+          along the bottom under the caption. Opening a long caption fades
+          a deeper one in over it, so the text stays readable over any
+          frame (opacity only, so it never re-lays out the slide). */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/45 to-transparent" />
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t transition-[height,opacity] duration-300 ${
-          captionOpen ? "h-[70%] from-black/85 via-black/55 to-transparent" : "h-[45%] from-black/70 via-black/20 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]"
+        style={{
+          background:
+            "linear-gradient(to top, rgb(0 0 0 / 0.74) 0%, rgb(0 0 0 / 0.5) 22%, rgb(0 0 0 / 0.2) 52%, transparent 100%)",
+        }}
+      />
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-[80%] transition-opacity duration-300 ease-[var(--ease-ios)] ${
+          captionOpen ? "opacity-100" : "opacity-0"
         }`}
+        style={{ background: "linear-gradient(to top, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%)" }}
       />
 
       <PostContextMenu
@@ -1108,30 +1140,29 @@ export function SwipeSlide({
       />
 
       {/* Who, what car, what they said, what's playing. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-5">
-        <div className="pointer-events-auto min-w-0 max-w-[calc(100%-4.25rem)] text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.5)]">
-          <div className="flex items-center gap-1.5">
-            <Link
-              href={`/u/${data.authorUsername}?from=${data.post.id}`}
-              className="truncate text-[1.0625rem] font-bold tracking-[-0.01em]"
-            >
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 pb-5 pl-4 pr-[4.5rem]">
+        <div className="pointer-events-auto min-w-0 text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Link href={profileHref} className="truncate text-[1.0625rem] font-bold tracking-[-0.015em]">
               {data.authorUsername}
             </Link>
-            {data.authorIsVerified && <VerifiedBadge onMedia className="h-[17px] w-[17px]" />}
-            <span className="flex-shrink-0 text-[0.8125rem] text-white/60" suppressHydrationWarning>
+            {data.authorIsVerified && <VerifiedBadge onMedia className="h-[17px] w-[17px] flex-shrink-0" />}
+            <span className="flex-shrink-0 text-[0.8125rem] font-medium text-white/60" suppressHydrationWarning>
               · {relativeTime(data.post.created_at)}
             </span>
           </div>
 
-          {((data.vehicleTitle && data.post.vehicle_id) || data.crew) && (
-            <div className="mt-1.5 flex max-w-full flex-wrap gap-1.5">
-              {data.vehicleTitle && data.post.vehicle_id && (
+          {(carHref || data.crew) && (
+            <div className="mt-2 flex max-w-full flex-wrap gap-1.5">
+              {carHref && (
                 <Link
-                  href={`/garage/${data.post.vehicle_id}?from=${data.post.id}`}
-                  className="pressable inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/15 py-1 pl-2 pr-2.5 text-[0.8125rem] font-semibold backdrop-blur-md [text-shadow:none]"
+                  href={carHref}
+                  className="pressable inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-black/30 pl-2.5 pr-2 text-[0.8125rem] font-semibold ring-1 ring-inset ring-white/15 backdrop-blur-md [text-shadow:none]"
                 >
-                  <WheelIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                  <WheelIcon className="h-4 w-4 flex-shrink-0 text-white/80" />
                   <span className="truncate">{data.vehicleTitle}</span>
+                  {data.vehicleRatingScore != null && <ScoreChip score={data.vehicleRatingScore} />}
+                  <ChevronRightIcon className="-ml-0.5 h-3.5 w-3.5 flex-shrink-0 text-white/50" />
                 </Link>
               )}
               {data.crew && <CrewTag crew={data.crew.crew} logoUrl={data.crew.logoUrl} onMedia />}
@@ -1139,17 +1170,14 @@ export function SwipeSlide({
           )}
 
           {displayedCaption && (
-            <div className="mt-1.5">
+            <div className="mt-2">
               <Caption text={displayedCaption} onExpandedChange={setCaptionOpen} />
             </div>
           )}
 
-          <div className="mt-2 flex items-center gap-3 text-[0.8125rem] text-white/85">
+          <div className="mt-2.5 flex items-center gap-3 text-[0.8125rem] font-medium text-white/85">
             {isVideo && !data.soundId && (
-              <Link
-                href={`/u/${data.authorUsername}?from=${data.post.id}`}
-                className="flex min-w-0 max-w-[13rem] items-center gap-1.5"
-              >
+              <Link href={profileHref} className="flex min-w-0 max-w-[13rem] items-center gap-1.5">
                 <MusicIcon className="h-3.5 w-3.5 flex-shrink-0" />
                 <span className="truncate">Original sound · {data.authorUsername}</span>
               </Link>
@@ -1161,9 +1189,12 @@ export function SwipeSlide({
                     type="button"
                     onClick={togglePhotoSound}
                     aria-label={photoSoundMuted ? "Turn sound on" : "Turn sound off"}
-                    className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-md"
+                    // A 44px target around a small visible chip.
+                    className="-my-2.5 -ml-2.5 flex h-11 w-11 flex-shrink-0 items-center justify-center"
                   >
-                    <VolumeIcon muted={photoSoundMuted} className="h-3.5 w-3.5" />
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
+                      <VolumeIcon muted={photoSoundMuted} className="h-3.5 w-3.5" />
+                    </span>
                   </button>
                 ) : (
                   <MusicIcon className="h-3.5 w-3.5 flex-shrink-0" />
@@ -1176,7 +1207,10 @@ export function SwipeSlide({
                 </Link>
               </div>
             ) : null}
-            <span className="flex flex-shrink-0 items-center gap-1 text-white/60">
+            <span
+              className="flex flex-shrink-0 items-center gap-1 text-white/60"
+              aria-label={`${formatCompactNumber(data.viewCount)} views`}
+            >
               <EyeIcon className="h-3.5 w-3.5" />
               <span className="numeral">{formatCompactNumber(data.viewCount)}</span>
             </span>
@@ -1185,8 +1219,8 @@ export function SwipeSlide({
       </div>
 
       {/* The action rail. */}
-      <div className="absolute bottom-5 right-1.5 flex w-12 flex-col items-center gap-2.5">
-        <div className="relative mb-1.5">
+      <div className="absolute bottom-5 right-1 flex w-14 flex-col items-center gap-3">
+        <div className="relative mb-2">
           {data.authorStory ? (
             // Has a story up: the avatar plays it, the way it does everywhere.
             <StoryRing authorId={data.authorId} state={data.authorStory} label={`@${data.authorUsername}'s story`} width={2}>
@@ -1195,7 +1229,7 @@ export function SwipeSlide({
               </RankFrame>
             </StoryRing>
           ) : (
-            <Link href={`/u/${data.authorUsername}?from=${data.post.id}`} aria-label={`@${data.authorUsername}'s profile`}>
+            <Link href={profileHref} aria-label={`@${data.authorUsername}'s profile`} className="pressable block">
               <RankFrame score={data.authorBestRatingScore} compact hideBadge className="rounded-full">
                 <Avatar
                   username={data.authorUsername}
@@ -1227,7 +1261,7 @@ export function SwipeSlide({
           label="Comments"
           caption={commentCount > 0 ? formatCompactNumber(commentCount) : null}
         >
-          <ChatBubbleIcon className="h-[28px] w-[28px]" />
+          <ChatBubbleIcon className="h-[29px] w-[29px]" />
         </RailAction>
 
         <SaveButton

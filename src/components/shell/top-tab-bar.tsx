@@ -92,7 +92,7 @@ export function TopTabBar({ username = null }: { username?: string | null }) {
   return (
     <header
       className={`sticky top-0 z-[15] isolate rounded-none pt-[env(safe-area-inset-top)] will-change-transform ${
-        isImmersive ? "border-none bg-transparent" : "glass-raised border-x-0 border-t-0"
+        isImmersive ? "bg-transparent" : "app-bar app-bar-top"
       }`}
     >
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-3">
@@ -174,28 +174,28 @@ export function TopTabBar({ username = null }: { username?: string | null }) {
           )}
         </nav>
 
-        <div className="flex flex-shrink-0 items-center gap-1">
+        <div className="-mr-1 flex flex-shrink-0 items-center">
           <Link
             href="/search"
             aria-label="Search"
-            className={`pressable flex h-11 w-9 items-center justify-center rounded-full ${
+            className={`pressable flex h-11 w-10 items-center justify-center rounded-full ${
               isImmersive
                 ? "text-white/85 [filter:drop-shadow(0_1px_3px_rgb(0_0_0_/_0.7))] hover:text-white"
-                : "text-muted hover:text-foreground"
+                : "text-foreground/80 hover:text-foreground"
             }`}
           >
-            <SearchIcon className="h-[1.125rem] w-[1.125rem]" />
+            <SearchIcon className="h-[1.3125rem] w-[1.3125rem]" />
           </Link>
           <Link
             href="/store"
             aria-label="Shop"
-            className={`pressable relative flex h-11 w-9 items-center justify-center rounded-full ${
+            className={`pressable relative flex h-11 w-10 items-center justify-center rounded-full ${
               isImmersive
                 ? "text-white/85 [filter:drop-shadow(0_1px_3px_rgb(0_0_0_/_0.7))] hover:text-white"
-                : "text-muted hover:text-foreground"
+                : "text-foreground/80 hover:text-foreground"
             }`}
           >
-            <StorefrontIcon className="h-5 w-5" />
+            <StorefrontIcon className="h-[1.3125rem] w-[1.3125rem]" />
           </Link>
         </div>
       </div>

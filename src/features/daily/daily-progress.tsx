@@ -38,7 +38,7 @@ export function DailyProgress({
 }) {
   const lit = streak.activeToday && streak.current > 0;
   const status = lit
-    ? "day streak. Kept for today"
+    ? "Kept for today"
     : streak.atRisk
       ? "Missed yesterday. Open SORZA today"
       : streak.current > 0
@@ -51,21 +51,24 @@ export function DailyProgress({
           with your points tucked to one side. */}
       <div className="flex items-center gap-3.5">
         <span
-          className={`flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full ${
+          className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full ${
             lit ? "bg-accent/15 text-accent" : "bg-foreground/[0.06] text-muted"
           }`}
         >
-          <FlameIcon className={`h-8 w-8 ${lit ? "flame-flicker" : ""}`} />
+          <FlameIcon className={`h-7 w-7 ${lit ? "flame-flicker" : ""}`} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="numeral text-[2.25rem] font-bold leading-none tracking-[-0.03em]">{streak.current}</p>
+          <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+            <span className="numeral text-[2.25rem] font-bold leading-none tracking-[-0.03em]">{streak.current}</span>
+            <span className="text-[0.9375rem] font-semibold">day streak</span>
+          </p>
           <p className={`mt-1 text-[0.8125rem] font-medium ${lit || streak.current === 0 ? "text-muted" : "text-accent"}`}>
             {status}
           </p>
         </div>
         <Link
           href="/store"
-          className="pressable numeral flex flex-shrink-0 items-center gap-1 self-start rounded-full bg-foreground/[0.06] py-1.5 pl-2.5 pr-2 text-[0.8125rem] font-semibold"
+          className="pressable numeral flex h-9 flex-shrink-0 items-center gap-1 rounded-full bg-foreground/[0.06] pl-2.5 pr-2 text-[0.8125rem] font-semibold"
           aria-label={`${points} Coins`}
         >
           <PointsIcon className="h-4 w-4" />
@@ -97,7 +100,7 @@ export function RideEntryCard({ total, rated }: { total: number; rated: number }
     <Link href="/daily/rate" className="pressable glass-raised elev-1 flex items-center gap-4 rounded-[22px] p-4">
       <span
         className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[14px] ${
-          done ? "bg-accent/15 text-accent" : "bg-accent text-white"
+          done ? "bg-foreground/[0.06] text-muted" : "bg-accent/15 text-accent"
         }`}
       >
         {done ? <CheckIcon className="h-6 w-6" /> : <StarIcon className="h-6 w-6" />}

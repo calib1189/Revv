@@ -30,6 +30,7 @@ export function CommentSheet({
   isAuthenticated,
   initialCount,
   onCountChange,
+  initialData = null,
 }: {
   postId: string;
   isOpen: boolean;
@@ -39,8 +40,10 @@ export function CommentSheet({
   /** Keeps the count on the feed's comment button in step with what this
    * sheet actually loaded and posted. */
   onCountChange?: (count: number) => void;
+  /** Comments already in hand; the sheet then skips its first fetch. */
+  initialData?: CommentSheetData | null;
 }) {
-  const [data, setData] = useState<CommentSheetData | null>(null);
+  const [data, setData] = useState<CommentSheetData | null>(initialData);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
   const [count, setCount] = useState(initialCount);
   const [replyTarget, setReplyTarget] = useState<CommentWithAuthor | null>(null);

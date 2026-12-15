@@ -34,7 +34,9 @@ function SmallWidget({
   delay,
 }: {
   icon: ReactNode;
-  tint: string;
+  /** Leave out for the quiet default (muted); the house style keeps colour
+   * for the score and the one primary action. */
+  tint?: string;
   value: string;
   label: string;
   delay: number;
@@ -44,15 +46,12 @@ function SmallWidget({
       className="animate-section-rise glass-raised elev-1 flex aspect-square min-w-0 flex-col justify-between rounded-[22px] p-3.5 sm:aspect-auto sm:min-h-[132px] sm:p-4"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <span
-        className="flex h-8 w-8 items-center justify-center rounded-full [&>svg]:h-4 [&>svg]:w-4"
-        style={{ background: `color-mix(in srgb, ${tint} 18%, transparent)`, color: tint }}
-      >
+      <span className="flex h-5 w-5 items-center text-muted [&>svg]:h-[18px] [&>svg]:w-[18px]" style={tint ? { color: tint } : undefined}>
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="numeral truncate text-[1.375rem] leading-none sm:text-[1.625rem]">{value}</p>
-        <p className="mt-1 truncate text-[0.75rem] font-medium text-muted">{label}</p>
+        <p className="numeral truncate text-[1.625rem] font-bold leading-none tracking-[-0.04em] sm:text-[1.875rem]">{value}</p>
+        <p className="micro-label mt-1.5 truncate text-muted">{label}</p>
       </div>
     </div>
   );
@@ -162,14 +161,12 @@ export function GarageStatPanel({ stats }: { stats: GarageStats }) {
       <div className="grid grid-cols-3 gap-3">
         <SmallWidget
           icon={<WrenchIcon />}
-          tint="#ff9f0a"
           value={formatCompactNumber(stats.modCount)}
           label={stats.modCount === 1 ? "Mod" : "Mods"}
           delay={60}
         />
         <SmallWidget
           icon={<GemIcon />}
-          tint="#30d158"
           // Compact ($18K) in a widget this size — the exact figure
           // lives on each car's budget card.
           value={
@@ -184,7 +181,6 @@ export function GarageStatPanel({ stats }: { stats: GarageStats }) {
         />
         <SmallWidget
           icon={<WheelIcon />}
-          tint="#0a84ff"
           value={String(stats.vehicleCount)}
           label={stats.vehicleCount === 1 ? "Car" : "Cars"}
           delay={140}

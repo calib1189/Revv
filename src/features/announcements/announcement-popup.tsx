@@ -9,6 +9,7 @@ import type { AnnouncementPopupData } from "@/features/announcements/load-announ
 import { Avatar } from "@/features/feed/avatar";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { CloseIcon, VolumeIcon } from "@/components/ui/icons";
+import { MediaImg } from "@/components/ui/media-img";
 
 /** The pop-up post (0137): shown once, a beat after the app opens, as a
  * card over a dimmed app. The X, a tap anywhere outside the card, or
@@ -87,10 +88,14 @@ export function AnnouncementPopup({ data }: { data: AnnouncementPopupData }) {
           ) : (
             // The whole photo, never cropped, over a blurred copy of itself.
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- blurred fill behind the whole photo */}
-              <img key={`${item.url}-bg`} src={item.url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- the post's own full image, shown once */}
-              <img key={item.url} src={item.url} alt="" className="animate-fade-in absolute inset-0 h-full w-full object-contain" />
+              {/* Both through the image optimizer (MediaImg): the raw
+                  upload is often 2MB+ off a phone, and every byte served
+                  from Storage is billed. The blurred fill only needs a
+                  thumbnail. */}
+              <span aria-hidden className="absolute inset-0 scale-110 opacity-50 blur-2xl">
+                <MediaImg key={`${item.url}-bg`} src={item.url} sizes="64px" className="h-full w-full object-cover" />
+              </span>
+              <MediaImg key={item.url} src={item.url} sizes="(min-width: 432px) 400px, calc(100vw - 2rem)" loading="eager" className="animate-fade-in absolute inset-0 h-full w-full object-contain" />
             </>
           )}
 

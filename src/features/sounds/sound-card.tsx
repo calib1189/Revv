@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { MusicIcon, PlayIcon, PauseIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, PlayIcon, PauseIcon } from "@/components/ui/icons";
+import { SoundCover } from "@/features/sounds/sound-cover";
 import { formatCompactNumber } from "@/lib/format/compact-number";
 import type { Sound } from "@/lib/db/sounds";
 
@@ -31,38 +32,46 @@ export function SoundCard({
   onSelect?: () => void;
 }) {
   const label = (
-    <>
-      <p className="truncate text-sm font-medium">{sound.title}</p>
-      <p className="truncate text-xs text-muted">
-        {sound.artist_name || "Unknown artist"} · {formatCompactNumber(usageCount)} video
+    <span className="min-w-0 flex-1">
+      <span className="block truncate text-[0.9375rem] font-semibold leading-tight">{sound.title}</span>
+      <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">
+        {sound.artist_name || "Unknown artist"} · <span className="numeral">{formatCompactNumber(usageCount)}</span> video
         {usageCount === 1 ? "" : "s"}
-      </p>
-    </>
+      </span>
+    </span>
   );
 
   const targetClassName =
-    "flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 pr-3 text-left transition-colors";
+    "flex min-h-14 min-w-0 flex-1 items-center gap-3 self-stretch text-left transition-opacity duration-150 active:opacity-60";
 
   return (
-    <div className="glass-inset flex items-center gap-2 rounded-xl pl-3 transition-colors hover:bg-white/5">
+    <div className="flex items-center gap-3 py-2">
+      {/* The tile is the play button: its note turns to moving bars while
+          it plays. */}
       <button
         type="button"
         onClick={onTogglePlay}
         aria-label={isPlaying ? `Pause ${sound.title}` : `Play ${sound.title}`}
-        className="glass-inset flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-foreground"
+        aria-pressed={isPlaying}
+        className="pressable relative flex-shrink-0 rounded-[13px]"
       >
-        {isPlaying ? <PauseIcon className="h-4 w-4" /> : <PlayIcon className="h-4 w-4" />}
+        <SoundCover seed={sound.id} playing={isPlaying} size="md" />
+        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-background ring-2 ring-background">
+          {isPlaying ? <PauseIcon className="h-2.5 w-2.5" /> : <PlayIcon className="ml-px h-2.5 w-2.5" />}
+        </span>
       </button>
 
       {href ? (
         <Link href={href} className={targetClassName}>
-          <span className="min-w-0 flex-1">{label}</span>
-          <MusicIcon className="h-4 w-4 flex-shrink-0 text-muted" />
+          {label}
+          <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
         </Link>
       ) : (
         <button type="button" onClick={onSelect} className={targetClassName}>
-          <span className="min-w-0 flex-1">{label}</span>
-          <MusicIcon className="h-4 w-4 flex-shrink-0 text-muted" />
+          {label}
+          <span className="flex h-8 flex-shrink-0 items-center rounded-full bg-foreground/[0.08] px-3.5 text-[0.8125rem] font-semibold text-foreground">
+            Use
+          </span>
         </button>
       )}
     </div>

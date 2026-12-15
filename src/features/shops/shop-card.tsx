@@ -82,83 +82,68 @@ export function ShopCard({
       onKeyDown={(e) => {
         if (e.key === "Enter") router.push(`/discover/shop/${shop.placeId}?category=${category}`);
       }}
-      className="pressable glass-raised elev-1 flex cursor-pointer flex-col gap-2.5 rounded-[22px] p-4"
+      className="group flex cursor-pointer gap-3.5 border-b border-border py-4 outline-none transition-opacity last:border-b-0 focus-visible:rounded-[14px] focus-visible:ring-2 focus-visible:ring-foreground/40 active:opacity-70"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-fill text-accent">
-            {shop.pictureUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- 36px avatar, next/image overhead isn't worth it here
-              <img src={shop.pictureUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              // A stock shot for the category, not the shop itself; the
-              // shop's page labels it as such.
-              // eslint-disable-next-line @next/next/no-img-element -- 36px avatar, same as above
-              <img src={shopStockPhoto(category)} alt="" className="h-full w-full object-cover" />
+      <span className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-[14px] bg-fill">
+        {/* The shop's own picture, else a stock shot for the category
+            (the shop's page labels that as such). */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- 64px thumbnail, next/image overhead isn't worth it here */}
+        <img src={shop.pictureUrl ?? shopStockPhoto(category)} alt="" className="h-full w-full object-cover" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/[0.06]" />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <p className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[1rem] font-semibold leading-snug">{shop.name}</span>
+            {shop.promotionTier && (
+              <span className="flex flex-shrink-0 items-center gap-1 text-[0.6875rem] font-bold uppercase tracking-wide" style={{ color: TIER_METAL_COLORS[shop.promotionTier] }}>
+                <GemIcon className="h-2.5 w-2.5" />
+                {SHOP_PROMOTION_TIERS[shop.promotionTier].label}
+              </span>
             )}
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="truncate font-medium">{shop.name}</p>
-              {shop.promotionTier && (
-                <span
-                  className="flex flex-shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide"
-                  style={{
-                    backgroundColor: `${TIER_METAL_COLORS[shop.promotionTier]}26`,
-                    color: TIER_METAL_COLORS[shop.promotionTier],
-                  }}
-                >
-                  <GemIcon className="h-2.5 w-2.5" />
-                  {SHOP_PROMOTION_TIERS[shop.promotionTier].label}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-muted">{categoryLabel}</p>
-          </div>
+          </p>
+          {distanceMiles != null && (
+            <span className="numeral flex-shrink-0 pt-0.5 text-[0.8125rem] font-semibold">{formatDistance(distanceMiles)}</span>
+          )}
         </div>
-        {distanceMiles != null && (
-          <span className="flex-shrink-0 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent">
-            {formatDistance(distanceMiles)}
-          </span>
-        )}
-      </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        {shop.rating != null && (
-          <span className="flex items-center gap-1 text-foreground">
-            <StarIcon className="h-3.5 w-3.5 text-accent" />
-            <span className="font-medium">{shop.rating.toFixed(1)}</span>
-            {shop.reviewCount != null && (
-              <span className="text-muted">({shop.reviewCount})</span>
-            )}
-          </span>
-        )}
-        {shop.isOpenNow != null && (
-          <span className={shop.isOpenNow ? "text-success" : "text-danger"}>
-            {shop.isOpenNow ? "Open now" : "Closed"}
-          </span>
-        )}
-      </div>
-
-      {shop.address && (
-        <div className="flex items-start gap-1.5 text-sm text-muted">
-          <PinIcon className="mt-0.5 h-4 w-4 flex-shrink-0" />
-          <span>{shop.address}</span>
+        <div className="mt-0.5 flex items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-[0.8125rem] text-muted">
+          <span className="truncate">{categoryLabel}</span>
+          {shop.rating != null && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="flex flex-shrink-0 items-center gap-1">
+                <StarIcon className="h-3 w-3 text-foreground" />
+                <span className="numeral font-semibold text-foreground">{shop.rating.toFixed(1)}</span>
+                {shop.reviewCount != null && <span className="numeral">({shop.reviewCount.toLocaleString("en-US")})</span>}
+              </span>
+            </>
+          )}
+          {shop.isOpenNow != null && (
+            <>
+              <span aria-hidden>·</span>
+              <span className={`flex-shrink-0 ${shop.isOpenNow ? "font-medium text-success" : ""}`}>{shop.isOpenNow ? "Open now" : "Closed"}</span>
+            </>
+          )}
         </div>
-      )}
 
-      <a
-        href={shop.googleMapsUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => {
-          e.stopPropagation();
-          recordClick();
-        }}
-        className="mt-1 self-start text-xs text-accent hover:underline"
-      >
-        Open in Google Maps
-      </a>
+        {shop.address && <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{shop.address}</p>}
+
+        <a
+          href={shop.googleMapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => {
+            e.stopPropagation();
+            recordClick();
+          }}
+          className="-my-2 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-semibold text-foreground/75 hover:text-foreground"
+        >
+          <PinIcon className="h-3.5 w-3.5" />
+          Open in Google Maps
+        </a>
+      </div>
     </div>
   );
 }

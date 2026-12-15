@@ -96,13 +96,25 @@ export function ChallengeHero({
       <div className="flex flex-col gap-5 px-5 pb-5 pt-2">
         {(prize || boosted) && <PrizeStrip prize={prize} points={prizePoints} coinsLabel={coinsLabel} />}
         <p className="text-[0.9375rem] leading-relaxed text-white/75">{description}</p>
-        <dl className="grid grid-cols-3 divide-x divide-white/[0.08] rounded-[18px] bg-white/[0.04] py-3 ring-1 ring-white/[0.06]">
-          {stats.map((s) => (
-            <div key={s.label} className="flex flex-col items-center gap-1 px-2">
-              <dt className="micro-label text-white/45">{s.label}</dt>
-              <dd className={`numeral text-[1.25rem] font-bold leading-none ${s.accent ? "text-accent" : ""}`}>{s.value}</dd>
-            </div>
-          ))}
+        <dl className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] py-3.5">
+          {stats.map((s) => {
+            // "+40 Coins": the number big, the unit small beside it, so a
+            // long value never wraps in a third of the width.
+            const space = s.value.indexOf(" ");
+            const figure = space > 0 ? s.value.slice(0, space) : s.value;
+            const unit = space > 0 ? s.value.slice(space + 1) : null;
+            return (
+              <div key={s.label} className="flex min-w-0 flex-col items-center gap-1.5 px-2">
+                <dt className="micro-label text-white/45">{s.label}</dt>
+                <dd
+                  className={`flex items-baseline gap-1 whitespace-nowrap leading-none ${s.accent ? "text-accent" : ""}`}
+                >
+                  <span className="numeral text-[1.5rem] font-bold tracking-[-0.02em]">{figure}</span>
+                  {unit && <span className="text-[0.75rem] font-semibold">{unit}</span>}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
         {children}
       </div>

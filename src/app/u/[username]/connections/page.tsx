@@ -47,7 +47,7 @@ export default async function ConnectionsPage({
     <PageShell>
       <PageHeader
         title={name}
-        eyebrow={`@${profile.username}`}
+        eyebrow={profile.display_name ? `@${profile.username}` : undefined}
         back={{ href: `/u/${profile.username}`, label: "Profile" }}
         className="mb-5"
       />

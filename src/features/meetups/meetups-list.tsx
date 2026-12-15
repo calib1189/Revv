@@ -136,7 +136,7 @@ export function MeetupsList({
           }
         />
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-8">
           {sorted.map(({ meetup, hostUsername, photoUrl, photoCount, goingCount }, index) => (
             <MeetupCard
               key={meetup.id}

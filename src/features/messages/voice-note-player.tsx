@@ -74,7 +74,7 @@ export function VoiceNotePlayer({
   return (
     <div
       className={`flex w-[13.5rem] items-center gap-2.5 rounded-[20px] py-2 pl-2 pr-3.5 ${
-        mine ? "dm-gradient" : "bg-foreground/[0.09] text-foreground"
+        mine ? "bg-accent text-white" : "bg-foreground/[0.09] text-foreground"
       }`}
     >
       {url && <audio ref={audioRef} src={url} preload="none" data-voice-note="" />}

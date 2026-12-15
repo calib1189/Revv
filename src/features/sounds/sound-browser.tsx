@@ -131,7 +131,7 @@ export function SoundBrowser({
       <audio ref={audioRef} onEnded={() => setPlayingId(null)} />
 
       <div className="flex items-center gap-2">
-        <div className="glass-inset flex flex-1 items-center gap-2 rounded-full px-4 py-2.5">
+        <div className="flex h-11 flex-1 items-center gap-2 rounded-full bg-foreground/[0.06] px-4 ring-1 ring-transparent transition-[box-shadow,background-color] duration-150 focus-within:bg-foreground/[0.08] focus-within:ring-foreground/10">
           <SearchIcon className="h-4 w-4 flex-shrink-0 text-muted" />
           <input
             type="text"
@@ -141,14 +141,15 @@ export function SoundBrowser({
               if (!e.target.value.trim()) setResults(null);
             }}
             placeholder="Search sounds…"
-            className="w-full bg-transparent text-sm text-foreground placeholder:text-muted/60 focus:outline-none"
+            aria-label="Search sounds"
+            className="w-full bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted/70 focus:outline-none"
           />
         </div>
         <button
           type="button"
           onClick={() => setShowUpload(true)}
           aria-label="Upload a sound"
-          className="glass flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-foreground"
+          className="pressable flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground"
         >
           <PlusIcon className="h-5 w-5" />
         </button>
@@ -163,11 +164,11 @@ export function SoundBrowser({
         className="mt-3 sm:mx-0 sm:px-0"
       />
 
-      <div className="mt-3 flex flex-col gap-2" aria-busy={!searching && genreState === "loading"}>
+      <div className="mt-2 flex flex-col divide-y divide-border/60" aria-busy={!searching && genreState === "loading"}>
         {!searching && genreState === "loading" &&
           Array.from({ length: 5 }, (_, i) => (
-            <div key={i} aria-hidden className="glass-inset flex items-center gap-3 rounded-xl px-3 py-2.5">
-              <span className="animate-skeleton h-10 w-10 rounded-full bg-foreground/[0.07]" />
+            <div key={i} aria-hidden className="flex min-h-[4.5rem] items-center gap-3 py-2">
+              <span className="animate-skeleton h-12 w-12 rounded-[13px] bg-foreground/[0.07]" />
               <span className="flex flex-1 flex-col gap-2">
                 <span className="animate-skeleton h-3 w-2/5 rounded-full bg-foreground/[0.08]" />
                 <span className="animate-skeleton h-2.5 w-3/5 rounded-full bg-foreground/[0.06]" />

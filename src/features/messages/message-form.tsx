@@ -148,7 +148,7 @@ export function MessageForm({ conversationId, userId }: { conversationId: string
       />
 
       {recorder.recording ? (
-        <div className="flex min-h-11 items-center gap-2 rounded-full bg-foreground/[0.07] py-1 pl-1 pr-1">
+        <div className="flex min-h-11 items-center gap-2 rounded-full bg-foreground/[0.06] py-1 pl-1 pr-1 ring-1 ring-inset ring-foreground/[0.07]">
           <button type="button" onClick={recorder.cancel} aria-label="Cancel voice message" className={`${iconButton} text-danger`}>
             <TrashIcon className="h-[1.125rem] w-[1.125rem]" />
           </button>
@@ -166,19 +166,19 @@ export function MessageForm({ conversationId, userId }: { conversationId: string
             type="button"
             onClick={() => void sendVoiceNote()}
             aria-label="Send voice message"
-            className="dm-gradient pressable flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
+            className="pressable flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent text-white"
           >
             <ArrowUpIcon className="h-[1.125rem] w-[1.125rem]" />
           </button>
         </div>
       ) : (
-        <div className="flex min-h-11 items-center gap-1 rounded-full bg-foreground/[0.07] py-1 pl-1 pr-1">
+        <div className="flex min-h-11 items-center gap-1 rounded-full bg-foreground/[0.06] py-1 pl-1 pr-1 ring-1 ring-inset ring-foreground/[0.07]">
           <button
             type="button"
             onClick={() => cameraRef.current?.click()}
             disabled={working}
             aria-label="Take a photo"
-            className="dm-gradient pressable flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+            className="pressable flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.1] text-foreground disabled:opacity-50"
           >
             <CameraIcon className="h-[1.125rem] w-[1.125rem]" />
           </button>
@@ -197,7 +197,7 @@ export function MessageForm({ conversationId, userId }: { conversationId: string
               type="submit"
               disabled={isPending}
               aria-label="Send"
-              className="dm-gradient pressable flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+              className="animate-tab-content-in pressable flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent text-white disabled:opacity-50"
             >
               <ArrowUpIcon className="h-[1.125rem] w-[1.125rem]" />
             </button>

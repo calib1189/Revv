@@ -36,7 +36,7 @@ export function SaveButton({
   const isRail = variant === "rail";
 
   const icon = isRail ? (
-    <span className="flex h-10 w-10 items-center justify-center">
+    <span className="flex h-11 w-11 items-center justify-center">
       <BookmarkIcon
         key={beat}
         filled
@@ -44,16 +44,20 @@ export function SaveButton({
       />
     </span>
   ) : (
-    <BookmarkIcon className={iconClassName} filled={saved} />
+    <BookmarkIcon key={beat} className={`${iconClassName} ${saved && beat > 0 ? "animate-like-beat" : ""}`} filled={saved} />
   );
   const countNode =
     initialCount !== undefined && count > 0 ? (
-      <span className={isRail ? "numeral text-[0.6875rem] font-semibold leading-none" : countClassName}>
+      <span
+        className={
+          isRail ? "numeral text-[0.75rem] font-semibold leading-none tracking-[-0.01em] text-white/95" : countClassName
+        }
+      >
         {formatCompactNumber(count)}
       </span>
     ) : null;
   const railClassName =
-    "pressable flex flex-col items-center gap-0.5 text-white [filter:drop-shadow(0_1px_4px_rgb(0_0_0/0.55))]";
+    "pressable flex w-12 flex-col items-center gap-[3px] text-white [filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.5))]";
 
   if (!isAuthenticated) {
     return (
@@ -93,7 +97,7 @@ export function SaveButton({
       className={
         isRail
           ? railClassName
-          : `transition-colors ${saved ? "text-foreground" : "text-muted hover:text-foreground"} ${className}`
+          : `pressable transition-colors duration-150 ${saved ? "text-foreground" : "text-foreground/85 hover:text-foreground"} ${className}`
       }
     >
       {icon}

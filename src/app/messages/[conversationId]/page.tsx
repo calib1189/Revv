@@ -1,26 +1,17 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { getConversationBetween, otherParticipant } from "@/lib/db/conversations";
 import { listMessages, signAttachmentUrls } from "@/lib/db/messages";
 import { attachmentFromRow } from "@/lib/messages/attachment";
-import { DmPhoto } from "@/features/messages/dm-photo";
-import { VoiceNotePlayer } from "@/features/messages/voice-note-player";
 import { getProfileByUserId } from "@/lib/db/profiles";
-import { Avatar } from "@/features/feed/avatar";
 import { MessageForm } from "@/features/messages/message-form";
 import { ConversationScreen } from "@/features/messages/conversation-screen";
 import { MarkReadOnView } from "@/features/messages/mark-read-on-view";
-import { relativeTime } from "@/lib/format/relative-time";
 import { getMediaById, publicMediaUrl } from "@/lib/db/media";
-import { BackIcon } from "@/components/ui/icons";
-import { VerifiedBadge } from "@/components/ui/verified-badge";
-import { ReactableMessage } from "@/features/reactions/reactable-message";
-import { GifImage } from "@/features/gifs/gif-image";
-import { gifFromRow } from "@/lib/gifs";
 import { getReactionSummaries } from "@/lib/db/reactions";
-import { NO_REACTIONS, type ReactionSummary } from "@/lib/reactions";
+import type { ReactionSummary } from "@/lib/reactions";
+import { MessageThread, ThreadHeader } from "@/features/messages/message-thread";
 
 const REACTION_CHUNK = 150;
 
@@ -86,120 +77,26 @@ export default async function ConversationPage({
     }),
   ).catch(() => new Map<string, string>());
 
+  const person = {
+    username,
+    displayName: otherProfile?.display_name ?? null,
+    avatarUrl,
+    isVerified: Boolean(otherProfile?.is_verified),
+  };
+
   return (
     <ConversationScreen
       composer={<MessageForm conversationId={conversationId} userId={user.id} />}
-      header={
-        /* Instagram-style header: back on the left, then the other
-            person's photo and name in a row, tapping through to their
-            profile. */
-        <div className="flex items-center gap-1 px-2 py-2">
-          <Link
-            href="/messages"
-            data-own-nav=""
-            aria-label="Back to inbox"
-            className="pressable flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-foreground"
-          >
-            <BackIcon className="h-[1.375rem] w-[1.375rem]" />
-          </Link>
-          <Link href={`/u/${username}`} className="flex min-w-0 flex-1 items-center gap-2.5 active:opacity-70">
-            <Avatar username={username} avatarUrl={avatarUrl} className="h-9 w-9 flex-shrink-0 text-sm" />
-            <span className="flex min-w-0 flex-col">
-              <span className="flex items-center gap-1 text-[0.9375rem] font-semibold leading-tight">
-                <span className="truncate">{otherProfile?.display_name || username}</span>
-                {otherProfile?.is_verified && <VerifiedBadge className="h-3.5 w-3.5 flex-shrink-0" />}
-              </span>
-              <span className="truncate text-[0.75rem] leading-tight text-muted">@{username}</span>
-            </span>
-          </Link>
-        </div>
-      }
+      header={<ThreadHeader person={person} />}
     >
       {latestUnreadFromThem && <MarkReadOnView conversationId={conversationId} latestMessageId={latestUnreadFromThem} />}
-        {messages.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-            <Avatar username={username} avatarUrl={avatarUrl} className="h-20 w-20 text-3xl" />
-            <p className="mt-3 flex items-center gap-1 text-[1.0625rem] font-semibold">
-              {otherProfile?.display_name || username}
-              {otherProfile?.is_verified && <VerifiedBadge className="h-[17px] w-[17px]" />}
-            </p>
-            <p className="mt-1 text-[0.875rem] text-muted">Say hi to start the conversation.</p>
-          </div>
-        ) : (
-          messages.map((message, i) => {
-            const isMine = message.sender_id === user.id;
-            const gif = gifFromRow(message);
-            const attachment = attachmentFromRow(message);
-            const prev = messages[i - 1];
-            const next = messages[i + 1];
-            const time = new Date(message.created_at).getTime();
-            // A timestamp separator whenever an hour or more passed —
-            // iMessage's rhythm, instead of a time on every bubble.
-            const showTime = !prev || time - new Date(prev.created_at).getTime() > 60 * 60 * 1000;
-            const sameSenderAsPrev = prev && prev.sender_id === message.sender_id && !showTime;
-            const lastInRun =
-              !next ||
-              next.sender_id !== message.sender_id ||
-              new Date(next.created_at).getTime() - time > 60 * 60 * 1000;
-
-            return (
-              <div key={message.id}>
-                {showTime && (
-                  <p
-                    className="mb-2 mt-4 text-center text-[0.6875rem] font-medium text-muted first:mt-0"
-                    suppressHydrationWarning
-                  >
-                    {relativeTime(message.created_at)}
-                  </p>
-                )}
-                <div
-                  className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"} ${
-                    sameSenderAsPrev ? "mt-0.5" : "mt-2"
-                  }`}
-                >
-                  {/* Their photo sits beside the last message of each
-                      run, the way Instagram's does; earlier messages in
-                      the run keep the space so the bubbles line up. */}
-                  {!isMine &&
-                    (lastInRun ? (
-                      <Link href={`/u/${username}`} aria-label={username} className="mb-0.5 flex-shrink-0">
-                        <Avatar username={username} avatarUrl={avatarUrl} className="h-7 w-7 text-[0.6875rem]" />
-                      </Link>
-                    ) : (
-                      <span aria-hidden className="w-7 flex-shrink-0" />
-                    ))}
-                  <div className={isMine ? "max-w-[78%]" : "max-w-[72%]"}>
-                    <ReactableMessage messageId={message.id} isMine={isMine} text={message.body} initial={reactions.get(message.id) ?? NO_REACTIONS}>
-                      {attachment?.kind === "image" ? (
-                        <DmPhoto url={attachmentUrls.get(attachment.path) ?? null} width={attachment.width} height={attachment.height} />
-                      ) : attachment?.kind === "audio" ? (
-                        <VoiceNotePlayer
-                          url={attachmentUrls.get(attachment.path) ?? null}
-                          durationMs={attachment.durationMs}
-                          seed={attachment.path}
-                          mine={isMine}
-                        />
-                      ) : gif ? (
-                        /* A GIF stands on its own, no bubble behind it. */
-                        <GifImage gif={gif} className="select-none rounded-[18px]" />
-                      ) : (
-                        <div
-                          className={`select-none rounded-[20px] px-3.5 py-2 text-[0.9375rem] leading-snug ${
-                            isMine
-                              ? `dm-gradient ${lastInRun ? "rounded-br-[6px]" : ""}`
-                              : `bg-foreground/[0.09] text-foreground ${lastInRun ? "rounded-bl-[6px]" : ""}`
-                          }`}
-                        >
-                          <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                        </div>
-                      )}
-                    </ReactableMessage>
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
+      <MessageThread
+        messages={messages}
+        viewerId={user.id}
+        person={person}
+        reactions={reactions}
+        attachmentUrls={attachmentUrls}
+      />
     </ConversationScreen>
   );
 }

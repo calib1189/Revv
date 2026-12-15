@@ -22,6 +22,7 @@ export function ResetPasswordForm() {
       <div>
         <Label htmlFor="password">New password</Label>
         <Input
+          className="border-transparent bg-fill"
           id="password"
           name="password"
           type="password"

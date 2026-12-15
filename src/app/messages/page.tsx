@@ -75,21 +75,24 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
   return (
     <div className="mx-auto w-full max-w-lg flex-1 pb-16 pt-3 sm:pt-8">
       <RefreshOnVisit renderedAt={renderedAt} />
-      <header className="flex h-12 items-center justify-between px-4">
-        <span className="h-9 w-9" aria-hidden />
-        <h1 className="text-[1.0625rem] font-bold">Inbox</h1>
-        <Link href="/search" aria-label="Search" className="pressable flex h-9 w-9 items-center justify-center rounded-full text-foreground">
-          <SearchIcon className="h-5 w-5" />
+      <header className="flex items-center justify-between px-4 pt-2">
+        <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Inbox</h1>
+        <Link
+          href="/search"
+          aria-label="Search"
+          className="pressable -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-foreground"
+        >
+          <SearchIcon className="h-[1.375rem] w-[1.375rem]" />
         </Link>
       </header>
 
       {me && (
-        <div className="px-4 pb-3 pt-2">
+        <div className="px-4 pb-2 pt-3">
           <StoryTray tray={tray} me={{ id: me.id, username: me.username, avatarUrl: avatarOf(me.avatar_media_id) }} />
         </div>
       )}
 
-      <nav className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2" aria-label="Filter conversations">
+      <nav className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-2 pt-3" aria-label="Filter conversations">
         <Chip href="/messages" active={filter === "all"} label="All" count={rows.length} />
         <Chip href="/messages?filter=unread" active={filter === "unread"} label="Unread" count={unreadCount} />
       </nav>
@@ -99,8 +102,8 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
           <>
             <PinnedRow
               href="/notifications"
-              icon={<BoltIcon className="h-6 w-6" />}
-              iconClass="bg-accent text-accent-foreground"
+              icon={<BoltIcon className="h-[1.375rem] w-[1.375rem]" />}
+              iconClass="bg-accent/15 text-accent"
               title="Activity & new followers"
               line={activityLine}
               unread={activity.unread}

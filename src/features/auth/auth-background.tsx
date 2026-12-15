@@ -1,4 +1,4 @@
-/** The login page's backdrop — a looping muted video (cars being built
+/** The sign-in screens' backdrop — a looping muted video (cars being built
  * and driven), scaled down and re-encoded for the web (the source was a
  * 65MB 4K clip; this is a 540x960, 24fps, ~1.4MB re-encode — it sits
  * under a heavy dark scrim, so extra resolution was never visible, only
@@ -9,18 +9,19 @@
  * muted+playsInline is required for mobile Safari/Chrome to autoplay
  * at all. */
 export function AuthBackground() {
+  // A band across the top of the screen, not the whole page: the title
+  // sits where it fades and every field below it is on the plain page.
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background">
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[62svh] overflow-hidden bg-background">
       <video
-        className="auth-video h-full w-full object-cover"
+        className="auth-video h-full w-full object-cover opacity-70"
         src="/video/auth-bg.mp4"
         autoPlay
         muted
         loop
         playsInline
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/55 to-background/90" />
-      <div className="absolute inset-0 bg-background/25" />
+      <div className="absolute inset-0 bg-gradient-to-t from-background from-[18%] via-background/70 via-[55%] to-background/30" />
     </div>
   );
 }

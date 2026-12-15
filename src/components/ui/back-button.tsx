@@ -30,9 +30,9 @@ export function BackButton({
         e.preventDefault();
         router.back();
       }}
-      className={`pressable flex h-10 w-10 items-center justify-center rounded-full ${className}`}
+      className={`pressable flex h-11 w-11 items-center justify-center rounded-full ${className}`}
     >
-      <BackIcon className="h-[22px] w-[22px]" />
+      <BackIcon className="h-6 w-6" strokeWidth={2} />
     </Link>
   );
 }

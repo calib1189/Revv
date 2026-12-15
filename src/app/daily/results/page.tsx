@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FlagIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, FlagIcon } from "@/components/ui/icons";
 import { listDailyPlacements, listDailySubmissionsForChallenges, listPastDailyChallenges } from "@/lib/db/daily";
 import { composeDailyEntries } from "@/lib/daily/compose";
 import { dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
@@ -44,7 +44,7 @@ export default async function DailyResultsPage() {
       {challenges.length === 0 ? (
         <EmptyState card icon={<FlagIcon />} title="No finished challenges yet" body="Results show up here once the first day ends." />
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="-mx-2 [&>*+*]:before:absolute [&>*+*]:before:left-[5.75rem] [&>*+*]:before:right-2 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-border [&>*+*]:before:content-['']">
           {challenges.map((c) => {
             const challengeWinners = winners
               .filter((w) => w.challenge_id === c.id)
@@ -53,18 +53,23 @@ export default async function DailyResultsPage() {
             const lead = challengeWinners[0];
             const entries = entryCountByChallenge.get(c.id) ?? 0;
             return (
-              <li key={c.id}>
+              <li key={c.id} className="relative">
                 <Link
                   href={`/daily/results/${c.challenge_date}`}
-                  className="pressable glass-raised elev-1 flex items-center gap-3 rounded-[20px] p-2.5 pr-4"
+                  className="flex min-h-[4.75rem] items-center gap-3 rounded-[16px] px-2 py-2.5 transition-[background-color,transform] duration-150 active:scale-[0.99] active:bg-foreground/[0.05]"
                 >
-                  <span className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-[14px] bg-foreground/[0.06]">
-                    {lead?.photoUrl && <Image src={lead.photoUrl} alt="" fill sizes="128px" className="object-cover" />}
+                  {/* Landscape, like the winning photos themselves. */}
+                  <span className="relative flex h-[3.25rem] w-[4.5rem] flex-shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-fill text-muted/70">
+                    {lead?.photoUrl ? (
+                      <Image src={lead.photoUrl} alt="" fill sizes="144px" className="object-cover" />
+                    ) : (
+                      <FlagIcon className="h-4 w-4" />
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[0.75rem] text-muted">{formatDayShort(c.challenge_date)}</span>
-                    <span className="block truncate text-[0.9375rem] font-semibold">{c.title}</span>
-                    <span className="block truncate text-[0.8125rem] text-muted">
+                    <span className="micro-label block text-muted">{formatDayShort(c.challenge_date)}</span>
+                    <span className="mt-0.5 block truncate text-[0.9375rem] font-semibold tracking-[-0.01em]">{c.title}</span>
+                    <span className={`block truncate text-[0.8125rem] ${lead ? "text-foreground/75" : "text-muted"}`}>
                       {lead
                         ? `${challengeWinners.length > 1 ? "Co-winners" : "Winner"} @${challengeWinners.map((w) => w.username).join(", @")}`
                         : entries === 0
@@ -72,6 +77,7 @@ export default async function DailyResultsPage() {
                           : "No votes, no winner"}
                     </span>
                   </span>
+                  <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/70" />
                 </Link>
               </li>
             );

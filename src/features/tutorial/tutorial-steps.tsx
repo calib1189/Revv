@@ -95,14 +95,21 @@ function Photo({ src, sizes, className = "" }: { src: string | null; sizes: stri
 
 // ---------- 0: welcome ----------
 
-export function WelcomeStep() {
+/** The opening screen. With a photograph behind it (the tour draws the
+ * real top build across the top of the screen) the words settle at the
+ * bottom, under the car; without one they sit centred on black. */
+export function WelcomeStep({ credit = null }: { credit?: string | null }) {
+  const onPhoto = credit !== null;
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-center text-center">
-      <div className="animate-tour-in relative h-44 w-44" style={{ "--tour-dir": 0 } as React.CSSProperties}>
+    <div className={`relative flex flex-1 flex-col items-center text-center ${onPhoto ? "justify-end pb-2" : "justify-center"}`}>
+      <div
+        className={`animate-tour-in relative ${onPhoto ? "h-24 w-24" : "h-44 w-44"}`}
+        style={{ "--tour-dir": 0 } as React.CSSProperties}
+      >
         <Image src="/logo-full-v2.png" alt="SORZA" fill priority sizes="176px" className="object-contain" />
         <span aria-hidden className="tour-logo-shine absolute inset-0" />
       </div>
-      <h1 className="mt-10 flex flex-col text-[2.25rem] font-bold leading-[1.05] tracking-[-0.035em]">
+      <h1 className={`${onPhoto ? "mt-6" : "mt-10"} flex flex-col text-[2.25rem] font-bold leading-[1.05] tracking-[-0.035em]`}>
         {["Your rides.", "Your community.", "Your platform."].map((line, i) => (
           <span
             key={line}
@@ -113,9 +120,14 @@ export function WelcomeStep() {
           </span>
         ))}
       </h1>
-      <p className="animate-tour-in mt-5 max-w-xs text-[0.9375rem] leading-relaxed text-white/55" style={{ "--delay": "700ms", "--tour-dir": 0 } as React.CSSProperties}>
+      <p className="animate-tour-in mt-5 max-w-xs text-[0.9375rem] leading-relaxed text-white/60" style={{ "--delay": "700ms", "--tour-dir": 0 } as React.CSSProperties}>
         Take a one-minute tour of how SORZA works.
       </p>
+      {credit && (
+        <p className="animate-tour-in mt-4 max-w-xs truncate text-[0.75rem] text-white/40" style={{ "--delay": "800ms", "--tour-dir": 0 } as React.CSSProperties}>
+          {credit}
+        </p>
+      )}
     </div>
   );
 }

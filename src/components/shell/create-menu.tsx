@@ -19,7 +19,7 @@ const ITEMS = [
  * SORZA's shops come from an external places directory (you can promote
  * an existing one, see features/shops/promote-this-shop.tsx), there's no
  * "create a shop" flow to link to. */
-export function CreateMenu() {
+export function CreateMenu({ immersive = false }: { immersive?: boolean } = {}) {
   const [isOpen, setIsOpen] = useState(false);
 
   // While it's up: Escape closes it and the page behind holds still (which
@@ -42,10 +42,10 @@ export function CreateMenu() {
     <>
       {/* Sits in the same 4.5rem column every other tab uses so the row
           stays evenly spaced, and the whole column is the tap target,
-          like the other tabs, not just the small key drawn in it. A dark
-          key a step lighter than the bar, drawn in a single hairline of
-          the accent, white plus: the colour outlines it rather than
-          filling it. */}
+          like the other tabs, not just the small key drawn in it. The
+          key is solid foreground with the plus cut out of it: the one
+          filled shape in the bar, so it reads as the bar's action
+          without spending the accent (red stays for "you are here"). */}
       <button
         type="button"
         aria-label="Create"
@@ -54,8 +54,12 @@ export function CreateMenu() {
         onClick={() => setIsOpen(true)}
         className="group flex w-[4.5rem] flex-shrink-0 items-center justify-center"
       >
-        <span className="flex h-[1.875rem] w-[2.875rem] items-center justify-center rounded-[0.625rem] bg-[#1c1c1f] text-white shadow-[inset_0_0_0_1.5px_var(--color-accent)] transition-transform duration-150 ease-[var(--ease-ios)] group-active:scale-90">
-          <PlusIcon className="h-[1.125rem] w-[1.125rem]" strokeWidth={2.5} />
+        <span
+          className={`flex h-[1.875rem] w-11 items-center justify-center rounded-[10px] transition-transform duration-150 ease-[var(--ease-ios)] group-active:scale-[0.88] ${
+            immersive ? "bg-white text-black" : "bg-foreground text-background"
+          }`}
+        >
+          <PlusIcon className="h-4 w-4" strokeWidth={3} />
         </span>
       </button>
 
@@ -78,12 +82,12 @@ export function CreateMenu() {
             aria-label="Close"
             tabIndex={-1}
             onClick={() => setIsOpen(false)}
-            className="animate-fade-in absolute inset-0 bg-black/60"
+            className="animate-fade-in absolute inset-0 bg-black/55"
           />
-          <div className="glass-raised animate-sheet-up relative z-10 w-full max-w-lg rounded-t-[28px] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2.5 sm:mb-6 sm:rounded-[28px]">
-            <div aria-hidden className="mx-auto mb-2 h-1 w-9 rounded-full bg-foreground/15" />
+          <div className="sheet-surface animate-sheet-up relative z-10 w-full max-w-lg rounded-t-[28px] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 sm:mb-6 sm:rounded-[28px]">
+            <div aria-hidden className="mx-auto mb-1.5 h-[5px] w-9 rounded-full bg-foreground/20" />
             <div className="mb-1 flex items-center justify-between pl-1">
-              <h2 id="create-menu-title" className="text-[1.0625rem] font-semibold tracking-[-0.01em]">
+              <h2 id="create-menu-title" className="text-[1.1875rem] font-bold tracking-[-0.02em]">
                 Create
               </h2>
               <button
@@ -104,10 +108,10 @@ export function CreateMenu() {
                   key={href}
                   href={href}
                   onClick={() => setIsOpen(false)}
-                  className="flex min-h-[60px] items-center gap-3.5 rounded-[18px] px-2 py-2.5 transition-colors hover:bg-foreground/[0.05] active:bg-foreground/[0.08]"
+                  className="flex min-h-[60px] items-center gap-3.5 rounded-[18px] px-2 py-2.5 transition-[background-color,transform] duration-150 ease-[var(--ease-ios)] hover:bg-foreground/[0.05] active:scale-[0.985] active:bg-foreground/[0.08]"
                 >
-                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
-                    <Icon className="h-5 w-5" />
+                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[13px] bg-foreground/[0.07] text-foreground">
+                    <Icon className="h-[1.375rem] w-[1.375rem]" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[0.9375rem] font-semibold">{label}</span>

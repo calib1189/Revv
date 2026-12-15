@@ -159,7 +159,7 @@ export function ShopsBrowser() {
         <MyPromotionsPanel onClose={() => setIsMyPromotionsPanelOpen(false)} />
       )}
 
-      <div className="no-scrollbar fade-edge-r -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      <div className="no-scrollbar fade-edge-r -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         {SHOP_CATEGORIES.map((c) => (
           <button
             key={c.id}
@@ -242,9 +242,16 @@ export function ShopsBrowser() {
           )}
 
           {!isMock && !error && shops === null && (
-            <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading shops">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-[124px] animate-pulse rounded-[22px] bg-surface" />
+            <div className="flex flex-col" aria-busy="true" aria-label="Loading shops">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex gap-3.5 border-b border-border py-4 last:border-b-0">
+                  <div className="h-16 w-16 flex-shrink-0 animate-pulse rounded-[14px] bg-surface" />
+                  <div className="flex flex-1 flex-col gap-2 pt-1">
+                    <div className="h-4 w-3/5 animate-pulse rounded-full bg-surface" />
+                    <div className="h-3 w-4/5 animate-pulse rounded-full bg-surface" />
+                    <div className="h-3 w-2/5 animate-pulse rounded-full bg-surface" />
+                  </div>
+                </div>
               ))}
             </div>
           )}
@@ -262,7 +269,7 @@ export function ShopsBrowser() {
           )}
 
           {!isMock && shops !== null && shops.length > 0 && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col">
               {sorted.map((shop) => (
                 <ShopCard
                   key={shop.placeId}

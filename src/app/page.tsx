@@ -2,20 +2,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { createClient } from "@/lib/supabase/server";
-import { listTopRatedBuilds } from "@/lib/db/builds";
-import { listMainBoardVehicleIds } from "@/lib/db/vehicles";
-import { composeLeaderboard, type LeaderboardEntry } from "@/lib/leaderboard/compose-leaderboard";
-import { LeaderboardRow } from "@/features/leaderboard/leaderboard-row";
-import { LeaderboardHeroCard } from "@/features/leaderboard/leaderboard-hero-card";
-import { TierLadder } from "@/features/leaderboard/tier-ladder";
+import Image from "next/image";
+import { LeaderboardRunnerUpCard } from "@/features/leaderboard/leaderboard-hero-card";
+import { TierSwatch } from "@/features/garage/tier-swatch";
+import { RANK_TIERS, RANK_LABELS, rankForScore, rankRangeLabel, tierColorVar, RANK_TEXT_COLORS } from "@/lib/rating/rank";
 import { GetAppActions } from "@/features/landing/get-app-actions";
+import { getTopEntries } from "@/features/landing/top-entries";
 import { buttonClassName } from "@/components/ui/button";
 import { SupabaseNotConfigured } from "@/components/ui/supabase-not-configured";
 import { JsonLd } from "@/components/seo/json-ld";
 import { faqJsonLd, siteJsonLd, SITE_TITLE, type Faq } from "@/lib/seo/site";
 import { RERATE_POINTS } from "@/lib/rating/rerate";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -67,24 +66,19 @@ const STEPS = [
   },
 ];
 
-/** The real top 5 — never placeholder rows (CLAUDE.md: never present
- * mock output as real). Gated by the same ownership-verification check
- * the real /leaderboard page uses (leaderboard-page-content.tsx): a
- * build that isn't eligible there shouldn't get a podium spot here
- * either, or a visitor who clicks through to "See the full leaderboard"
- * would find the #1 build they just saw is nowhere on the real page.
- * Best-effort: an empty result just means the preview doesn't render,
- * never a broken landing page. */
-async function getTopEntries(): Promise<LeaderboardEntry[]> {
-  try {
-    const supabase = await createClient();
-    const verifiedVehicleIds = await listMainBoardVehicleIds(supabase);
-    const builds = await listTopRatedBuilds(supabase, 5, verifiedVehicleIds);
-    return composeLeaderboard(supabase, builds);
-  } catch (err) {
-    console.error("Landing page leaderboard fetch failed:", err);
-    return [];
-  }
+/** A section's small label + headline, the same anatomy in every block
+ * below the hero. The label is quiet: the hero's own label is the only
+ * red one, so the accent stays on the actions. */
+function SectionHead({ label, title, children }: { label: string; title: string; children?: ReactNode }) {
+  return (
+    <>
+      <p className="micro-label mb-3 text-muted">{label}</p>
+      <h2 className="text-balance text-[2rem] font-semibold leading-[1.08] tracking-[-0.025em] sm:text-[2.75rem]">
+        {title}
+      </h2>
+      {children && <p className="mt-3 max-w-md text-[1.0625rem] leading-relaxed text-muted">{children}</p>}
+    </>
+  );
 }
 
 export default async function LandingPage() {
@@ -95,6 +89,12 @@ export default async function LandingPage() {
   }
 
   const topEntries = configured ? await getTopEntries() : [];
+  // The page's photography is the real board: the No. 1 build is the
+  // hero, a different top-five car closes the page. Nothing staged, and
+  // when the board can't be read the hero falls back to the video.
+  const heroEntry = topEntries.find((e) => e.heroUrl) ?? null;
+  const closingEntry = topEntries.find((e) => e.heroUrl && e !== heroEntry) ?? null;
+  const heroTier = heroEntry ? rankForScore(heroEntry.score) : null;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -102,30 +102,64 @@ export default async function LandingPage() {
       {/* svh, not vh: on iOS the URL bar makes vh taller than what's
           actually on screen, so a vh-sized hero pushes its own content
           under the fold on the exact devices this app is built for. */}
-      <section className="relative flex min-h-[88svh] flex-col justify-end overflow-hidden">
-        <video
-          className="absolute inset-0 h-full w-full object-cover"
-          src="/video/auth-bg.mp4"
-          autoPlay
-          muted
-          loop
-          playsInline
-        />
-        {/* One bottom-weighted scrim instead of three stacked flat
-            overlays. The old stack sat at ~75-90% opacity over the whole
-            frame, which turned real footage into grey mud — and ended on
-            a hard horizontal seam where the hero met the section below.
-            Landing on solid --background at the bottom makes that seam
-            disappear, while the top stays clear enough to actually read
-            as video. */}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/20" />
+      {/* On a phone the photograph gets its own band, so the car is
+          never buried under the headline; the type then rises over the
+          band's faded bottom edge. From sm up it's one full-bleed frame
+          with the type laid over it. */}
+      <section className="relative flex flex-col overflow-hidden sm:min-h-[88svh] sm:justify-end">
+        <div className="relative h-[54svh] min-h-[320px] bg-neutral-950 sm:absolute sm:inset-0 sm:h-auto">
+          {heroEntry?.heroUrl ? (
+            <Image
+              src={heroEntry.heroUrl}
+              alt=""
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="100vw"
+              className="object-cover"
+            />
+          ) : (
+            <video
+              className="auth-video absolute inset-0 h-full w-full object-cover"
+              src="/video/auth-bg.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
+            />
+          )}
+          {/* Clear through the middle so the car reads as a photograph,
+              then a fall into the page colour where the type begins: no
+              seam where the hero meets the page. */}
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 via-[35%] to-transparent to-[70%] sm:hidden" />
+          {/* Wider screens: the type sits on the left, so the shade comes
+              from the left and the car keeps the right of the frame. */}
+          <div className="absolute inset-0 hidden bg-gradient-to-r from-background/90 via-background/55 via-[45%] to-transparent sm:block" />
+          <div className="absolute inset-0 hidden bg-gradient-to-t from-background via-transparent via-[35%] to-transparent sm:block" />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
 
-        <div className="relative mx-auto w-full max-w-3xl px-6 pb-16 sm:pb-24">
+          {heroEntry && heroTier && (
+            <Link
+              href={`/garage/${heroEntry.vehicleId}`}
+              className="pressable absolute left-5 top-4 flex max-w-[calc(100%-2.5rem)] flex-col sm:left-auto sm:right-6 sm:top-6 sm:items-end"
+            >
+              <span className="micro-label text-white/75">No. 1 on SORZA right now</span>
+              <span className="mt-1 flex min-w-0 max-w-full items-baseline gap-2 text-white">
+                <span className="truncate text-[0.9375rem] font-semibold">{heroEntry.vehicleTitle}</span>
+                <span className="numeral flex-shrink-0 text-[0.9375rem]" style={{ color: RANK_TEXT_COLORS[heroTier] }}>
+                  {heroEntry.score.toFixed(2)}
+                </span>
+              </span>
+            </Link>
+          )}
+        </div>
+
+        <div className="relative mx-auto -mt-20 w-full max-w-3xl px-5 pb-14 sm:mt-0 sm:px-8 sm:pb-24 lg:max-w-6xl">
           <p className="micro-label mb-4 text-accent">The AI car rating app</p>
-          <h1 className="max-w-2xl text-balance text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-7xl">
+          <h1 className="max-w-2xl text-balance text-[3rem] font-bold leading-[0.98] tracking-[-0.04em] sm:text-[5.5rem]">
             Don&apos;t just post your build. Prove it.
           </h1>
-          <p className="mt-5 max-w-md text-balance text-lg leading-relaxed text-foreground/75">
+          <p className="mt-5 max-w-md text-pretty text-[1.0625rem] leading-relaxed text-foreground/75 sm:text-lg">
             Log every mod as real build data, get an AI-rated score, and climb the
             board against every other build on SORZA.
           </p>
@@ -137,28 +171,25 @@ export default async function LandingPage() {
       </section>
 
       {topEntries.length > 0 && (
-        <section className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6 sm:py-24">
-          <p className="micro-label mb-3 text-accent">Live board</p>
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">
-            Compete for the top spot
-          </h2>
-          <p className="mt-3 max-w-md text-muted">
-            Every build gets scored 0–100 by AI. Climb the ranks against everyone
-            else on SORZA.
-          </p>
-
-          <div className="mt-8 flex flex-col gap-4">
-            <LeaderboardHeroCard entry={topEntries[0]} priority={false} />
-            {topEntries.length > 1 && (
-              <div className="glass-raised elev-1 overflow-hidden rounded-[22px] [&>*+*]:before:absolute [&>*+*]:before:left-[6.875rem] [&>*+*]:before:right-0 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-border [&>*+*]:before:content-['']">
-                {topEntries.slice(1).map((entry, i) => (
-                  <LeaderboardRow key={entry.buildId} rank={i + 2} entry={entry} showCategory showTier />
-                ))}
-              </div>
-            )}
+        <section className="py-16 sm:py-24">
+          <div className="mx-auto w-full max-w-2xl px-5 sm:px-6">
+            <SectionHead label="Live board" title="Compete for the top spot">
+              Every build gets scored 0–100 by AI. Climb the ranks against everyone
+              else on SORZA.
+            </SectionHead>
           </div>
 
-          <div className="mt-8">
+          {/* The real top five as a swipeable strip of photographs, the
+              same cards the leaderboard itself uses. */}
+          <ol className="no-scrollbar mx-auto mt-8 flex w-full max-w-2xl snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-1 sm:scroll-px-6 sm:px-6">
+            {topEntries.map((entry, i) => (
+              <li key={entry.buildId} className="w-[62%] max-w-[250px] flex-shrink-0 snap-start sm:w-[220px]">
+                <LeaderboardRunnerUpCard rank={i + 1} entry={entry} />
+              </li>
+            ))}
+          </ol>
+
+          <div className="mx-auto mt-8 w-full max-w-2xl px-5 sm:px-6">
             <Link href="/leaderboard" className={buttonClassName("secondary", "h-11 px-5 font-semibold")}>
               See the full leaderboard
             </Link>
@@ -166,22 +197,19 @@ export default async function LandingPage() {
         </section>
       )}
 
-      <section className="border-t border-white/[0.06] px-4 py-16 sm:px-6 sm:py-24">
+      <section className="border-t border-border/60 px-5 py-16 sm:px-6 sm:py-24">
         <div className="mx-auto w-full max-w-2xl">
-          <p className="micro-label mb-3 text-accent">How it works</p>
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">
-            Three steps from stock to ranked
-          </h2>
+          <SectionHead label="How it works" title="Three steps from stock to ranked" />
 
-          <ol className="mt-10 flex flex-col gap-8">
+          <ol className="mt-10 flex flex-col">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="flex gap-5">
-                <span className="numeral flex-shrink-0 text-lg text-accent">
+              <li key={step.title} className="flex gap-5 border-t border-border/60 py-6 first:border-t-0 first:pt-0">
+                <span className="numeral w-10 flex-shrink-0 text-[1.75rem] leading-none text-muted/70">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-lg font-semibold tracking-tight">{step.title}</h3>
-                  <p className="mt-1.5 text-muted">{step.body}</p>
+                  <h3 className="text-[1.1875rem] font-semibold tracking-[-0.015em]">{step.title}</h3>
+                  <p className="mt-1.5 leading-relaxed text-muted">{step.body}</p>
                 </div>
               </li>
             ))}
@@ -189,49 +217,69 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="border-t border-white/[0.06] px-4 py-16 sm:px-6 sm:py-24">
+      <section className="border-t border-border/60 px-5 py-16 sm:px-6 sm:py-24">
         <div className="mx-auto w-full max-w-2xl">
-          <p className="micro-label mb-3 text-accent">Progression</p>
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">
-            Ten tiers. Bronze to Cosmic.
-          </h2>
-          <p className="mt-3 max-w-md text-muted">
+          <SectionHead label="Progression" title="Ten tiers. Bronze to Cosmic.">
             Your tier follows your build everywhere on SORZA — the ring around your
             photos, your profile, your spot on the board.
-          </p>
+          </SectionHead>
 
-          <div className="mt-10">
-            <TierLadder />
-          </div>
+          {/* Two columns, Cosmic first: the whole ladder on one screen
+              instead of ten full-width rows. */}
+          <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-5 sm:gap-y-8">
+            {RANK_TIERS.map(({ tier }) => (
+              <li key={tier} className="flex items-center gap-3 sm:flex-col sm:items-start">
+                <TierSwatch tier={tier} className="h-10 w-10 flex-shrink-0 sm:h-12 sm:w-12" />
+                <div className="min-w-0">
+                  <p className="text-[0.9375rem] font-semibold leading-tight" style={{ color: tierColorVar(tier) }}>
+                    {RANK_LABELS[tier]}
+                  </p>
+                  <p className="numeral mt-0.5 text-[0.8125rem] font-medium text-muted">{rankRangeLabel(tier)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section className="border-t border-white/[0.06] px-4 py-16 sm:px-6 sm:py-24">
+      <section className="border-t border-border/60 px-5 py-16 sm:px-6 sm:py-24">
         <div className="mx-auto w-full max-w-2xl">
-          <p className="micro-label mb-3 text-accent">Questions</p>
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">Rate your car with SORZA</h2>
-          <div className="mt-8 flex flex-col">
+          <SectionHead label="Questions" title="Rate your car with SORZA" />
+          <div className="mt-8 flex flex-col border-t border-border/60">
             {FAQS.map((f) => (
-              <details key={f.q} className="group border-b border-white/[0.06] py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-semibold [&::-webkit-details-marker]:hidden">
+              <details key={f.q} className="group border-b border-border/60">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-[1.0625rem] font-semibold [&::-webkit-details-marker]:hidden">
                   <h3 className="min-w-0">{f.q}</h3>
                   <span aria-hidden className="flex-shrink-0 text-xl leading-none text-muted transition-transform duration-200 group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-2.5 max-w-xl leading-relaxed text-muted">{f.a}</p>
+                <p className="-mt-1 max-w-xl pb-5 leading-relaxed text-muted">{f.a}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="border-t border-white/[0.06] px-4 py-20 sm:px-6 sm:py-28">
-        <div className="mx-auto w-full max-w-2xl">
-          <h2 className="max-w-lg text-balance text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-5xl">
+      <section className="relative flex min-h-[78svh] flex-col justify-end overflow-hidden">
+        {closingEntry?.heroUrl && (
+          <>
+            <Image src={closingEntry.heroUrl} alt="" fill sizes="100vw" className="object-cover" />
+            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-background to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background from-[12%] via-background/80 via-[48%] to-transparent to-[85%]" />
+          </>
+        )}
+        <div className="relative mx-auto w-full max-w-2xl px-5 py-20 sm:px-6 sm:py-28">
+          <h2 className="max-w-lg text-balance text-[2.5rem] font-bold leading-[1.02] tracking-[-0.035em] sm:text-6xl">
             Your build deserves a real score.
           </h2>
           <div className="mt-8">
             <GetAppActions showLogin={false} />
           </div>
+          {closingEntry && (
+            <p className="mt-10 text-[0.8125rem] text-muted">
+              Pictured: {closingEntry.vehicleTitle} by @{closingEntry.ownerUsername},{" "}
+              <span className="numeral">{closingEntry.score.toFixed(2)}</span> on SORZA.
+            </p>
+          )}
         </div>
       </section>
 

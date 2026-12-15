@@ -82,9 +82,10 @@ export default function SponsorPage() {
 
       <section>
         <h2 className="text-[1.5rem] font-bold tracking-[-0.02em]">What you get</h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {/* A plain list with hairlines, not four boxes. */}
+        <ul className="mt-2 grid sm:grid-cols-2 sm:gap-x-8">
           {GETS.map((g) => (
-            <li key={g.title} className="glass-raised elev-1 rounded-[20px] p-4">
+            <li key={g.title} className="border-b border-border py-4 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0">
               <p className="text-[1rem] font-semibold">{g.title}</p>
               <p className="mt-1 text-[0.875rem] leading-relaxed text-muted">{g.body}</p>
             </li>
@@ -94,10 +95,10 @@ export default function SponsorPage() {
 
       <section>
         <h2 className="text-[1.5rem] font-bold tracking-[-0.02em]">How it works</h2>
-        <ol className="mt-4 flex flex-col gap-3">
+        <ol className="mt-5 flex flex-col gap-5">
           {STEPS.map((s, i) => (
             <li key={s.title} className="flex gap-4">
-              <span className="numeral flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-[0.9375rem] text-accent">
+              <span className="numeral flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] text-[0.9375rem] font-semibold">
                 {i + 1}
               </span>
               <div>
@@ -109,7 +110,7 @@ export default function SponsorPage() {
         </ol>
       </section>
 
-      <section className="glass-raised elev-2 rounded-[24px] p-6 text-center">
+      <section className="border-t border-border pt-10 text-center">
         <h2 className="text-balance text-[1.5rem] font-bold tracking-[-0.02em]">Want a day?</h2>
         <p className="mx-auto mt-2 max-w-[44ch] text-[0.9375rem] leading-relaxed text-muted">
           Email us with your brand and the prize you&apos;d like to give. We&apos;ll find a day that fits.

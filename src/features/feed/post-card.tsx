@@ -35,6 +35,9 @@ export interface PostCardData {
    * same source as the rank ring on their profile page, not just
    * whichever vehicle (if any) is tagged on this specific post. */
   authorBestRatingScore: number | null;
+  /** The tagged vehicle's own active-build score — null with no vehicle or
+   * no rating. This, not the author's best, is what sits beside the car. */
+  vehicleRatingScore: number | null;
   media: PostMediaItem[];
   likeCount: number;
   commentCount: number;

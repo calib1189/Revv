@@ -20,7 +20,8 @@ import {
 import { buyWithGoogle, playBillingAvailable, playPrices, unconsumedGooglePurchases } from "@/lib/native/play-billing";
 import { Sheet } from "@/components/ui/sheet";
 import { PointsIcon } from "@/components/ui/points-icon";
-import { PlusIcon } from "@/components/ui/icons";
+import Link from "next/link";
+import { ChevronRightIcon, PlusIcon } from "@/components/ui/icons";
 
 type Message = { tone: "ok" | "error"; text: string };
 
@@ -38,9 +39,15 @@ export function PointsWallet({
   open,
   onOpenChange,
   title,
+  trailing,
+  earnHref,
 }: {
-  /** What sits to the left of the points pill (the page title). */
+  /** The page title, above the wallet. */
   title?: ReactNode;
+  /** Beside the title (the orders button). */
+  trailing?: ReactNode;
+  /** Where Coins are earned free, as a row under the balance. */
+  earnHref?: string;
   balance: number;
   userId: string;
   packsEnabled: boolean;
@@ -152,37 +159,50 @@ export function PointsWallet({
 
   const canBuy = packsEnabled && env !== null && (env !== "android-app" || androidReady);
 
-  const pill = (
-    <>
-      <PointsIcon className="h-[1.125rem] w-[1.125rem]" />
-      <span className="numeral text-[0.9375rem] font-bold">{balance.toLocaleString("en-US")}</span>
-    </>
-  );
+  const balanceLabel = `${balance.toLocaleString("en-US")} SORZA Coins`;
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           {title}
-          {canBuy ? (
-            <button
-              type="button"
-              onClick={() => onOpenChange(true)}
-              aria-label={`${balance.toLocaleString("en-US")} Coins. Get SORZA Coins`}
-              className="pressable flex h-10 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.07] pl-3.5 pr-1 ring-1 ring-border"
-            >
-              {pill}
-              <span className="ml-1 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                <PlusIcon className="h-4 w-4" />
+          {trailing}
+        </div>
+        {/* The wallet: the balance, the one way to top it up, and the free
+            way to earn more, grouped like a settings list. */}
+        <div className="overflow-hidden rounded-[20px] bg-surface ring-1 ring-border">
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            <PointsIcon large className="h-11 w-11" />
+            <p className="min-w-0 flex-1" aria-label={balanceLabel}>
+              <span className="numeral block text-[1.75rem] font-bold leading-none tracking-[-0.03em]" aria-hidden>
+                {balance.toLocaleString("en-US")}
               </span>
-            </button>
-          ) : (
-            <span
-              aria-label={`${balance.toLocaleString("en-US")} Coins`}
-              className="flex h-10 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.07] px-3.5 ring-1 ring-border"
+              <span className="mt-1 block text-[0.75rem] font-medium text-muted" aria-hidden>
+                SORZA Coins
+              </span>
+            </p>
+            {canBuy && (
+              <button
+                type="button"
+                onClick={() => onOpenChange(true)}
+                aria-label={`${balanceLabel}. Get SORZA Coins`}
+                className="pressable flex h-11 flex-shrink-0 items-center gap-1.5 rounded-full bg-accent pl-3.5 pr-4 text-[0.875rem] font-semibold text-accent-foreground"
+              >
+                <PlusIcon className="h-4 w-4" />
+                Get Coins
+              </button>
+            )}
+          </div>
+          {earnHref && (
+            <Link
+              href={earnHref}
+              className="flex min-h-11 items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-[0.8125rem] text-muted transition-colors hover:text-foreground active:bg-foreground/[0.04]"
             >
-              {pill}
-            </span>
+              <span>
+                Earn Coins free in <span className="font-semibold text-foreground">Sorza Daily</span>
+              </span>
+              <ChevronRightIcon className="h-4 w-4 flex-shrink-0" />
+            </Link>
           )}
         </div>
         {message && (
@@ -203,11 +223,7 @@ export function PointsWallet({
             <p className="py-2 text-[0.9375rem] leading-relaxed text-muted">Update SORZA from the App Store to buy SORZA Coins in the app.</p>
           ) : (
             <div className="flex flex-col gap-3">
-              <p className="text-[0.8125rem] leading-relaxed text-muted">
-                SORZA Coins buy cosmetics. Everything in the store can also be earned free from Daily, achievements and
-                challenges.
-              </p>
-              <ul className="flex flex-col gap-2">
+              <ul className="grid grid-cols-2 gap-2.5">
                 {POINT_PACKS.map((pack) => {
                   const price = env === "app" ? prices[pack.appleProductId] : env === "android-app" ? (prices[pack.id] ?? formatUsd(pack.priceCents)) : formatUsd(pack.priceCents);
                   return (
@@ -216,16 +232,17 @@ export function PointsWallet({
                         type="button"
                         disabled={busy !== null || !price}
                         onClick={() => void buy(pack)}
-                        className="pressable flex w-full items-center gap-3 rounded-[18px] bg-foreground/[0.05] px-4 py-3 text-left ring-1 ring-border disabled:opacity-60"
+                        aria-label={`${pack.points.toLocaleString()} SORZA Coins${pack.bonus ? `, ${pack.bonus}` : ""}, ${price ?? "loading price"}`}
+                        className="pressable flex h-full w-full flex-col items-start rounded-[20px] bg-foreground/[0.05] p-3.5 text-left ring-1 ring-border disabled:opacity-60"
                       >
-                        <PointsIcon className="h-10 w-10" />
-                        <span className="min-w-0 flex-1">
-                          <span className="numeral block text-[1.0625rem] font-bold leading-tight">
-                            {pack.points.toLocaleString()} Coins
-                          </span>
-                          {pack.bonus && <span className="block text-[0.75rem] font-semibold text-accent">{pack.bonus}</span>}
+                        <PointsIcon className="h-8 w-8" />
+                        <span className="numeral mt-3 block text-[1.625rem] font-bold leading-none tracking-[-0.03em]">
+                          {pack.points.toLocaleString()}
                         </span>
-                        <span className="numeral flex-shrink-0 rounded-full bg-foreground px-3.5 py-1.5 text-[0.875rem] font-semibold text-background">
+                        <span className="mt-1 block text-[0.75rem] text-muted">SORZA Coins</span>
+                        {/* Always a line, so every pack's price sits level. */}
+                        <span className="mt-0.5 block min-h-[1.125rem] text-[0.75rem] font-semibold text-success">{pack.bonus ?? ""}</span>
+                        <span className="numeral mt-3 flex h-10 w-full items-center justify-center rounded-full bg-foreground text-[0.9375rem] font-semibold text-background">
                           {busy === pack.id ? "…" : (price ?? "…")}
                         </span>
                       </button>
@@ -234,6 +251,10 @@ export function PointsWallet({
                 })}
               </ul>
               {message?.tone === "error" && <p className="text-[0.8125rem] text-danger">{message.text}</p>}
+              <p className="text-[0.8125rem] leading-relaxed text-muted">
+                SORZA Coins buy cosmetics. Everything in the store can also be earned free from Daily, achievements and
+                challenges.
+              </p>
             </div>
           )}
         </Sheet>

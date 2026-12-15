@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RatingReveal } from "@/features/garage/rating-reveal";
-import { RANK_AMBIENT_COLORS, rankForScore } from "@/lib/rating/rank";
 import { TUTORIAL_LAST_STEP, TUTORIAL_STEPS, type TutorialOutcome, type TutorialStepId } from "@/lib/tutorial/steps";
 import type { TutorialShowcase } from "@/lib/tutorial/showcase";
 import { BackIcon } from "@/components/ui/icons";
+import { MediaImg } from "@/components/ui/media-img";
 import { TutorialFeedDemo } from "@/features/tutorial/tutorial-feed-demo";
 import {
   ConnectDemo,
@@ -145,10 +145,15 @@ export function TutorialTour({
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, step, isLast, skip, revealOpen]);
 
-  // The light behind each screen: SORZA red, except the ratings screen,
-  // which takes the colour of the build it's showing.
-  const ambient =
-    id === "ratings" && showcase?.topBuild ? RANK_AMBIENT_COLORS[rankForScore(showcase.topBuild.rating.score)] : "#ff4433";
+  // The opening screen's photograph: the real top build, or the first
+  // podium car with a photo. Nothing until the showcase has loaded, so the
+  // screen starts as plain black and the car fades in.
+  const welcomeShot = showcase?.topBuild?.heroUrl
+    ? { url: showcase.topBuild.heroUrl, title: showcase.topBuild.vehicleTitle, owner: showcase.topBuild.ownerUsername }
+    : (() => {
+        const p = showcase?.podium.find((e) => e.heroUrl);
+        return p?.heroUrl ? { url: p.heroUrl, title: p.vehicleTitle, owner: p.ownerUsername } : null;
+      })();
 
   let primaryLabel = "Continue";
   if (step === 0) primaryLabel = "Let's get started";
@@ -161,11 +166,15 @@ export function TutorialTour({
       aria-label="SORZA walkthrough"
       className="fixed inset-0 z-[90] flex select-none flex-col overflow-hidden bg-[#050506] text-white"
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[65%] transition-[background] duration-700"
-        style={{ background: `radial-gradient(90% 70% at 50% 0%, ${ambient}26 0%, transparent 70%)` }}
-      />
+      {/* No coloured light behind the screens (the house style rules glows
+          out). The welcome screen gets a photograph instead. */}
+      {id === "welcome" && welcomeShot && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[66%]">
+          <MediaImg src={welcomeShot.url} sizes="100vw" loading="eager" className="animate-fade-in h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050506] via-[#050506]/45 via-[45%] to-[#050506]/30" />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" />
+        </div>
+      )}
 
       {/* top bar: progress + skip */}
       <div className="relative mx-auto flex w-full max-w-md items-center gap-4 px-6 pb-2 pt-[calc(0.875rem+env(safe-area-inset-top))]">
@@ -208,7 +217,7 @@ export function TutorialTour({
         style={{ "--tour-dir": dir } as React.CSSProperties}
       >
         {id === "welcome" ? (
-          <WelcomeStep />
+          <WelcomeStep credit={welcomeShot ? `Pictured: ${welcomeShot.title} by @${welcomeShot.owner}` : null} />
         ) : (
           <>
             <StepHeader {...COPY[id]} />

@@ -22,10 +22,14 @@ export function ResultsPodium({
   podium,
   entryCount,
   voteTotal,
+  hideEntryVotes = false,
 }: {
   podium: PodiumEntry[];
   entryCount: number;
   voteTotal: number;
+  /** A big-prize contest: each leader's own count stays private (the
+   * places and the total still show). */
+  hideEntryVotes?: boolean;
 }) {
   if (entryCount === 0) {
     return <DailyEmpty icon={<FlagIcon />} title="No entries" body="Nobody entered this one." />;
@@ -46,7 +50,7 @@ export function ResultsPodium({
   return (
     <div className="flex flex-col gap-2.5">
       {winners.map((p) => (
-        <WinnerCard key={p.entry.id} podium={p} />
+        <WinnerCard key={p.entry.id} podium={p} hideVotes={hideEntryVotes} />
       ))}
       {rest.length > 0 && (
         <ul className="grid grid-cols-2 gap-2.5">
@@ -65,7 +69,9 @@ export function ResultsPodium({
                 </span>
                 <span className="absolute inset-x-0 bottom-0 p-3">
                   <span className="block truncate text-[0.8125rem] font-semibold text-white">@{p.entry.username}</span>
-                  <span className="numeral block text-[0.75rem] text-white/70">{votesLabel(p.votes)}</span>
+                  {!hideEntryVotes && (
+                    <span className="numeral block text-[0.75rem] text-white/70">{votesLabel(p.votes)}</span>
+                  )}
                 </span>
               </Link>
             </li>
@@ -79,7 +85,7 @@ export function ResultsPodium({
   );
 }
 
-function WinnerCard({ podium }: { podium: PodiumEntry }) {
+function WinnerCard({ podium, hideVotes }: { podium: PodiumEntry; hideVotes: boolean }) {
   const { entry } = podium;
   return (
     <div className="relative overflow-hidden rounded-[24px] bg-neutral-950 elev-3">
@@ -93,9 +99,11 @@ function WinnerCard({ podium }: { podium: PodiumEntry }) {
           <span className="rounded-full bg-accent px-3 py-1 text-[0.75rem] font-bold uppercase tracking-[0.08em] text-white">
             {podium.tied ? "Co-winner" : "Winner"}
           </span>
-          <span className="numeral rounded-full bg-black/60 px-3 py-1 text-[0.75rem] font-semibold text-white backdrop-blur-md">
-            {votesLabel(podium.votes)}
-          </span>
+          {!hideVotes && (
+            <span className="numeral rounded-full bg-black/60 px-3 py-1 text-[0.75rem] font-semibold text-white backdrop-blur-md">
+              {votesLabel(podium.votes)}
+            </span>
+          )}
         </span>
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4">
           <Link href={`/u/${entry.username}`} className="flex min-w-0 flex-1 items-center gap-3">

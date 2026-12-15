@@ -4,14 +4,14 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { getMediaById, publicMediaUrl } from "@/lib/db/media";
 import {
   ensureDailyChallenge,
-  getDailyChallengeByDate,
+  listPastDailyChallenges,
   getDailyVoteTotal,
   getMyDailyEntryVotes,
   getMyDailyVote,
   listDailySubmissions,
   type DailyChallenge,
 } from "@/lib/db/daily";
-import { addDays, closingWords, dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
+import { closingWords, dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
 import { dailyNumber, formatDayLong } from "@/lib/daily/format";
 import { coinsPrizeLabel, isBoostedDay, prizeShort, winnerPoints, winnerTakes } from "@/lib/daily/prize";
 import { composeDailyEntries, listGaragePhotos } from "@/lib/daily/compose";
@@ -73,8 +73,12 @@ export async function DailyPageContent() {
     user ? getMyDailyEntryVotes(supabase, challenge.id).catch(() => 0) : 0,
     user ? listGaragePhotos(supabase, user.id).catch(() => ({ cars: [], photos: [] })) : { cars: [], photos: [] },
     challenge.cover_media_id ? getMediaById(supabase, challenge.cover_media_id).catch(() => null) : null,
-    // The one before today's challenge, which may have started days ago.
-    getDailyChallengeByDate(supabase, addDays(challenge.challenge_date, -1)).catch(() => null),
+    // The one before today's challenge, which may have started days ago
+    // (a contest stretched over a weekend has no rows for the days after
+    // its start, so "the day before" would miss it).
+    listPastDailyChallenges(supabase, challenge.challenge_date, 1)
+      .then((rows) => rows.find((c) => !isChallengeOpen(c)) ?? null)
+      .catch(() => null),
     challenge.sponsor_logo_media_id ? getMediaById(supabase, challenge.sponsor_logo_media_id).catch(() => null) : null,
   ]);
   const entries = await composeDailyEntries(supabase, submissions);
@@ -213,6 +217,7 @@ export async function DailyPageContent() {
             podium={yesterdayResults.podium}
             entryCount={yesterdayResults.entryCount}
             voteTotal={yesterdayResults.voteTotal}
+            hideEntryVotes={coinsPrizeLabel(yesterday) !== null}
           />
         </section>
       )}

@@ -194,7 +194,7 @@ export function AdvertiseOverview({
           {steps.map((step, i) => (
             <li key={step.title} className="relative flex gap-3.5 px-4 py-4">
               {i > 0 && <span aria-hidden className="absolute left-[3.75rem] right-0 top-0 h-px bg-border" />}
-              <span className="numeral flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-[0.875rem] text-accent">
+              <span className="numeral flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] text-[0.875rem] font-semibold">
                 {i + 1}
               </span>
               <div className="min-w-0 pt-1">
@@ -208,32 +208,31 @@ export function AdvertiseOverview({
 
       <section className="web-only mt-12">
         <SectionTitle>Plans</SectionTitle>
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          {TIER_ORDER.map((tier) => {
+        {/* One list, not three boxes: the plans differ only in how long
+            they run, so they read best stacked and compared. */}
+        <ul className="glass-raised elev-1 overflow-hidden rounded-[22px]">
+          {TIER_ORDER.map((tier, i) => {
             const { label, priceCents, durationDays } = AD_TIERS[tier];
             const color = TIER_COLORS[tier];
             return (
-              <div
-                key={tier}
-                className="glass-raised elev-1 flex items-center gap-3 rounded-[20px] p-4 sm:flex-col sm:items-start sm:gap-4"
-              >
-                <span
-                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full"
-                  style={{ backgroundColor: `${color}26`, color }}
-                >
+              <li key={tier} className="relative flex items-center gap-3.5 px-4 py-4">
+                {i > 0 && <span aria-hidden className="absolute left-[3.75rem] right-0 top-0 h-px bg-border" />}
+                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center" style={{ color }}>
                   <GemIcon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[0.9375rem] font-semibold" style={{ color }}>
                     {label}
                   </p>
-                  <p className="text-[0.8125rem] text-muted">{durationDays} days in the feed</p>
+                  <p className="text-[0.8125rem] text-muted">
+                    <span className="numeral">{durationDays}</span> days in the feed
+                  </p>
                 </div>
-                <p className="text-[1.375rem] font-bold tabular-nums leading-none">{dollars(priceCents)}</p>
-              </div>
+                <p className="numeral text-[1.5rem] font-bold leading-none tracking-[-0.02em]">{dollars(priceCents)}</p>
+              </li>
             );
           })}
-        </div>
+        </ul>
         <p className="mt-3 px-1 text-[0.8125rem] leading-relaxed text-muted">
           Plans only differ in how long your ad runs. It&apos;s one card payment through Stripe, with
           no subscription.
@@ -241,9 +240,9 @@ export function AdvertiseOverview({
       </section>
 
       {billingReady && (
-        <section className="glass-raised elev-1 mt-12 flex flex-col items-center gap-4 rounded-[26px] px-5 py-7 text-center">
+        <section className="mt-12 flex flex-col items-center gap-4 border-t border-border pt-10 text-center">
           <div>
-            <p className="text-[1.125rem] font-semibold tracking-[-0.01em]">Build it, see it, then decide</p>
+            <p className="text-[1.375rem] font-bold tracking-[-0.02em]">Build it, see it, then decide</p>
             <p className="web-only mt-1 text-[0.875rem] text-muted">Nothing is charged until the last step.</p>
           </div>
           <CreateAdButton className="w-full sm:w-auto sm:min-w-[13rem]" />

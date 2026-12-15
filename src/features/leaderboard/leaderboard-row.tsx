@@ -12,13 +12,9 @@ import { MY_ROW_ID } from "@/lib/leaderboard/my-row";
  * rank, thumbnail, name over owner, score. The tier isn't repeated per
  * row: the board groups rows by tier under one heading each (see
  * groupByTier). Owner and category
- * share one truncating line so nothing collides at 375px. Meant to sit
- * inside a grouped card (see LeaderboardPageContent), which draws the
- * inset hairlines between rows.
- *
- * The thumbnail carries a hairline in the build's tier colour — at 48px
- * a full rank frame is illegible, but the edge is enough for the column
- * of photos to read as ranked rather than as a list of thumbnails. */
+ * share one truncating line so nothing collides at 375px. Rows sit
+ * straight on the page (see LeaderboardPageContent), which draws the
+ * inset hairlines between them: no card around the list. */
 export function LeaderboardRow({
   rank,
   entry,
@@ -47,26 +43,25 @@ export function LeaderboardRow({
     <Link
       href={`/garage/${entry.vehicleId}`}
       id={highlight ? MY_ROW_ID : undefined}
-      className={`relative flex scroll-mt-24 items-center gap-3 px-3.5 py-3 transition-colors active:bg-foreground/[0.06] ${
-        highlight ? "bg-accent/[0.07]" : ""
+      className={`relative flex min-h-[4.5rem] scroll-mt-24 items-center gap-3 rounded-[16px] px-2 py-2.5 transition-[background-color,transform] duration-150 active:scale-[0.99] active:bg-foreground/[0.05] ${
+        highlight ? "bg-accent/[0.08]" : ""
       }`}
     >
-      <span className="flex w-6 flex-shrink-0 flex-col items-center gap-1">
-        <span className="numeral text-[0.9375rem] leading-none text-muted">{rank}</span>
+      <span className="flex w-7 flex-shrink-0 flex-col items-center gap-1">
+        <span className="numeral text-[1.0625rem] font-semibold leading-none tracking-[-0.02em] text-foreground/55">
+          {rank}
+        </span>
         <MovementTag movement={movement} />
       </span>
 
-      <div
-        className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[12px] bg-foreground/[0.06]"
-        style={{ boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${tierColorVar(tier)} 55%, transparent)` }}
-      >
-        {entry.heroUrl && (
-          <Image src={entry.heroUrl} alt="" fill sizes="48px" className="object-cover" />
-        )}
+      {/* Landscape, like the photos themselves: a car cropped to a square
+          loses its nose and tail. */}
+      <div className="relative h-[3.25rem] w-[4.5rem] flex-shrink-0 overflow-hidden rounded-[10px] bg-foreground/[0.06]">
+        {entry.heroUrl && <Image src={entry.heroUrl} alt="" fill sizes="72px" className="object-cover" />}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[0.9375rem] font-semibold">
+        <p className="truncate text-[0.9375rem] font-semibold tracking-[-0.01em]">
           {entry.vehicleTitle}
           {highlight && <span className="ml-1.5 text-[0.75rem] font-semibold text-accent">You</span>}
         </p>
@@ -78,7 +73,7 @@ export function LeaderboardRow({
       </div>
 
       <div className="flex-shrink-0 text-right">
-        <p className="numeral text-[1.125rem] leading-none">{entry.score.toFixed(2)}</p>
+        <p className="numeral text-[1.25rem] leading-none tracking-[-0.02em]">{entry.score.toFixed(2)}</p>
         {showTier && (
           <p className="micro-label mt-1" style={{ color: tierColorVar(tier) }}>
             {RANK_LABELS[tier]}

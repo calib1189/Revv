@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { PinIcon, TimerIcon, GemIcon, UsersIcon } from "@/components/ui/icons";
-import { formatDateTime } from "@/lib/format/date";
+import { PinIcon, GemIcon, UsersIcon, GalleryIcon } from "@/components/ui/icons";
 import { formatDistance } from "@/lib/geo/distance";
 import { MEETUP_TIERS, type Meetup, type MeetupTier } from "@/lib/db/meetups";
 import { RANK_TEXT_COLORS } from "@/lib/rating/rank";
@@ -40,13 +39,13 @@ export function MeetupCard({
   priority,
 }: MeetupCardData) {
   const start = new Date(meetup.starts_at);
+  const weekdayTime = `${start.toLocaleDateString("en-US", { weekday: "short" })} ${start.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 
+  // The photo does the work; the details sit under it on the page, no
+  // card around them, led by the date the way an invite reads.
   return (
-    <Link
-      href={`/discover/${meetup.id}`}
-      className="pressable glass-raised elev-2 block overflow-hidden rounded-[24px]"
-    >
-      <div className="relative aspect-[16/10] w-full bg-neutral-900">
+    <Link href={`/discover/${meetup.id}`} className="pressable group block">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-fill">
         {photoUrl ? (
           <Image
             src={photoUrl}
@@ -72,21 +71,9 @@ export function MeetupCard({
             </span>
           </>
         )}
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/[0.06]" />
 
-        {/* Calendar-style date tile, the way an invite shows its day. */}
-        <div
-          className="absolute left-3 top-3 flex w-[52px] flex-col items-center overflow-hidden rounded-[12px] bg-white text-center shadow-lg"
-          suppressHydrationWarning
-        >
-          <span className="w-full bg-accent py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-white" suppressHydrationWarning>
-            {start.toLocaleString("en-US", { month: "short" })}
-          </span>
-          <span className="numeral py-0.5 text-[1.375rem] leading-tight text-neutral-900" suppressHydrationWarning>
-            {start.getDate()}
-          </span>
-        </div>
-
-        <div className="absolute right-3 top-3 flex items-center gap-1.5">
+        <div className="absolute left-3 top-3 flex items-center gap-1.5">
           {/* Gold and Diamond only: "Free" on most cards would be noise. */}
           {(meetup.tier === "promoted" || meetup.tier === "diamond") && (
             <span
@@ -97,57 +84,62 @@ export function MeetupCard({
               {MEETUP_TIERS[meetup.tier].label}
             </span>
           )}
-          {photoCount > 1 && (
-            <span className="rounded-full bg-black/55 px-2.5 py-1 text-[0.6875rem] font-semibold text-white backdrop-blur-md">
-              +{photoCount - 1}
-            </span>
-          )}
         </div>
+        {photoCount > 1 && (
+          <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[0.6875rem] font-semibold text-white backdrop-blur-md">
+            <GalleryIcon className="h-3 w-3" />
+            {photoCount}
+          </span>
+        )}
       </div>
 
-      <div className="p-4 sm:p-5">
-        <p className="line-clamp-2 text-[1.1875rem] font-bold leading-snug tracking-[-0.015em]">{meetup.title}</p>
-
-        <div className="mt-2.5 flex flex-col gap-1.5 text-[0.875rem] text-muted">
-          <p className="flex items-center gap-2" suppressHydrationWarning>
-            <TimerIcon className="h-4 w-4 flex-shrink-0" />
-            <span className="min-w-0 truncate" suppressHydrationWarning>
-              {formatDateTime(meetup.starts_at)}
-              {meetup.repeat && (
-                <span className="text-foreground"> · {repeatLabel(meetup.starts_at, meetup.repeat, meetup.timezone)}</span>
-              )}
-            </span>
-          </p>
-          <p className="flex items-center gap-2">
-            <PinIcon className="h-4 w-4 flex-shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{meetup.location_name}</span>
-            {distanceMiles != null && (
-              <span className="flex-shrink-0 font-semibold text-accent">{formatDistance(distanceMiles)}</span>
-            )}
-          </p>
+      <div className="flex gap-3.5 px-0.5 pt-3">
+        {/* The date, as a calendar reads it. */}
+        <div className="flex w-11 flex-shrink-0 flex-col items-center border-r border-border pr-3.5" suppressHydrationWarning>
+          <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-accent" suppressHydrationWarning>
+            {start.toLocaleString("en-US", { month: "short" })}
+          </span>
+          <span className="numeral text-[1.625rem] font-bold leading-none tracking-[-0.03em]" suppressHydrationWarning>
+            {start.getDate()}
+          </span>
         </div>
 
-        {meetup.description && (
-          <p className="mt-3 line-clamp-2 text-[0.9375rem] leading-relaxed">{meetup.description}</p>
-        )}
-
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3 text-[0.8125rem] text-muted">
-          <p className="min-w-0 truncate">
-            {meetup.external_source === "ticketmaster" ? (
-              <>Listed on <span className="font-semibold text-foreground">Ticketmaster</span></>
-            ) : (
-              <>
-                {meetup.shared_by_member ? "Shared by" : "Hosted by"}{" "}
-                <span className="font-semibold text-foreground">@{hostUsername}</span>
-              </>
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 text-[1.125rem] font-bold leading-snug tracking-[-0.015em]">{meetup.title}</p>
+          <p className="mt-1 truncate text-[0.8125rem] text-muted" suppressHydrationWarning>
+            <span className="font-semibold text-foreground" suppressHydrationWarning>{weekdayTime}</span>
+            {meetup.repeat && <> · {repeatLabel(meetup.starts_at, meetup.repeat, meetup.timezone)}</>}
+          </p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[0.8125rem] text-muted">
+            <PinIcon className="h-3.5 w-3.5 flex-shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{meetup.location_name}</span>
+            {distanceMiles != null && (
+              <span className="numeral flex-shrink-0 font-semibold text-foreground">{formatDistance(distanceMiles)}</span>
             )}
           </p>
-          {goingCount > 0 && (
-            <p className="flex flex-shrink-0 items-center gap-1">
-              <UsersIcon className="h-3.5 w-3.5" />
-              <span className="numeral text-foreground">{goingCount.toLocaleString("en-US")}</span> going
-            </p>
+
+          {meetup.description && (
+            <p className="mt-2 line-clamp-2 text-[0.875rem] leading-relaxed text-foreground/85">{meetup.description}</p>
           )}
+
+          <div className="mt-2 flex items-center justify-between gap-3 text-[0.75rem] text-muted">
+            <p className="min-w-0 truncate">
+              {meetup.external_source === "ticketmaster" ? (
+                <>Listed on <span className="font-semibold text-foreground">Ticketmaster</span></>
+              ) : (
+                <>
+                  {meetup.shared_by_member ? "Shared by" : "Hosted by"}{" "}
+                  <span className="font-semibold text-foreground">@{hostUsername}</span>
+                </>
+              )}
+            </p>
+            {goingCount > 0 && (
+              <p className="flex flex-shrink-0 items-center gap-1">
+                <UsersIcon className="h-3.5 w-3.5" />
+                <span className="numeral font-semibold text-foreground">{goingCount.toLocaleString("en-US")}</span> going
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </Link>

@@ -21,7 +21,8 @@ import { RatingBreakdownTrigger, type RatingHistoryPoint } from "@/features/gara
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { requestAppReviewAfterRating } from "@/lib/native/app-review";
-import { GemIcon, ChevronRightIcon, UsersIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, UsersIcon } from "@/components/ui/icons";
+import { SUBSCORE_ORDER, subscoreLabels } from "@/lib/rating/subscore-labels";
 import type { BuildRating, BuildRatingSubscores } from "@/lib/providers/rating-provider";
 import type { RankPosition } from "@/lib/rating/rank-position";
 import type { VehicleKind } from "@/lib/vehicles/category";
@@ -248,14 +249,12 @@ export function RateBuildPanel({
             </span>
           )}
         </div>
-        <ScoreHero
-          score={pending.score}
-          caption={
-            currentScore != null
-              ? `Not saved yet. Your current score of ${currentScore.toFixed(2)} stays until you save this one.`
-              : "Not saved yet. Save it to put your ride on the leaderboard."
-          }
-        />
+        <ScoreHero score={pending.score} subscores={pending.subscores} kind={kind} caption="" />
+        <p className="mt-4 text-[0.8125rem] leading-snug text-muted">
+          {currentScore != null
+            ? `Not saved yet. Your current score of ${currentScore.toFixed(2)} stays until you save this one.`
+            : "Not saved yet. Save it to put your ride on the leaderboard."}
+        </p>
         <ScoreReasons strengths={pending.strengths} limitingFactors={pending.limitingFactors} />
         {error && (
           <div className="mt-4">
@@ -292,60 +291,73 @@ export function RateBuildPanel({
       <>
         {isRevealing && <RatingReveal result={revealResult} onDone={handleRevealDone} decal={revealDecal} kind={kind} landedLabel={held ? "Your score holds" : undefined} />}
         {decalSheet}
-        <div className="glass-raised elev-2 rounded-[28px] p-5 sm:p-6">
+        <div>
           <RatingBreakdownTrigger
             kind={kind}
             score={currentScore}
             subscores={currentSubscores}
             topPercent={topPercent}
             history={ratingHistory}
-            className="block w-full text-left"
+            className="pressable block w-full rounded-[20px] text-left"
           >
-            <ScoreHero score={currentScore} bonus={currentBonus} />
+            <ScoreHero
+              score={currentScore}
+              bonus={currentBonus}
+              subscores={currentSubscores}
+              kind={kind}
+              topPercent={topPercent}
+            />
           </RatingBreakdownTrigger>
 
-          <ScoreReasons strengths={currentStrengths} limitingFactors={currentLimitingFactors} />
-          <MissingShotsPrompt limitingFactors={currentLimitingFactors} />
-
           {(rankPosition || crew !== undefined) && (
-            // Where the score counts: the board first, then the crew.
-            <div className="mt-5 flex flex-col gap-2">
+            // Where the score counts: the board first, then the crew. One
+            // grouped surface, a hairline between the two.
+            <div className="glass-raised elev-1 mt-6 overflow-hidden rounded-[22px]">
               {rankPosition && (
                 <Link
                   href={rankBoard?.href ?? "/leaderboard"}
-                  className="pressable flex items-center gap-3 rounded-[18px] bg-accent/10 px-4 py-3"
+                  className="flex min-h-[64px] items-center gap-4 px-4 py-3 transition-colors active:bg-foreground/[0.06]"
                 >
-                  <span className="numeral text-[1.375rem] leading-none text-accent">#{rankPosition.rank}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.875rem] font-semibold">{rankBoard?.label ?? "On the leaderboard"}</p>
-                    <p className="mt-0.5 text-[0.8125rem] text-muted">
+                  <span className="numeral w-14 flex-shrink-0 text-[1.75rem] font-bold leading-none tracking-[-0.04em]">
+                    #{rankPosition.rank}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.9375rem] font-semibold">{rankBoard?.label ?? "On the leaderboard"}</span>
+                    <span className="numeral mt-0.5 block text-[0.8125rem] text-muted">
                       {rankPosition.gapToNext != null
                         ? `${rankPosition.gapToNext.toFixed(2)} points to pass #${rankPosition.rank - 1}`
                         : "Nobody's ahead of you"}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                   <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
                 </Link>
               )}
               {crew !== undefined && (
                 <Link
                   href={crew ? `/crews/${crew.id}` : "/crews"}
-                  className="pressable flex items-center gap-3 rounded-[18px] bg-foreground/[0.05] px-4 py-3"
+                  className={`relative flex min-h-[64px] items-center gap-4 px-4 py-3 transition-colors active:bg-foreground/[0.06] ${
+                    rankPosition ? "before:absolute before:left-[5.5rem] before:right-0 before:top-0 before:h-px before:bg-border before:content-['']" : ""
+                  }`}
                 >
-                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
-                    <UsersIcon className="h-[18px] w-[18px]" />
+                  <span className="flex w-14 flex-shrink-0 items-center">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground/[0.08] text-foreground/80">
+                      <UsersIcon className="h-[18px] w-[18px]" />
+                    </span>
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.875rem] font-semibold">{crew ? `Counts for ${crew.name}` : "Count this for a crew"}</p>
-                    <p className="mt-0.5 text-[0.8125rem] text-muted">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.9375rem] font-semibold">{crew ? `Counts for ${crew.name}` : "Count this for a crew"}</span>
+                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
                       {crew ? "Your best build adds to its crew score." : "Join a crew and your best build raises its score."}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                   <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
                 </Link>
               )}
             </div>
           )}
+
+          <ScoreReasons strengths={currentStrengths} limitingFactors={currentLimitingFactors} />
+          <MissingShotsPrompt limitingFactors={currentLimitingFactors} />
 
           {error && (
             <div className="mt-4">
@@ -353,7 +365,7 @@ export function RateBuildPanel({
             </div>
           )}
 
-          <div className="mt-5 flex flex-col gap-2.5">
+          <div className="mt-7 flex flex-col gap-2.5">
             {cardUrl && (
               <TikTokShareButton vehicleId={vehicleId} text={shareText} cardUrl={cardUrl} bonusClaimed={tiktokBonusClaimed} />
             )}
@@ -380,31 +392,41 @@ export function RateBuildPanel({
               {isGenerating ? "Rating…" : "Re-rate"}
             </Button>
           </div>
-          <AiDisclosure kind="rating" className="mt-3" />
+          <AiDisclosure kind="rating" className="mt-3 text-center" />
         </div>
         {rerateSheet}
       </>
     );
   }
 
+  const labels = subscoreLabels(kind);
   return (
     <>
       {isRevealing && <RatingReveal result={revealResult} onDone={handleRevealDone} decal={revealDecal} kind={kind} landedLabel={held ? "Your score holds" : undefined} />}
       {decalSheet}
-      <div className="glass-raised elev-2 flex flex-col items-center rounded-[28px] px-6 py-8 text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent/12 text-accent">
-          <GemIcon className="h-7 w-7" />
-        </span>
-        <h2 className="mt-4 text-[1.375rem] font-bold tracking-[-0.02em]">Rate this build</h2>
-        <p className="mt-1.5 max-w-xs text-[0.9375rem] leading-relaxed text-muted">
+      {/* Unrated: the same verdict box as a rated car, waiting to be
+          filled — the five categories it will be scored on, with empty
+          tracks and no numbers, and the one action that fills them. */}
+      <div className="glass-raised elev-2 rounded-[28px] p-5 sm:p-6">
+        <p className="micro-label text-muted">SORZA score</p>
+        <h2 className="mt-2 text-[2rem] font-bold leading-[1.05] tracking-[-0.035em]">Not rated yet</h2>
+        <p className="mt-2 text-[0.9375rem] leading-relaxed text-muted">
           Get a tier, a score out of 100, and exactly what&apos;s holding it back.
         </p>
+        <ul className="mt-5 flex flex-col gap-3" aria-label="Scored on">
+          {SUBSCORE_ORDER.map((key) => (
+            <li key={key} className="grid grid-cols-[7.25rem_1fr] items-center gap-3">
+              <span className="truncate text-[0.875rem] text-foreground/70">{labels[key]}</span>
+              <span className="h-[5px] rounded-full bg-foreground/[0.08]" aria-hidden />
+            </li>
+          ))}
+        </ul>
         {hasPhotos ? (
           <Button
             type="button"
             disabled={isGenerating}
             onClick={handleRerate}
-            className="mt-6 h-12 w-full max-w-xs text-[1rem] font-semibold"
+            className="mt-6 h-12 w-full text-[1rem] font-semibold"
           >
             {isGenerating ? "Rating…" : "Rate my build"}
           </Button>
@@ -412,14 +434,14 @@ export function RateBuildPanel({
           <>
             <a
               href="#manage"
-              className="pressable mt-6 flex h-12 w-full max-w-xs items-center justify-center rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground"
+              className="pressable mt-6 flex h-12 w-full items-center justify-center rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground"
             >
               Add a photo to get rated
             </a>
-            <p className="mt-2 max-w-xs text-[0.8125rem] text-muted">The AI rates your ride from its photos.</p>
+            <p className="mt-2 text-center text-[0.8125rem] text-muted">The AI rates your ride from its photos.</p>
           </>
         )}
-        <AiDisclosure kind="rating" className="mt-3 max-w-xs" />
+        <AiDisclosure kind="rating" className="mt-3 text-center" />
         {error && (
           <div className="mt-4 w-full">
             <Callout tone="danger">{error}</Callout>

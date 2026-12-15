@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 export function DailyEmpty({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
     <div className="flex items-center gap-4 rounded-[22px] border border-dashed border-foreground/15 px-4 py-4">
-      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent [&>svg]:h-5 [&>svg]:w-5">
+      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-muted [&>svg]:h-5 [&>svg]:w-5">
         {icon}
       </span>
       <div className="min-w-0">

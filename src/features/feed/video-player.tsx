@@ -11,7 +11,7 @@ export function VideoPlayer({
 
   return (
     <div
-      className="mx-auto max-h-[80vh] w-full bg-black"
+      className="mx-auto max-h-[80vh] w-full overflow-hidden bg-black sm:rounded-[20px]"
       style={{ aspectRatio }}
     >
       <video

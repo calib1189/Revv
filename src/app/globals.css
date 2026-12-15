@@ -67,8 +67,17 @@
   --segment-track: rgb(118 118 128 / 0.22);
   --segment-thumb: rgb(99 99 102 / 0.85);
 
+  /* The page's light falls from the top: one neutral wash, no colour.
+     (A red one used to sit top right; a tinted blob is decoration.) */
   --bg-glow-1: rgb(255 255 255 / 0.05);
-  --bg-glow-2: rgb(255 68 51 / 0.04);
+  --bg-glow-2: transparent;
+
+  /* The app bars (top tabs, sub-page bar, bottom tabs) and sheets. Solid,
+     one step off the page, edged with a single hairline: no blur (see
+     .glass for why) and no border box. */
+  --bar-bg: #121214;
+  --bar-hairline: rgb(255 255 255 / 0.1);
+  --sheet-bg: #1a1a1d;
 
   /* Shadow strengths. Dark mode needs heavy shadows to read at all on a
      near-black page; on white the same values look like dirt, so light
@@ -131,7 +140,10 @@
   --segment-thumb: #ffffff;
 
   --bg-glow-1: rgb(0 0 0 / 0.025);
-  --bg-glow-2: rgb(255 68 51 / 0.05);
+  --bg-glow-2: transparent;
+  --bar-bg: #fafafa;
+  --bar-hairline: rgb(0 0 0 / 0.13);
+  --sheet-bg: #ffffff;
 
   --sh-e1: 0.06;
   --sh-e2a: 0.1;
@@ -182,7 +194,10 @@
     --segment-thumb: #ffffff;
 
     --bg-glow-1: rgb(0 0 0 / 0.025);
-    --bg-glow-2: rgb(255 68 51 / 0.05);
+    --bg-glow-2: transparent;
+    --bar-bg: #fafafa;
+    --bar-hairline: rgb(0 0 0 / 0.13);
+    --sheet-bg: #ffffff;
     --sh-e1: 0.06;
     --sh-e2a: 0.1;
     --sh-e2b: 0.05;
@@ -777,22 +792,6 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 /* Streak garage (features/daily/chest-opener.tsx). The scene itself is
    rendered on a canvas (garage-scene.ts); these are the pieces around it:
    the card's glowing icon and the words. */
-@keyframes garage-idle {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.1),
-      0 6px 18px -8px rgba(79, 139, 255, 0.35);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px rgba(143, 192, 255, 0.45),
-      0 8px 28px -4px rgba(79, 139, 255, 0.75);
-  }
-}
-.garage-idle {
-  animation: garage-idle 2.8s ease-in-out infinite;
-}
 @keyframes garage-icon-glow {
   0%,
   100% {
@@ -897,7 +896,6 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .garage-idle,
   .garage-icon-glow,
   .garage-copy-in,
   .points-coin-spin,
@@ -1221,7 +1219,7 @@ a.place-flash.pressable {
 }
 
 .animate-sheet-up {
-  animation: sheet-up 420ms var(--ease-ios) both;
+  animation: sheet-up 360ms var(--ease-ios) both;
 }
 /* With reduced motion a sheet fades in place instead of travelling up the
    screen. */
@@ -1241,7 +1239,7 @@ a.place-flash.pressable {
 }
 
 .animate-fade-in {
-  animation: fade-in 280ms ease-out both;
+  animation: fade-in 220ms ease-out both;
 }
 
 /* A tool's panel rising into the editor's bottom deck — a short lift and
@@ -2576,6 +2574,33 @@ a.place-flash.pressable {
     background: var(--inset-bg);
     border: 1px solid rgb(var(--glass-tint) / 0.08);
   }
+
+  /* The app's bars: solid, a step off the page, one hairline on the
+     edge that faces the content. Half a pixel on Retina, the way iOS
+     draws its bar separators; a whole one where half would vanish. */
+  .app-bar {
+    background: var(--bar-bg);
+    --bar-line: 1px;
+  }
+  .app-bar-top {
+    box-shadow: inset 0 calc(var(--bar-line) * -1) 0 var(--bar-hairline);
+  }
+  .app-bar-bottom {
+    box-shadow: inset 0 var(--bar-line) 0 var(--bar-hairline);
+  }
+  @media (min-resolution: 2dppx) {
+    .app-bar {
+      --bar-line: 0.5px;
+    }
+  }
+
+  /* Bottom sheets and other panels that rise over the page. */
+  .sheet-surface {
+    background: var(--sheet-bg);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-highlight),
+      0 -12px 40px -20px rgb(0 0 0 / var(--sh-raised));
+  }
 }
 
 /* ------------------------------------------------------------------- *
@@ -3181,13 +3206,6 @@ a.place-flash.pressable {
   initial-value: 52deg;
 }
 
-/* Your own DM bubbles and the send button: an orange-to-red sweep in the
-   brand accent's family, the way Instagram tints its own messages. White
-   text on it in both themes. */
-.dm-gradient {
-  background-image: linear-gradient(135deg, #ff9142 0%, #ff6a3a 45%, #ff4433 100%);
-  color: #ffffff;
-}
 
 /* ---- SorzaLoader (components/ui/sorza-loader.tsx): one 1.8s loop ---- */
 .sl-root {
@@ -3249,4 +3267,24 @@ a.place-flash.pressable {
   .sl-beam, .sl-shine { display: none; }
   .sl-ghost, .sl-ghost-slash { opacity: 1; animation: sl-breathe 2.4s ease-in-out infinite; }
   @keyframes sl-breathe { 50% { opacity: 0.55; } }
+}
+
+/* The logo mark is white ink; light theme swaps in the dark-ink copy
+   (public/logo-mark-dark.png). Render both <Image>s, one per class. */
+.logo-ink-light {
+  display: none;
+}
+[data-theme="light"] .logo-ink-dark {
+  display: none;
+}
+[data-theme="light"] .logo-ink-light {
+  display: block;
+}
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] .logo-ink-dark {
+    display: none;
+  }
+  [data-theme="system"] .logo-ink-light {
+    display: block;
+  }
 }

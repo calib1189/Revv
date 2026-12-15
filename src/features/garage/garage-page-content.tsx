@@ -8,10 +8,11 @@ import { listActiveBuildsByVehicleIds } from "@/lib/db/builds";
 import { listBuildPartsForBuilds } from "@/lib/db/build-parts";
 import { calculateBudgetSummary } from "@/lib/builds/budget";
 import { VehicleBay } from "@/features/garage/vehicle-bay";
-import { GarageStatPanel } from "@/features/garage/garage-stat-panel";
+import { GarageStatPanel, type GarageStats } from "@/features/garage/garage-stat-panel";
+import type { Vehicle } from "@/lib/db/vehicles";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BrushIcon, PlusIcon, WheelIcon, StarIcon, GemIcon, WrenchIcon, StorefrontIcon } from "@/components/ui/icons";
+import { BrushIcon, PlusIcon, WheelIcon, StarIcon, GemIcon, WrenchIcon, StorefrontIcon, TrophyIcon } from "@/components/ui/icons";
 import { GarageShowroom } from "@/features/garage/garage-showroom";
 import { formatCompactNumber } from "@/lib/format/compact-number";
 import { checkAndUnlockAchievements } from "@/lib/achievements/unlock";
@@ -158,68 +159,110 @@ export async function GaragePageContent({
     : undefined;
 
   return (
+    <GarageView
+      cars={vehicles.map((vehicle) => ({
+        vehicle,
+        heroUrl: vehicle.hero_media_id ? (heroUrlById.get(vehicle.hero_media_id) ?? null) : null,
+        score: activeBuildByVehicle.get(vehicle.id)?.score ?? null,
+      }))}
+      modCount={modCount}
+      stats={{ vehicleCount: vehicles.length, modCount, investedCents, bestScore, bestHeroUrl, bestName }}
+      eagerImages={eagerImages}
+      nameColor={nameColorItem ? { value: nameColorItem.value, effectClassName: nameColorItem.effectClassName } : undefined}
+      top={
+        <Suspense fallback={null}>
+          <ProgressToasts userId={user.id} />
+        </Suspense>
+      }
+      pulse={
+        vehicles.length > 0 ? (
+          <Suspense fallback={<span aria-hidden className="block h-10 w-[5.25rem] rounded-full bg-foreground/[0.06]" />}>
+            <GaragePulseSlot userId={user.id} />
+          </Suspense>
+        ) : null
+      }
+      bottom={
+        <Suspense fallback={null}>
+          <ChallengesCard userId={user.id} />
+        </Suspense>
+      }
+    />
+  );
+}
+
+/** The Garage as it looks, given what's in it: the server component above
+ * loads the data, this lays it out (and the studio preview renders it with
+ * sample cars). Every figure comes from props. */
+export function GarageView({
+  cars,
+  modCount,
+  stats,
+  eagerImages = true,
+  nameColor,
+  top,
+  pulse,
+  bottom,
+}: {
+  cars: { vehicle: Vehicle; heroUrl: string | null; score: number | null }[];
+  modCount: number;
+  stats: GarageStats;
+  eagerImages?: boolean;
+  nameColor?: { value: string; effectClassName?: string };
+  top?: ReactNode;
+  pulse?: ReactNode;
+  bottom?: ReactNode;
+}) {
+  return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <Suspense fallback={null}>
-        <ProgressToasts userId={user.id} />
-      </Suspense>
+      {top}
 
       {/* Large title, a one-line summary of what's parked here, and a
-          single primary action. Everything else lives in the quick
-          actions row under the showroom. */}
-      <header className="animate-section-rise mb-5 flex items-end justify-between gap-4">
+          single primary action. Everything else lives in the shortcuts
+          row under the showroom. */}
+      <header className="animate-section-rise mb-5 flex items-end justify-between gap-4 px-1">
         <div className="min-w-0">
-          <p className="text-[0.8125rem] font-medium text-muted">
-            {vehicles.length === 0 ? (
+          <p className="micro-label text-muted">
+            {cars.length === 0 ? (
               "Nothing parked yet"
             ) : (
               <>
-                <span className="numeral">{vehicles.length}</span> {vehicles.length === 1 ? "car" : "cars"} ·{" "}
+                <span className="numeral">{cars.length}</span> {cars.length === 1 ? "car" : "cars"} ·{" "}
                 <span className="numeral">{formatCompactNumber(modCount)}</span> {modCount === 1 ? "mod" : "mods"}
               </>
             )}
           </p>
-          <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em] sm:text-[2.75rem]">
-            Garage
-          </h1>
+          <h1 className="mt-1.5 text-[2.375rem] font-bold leading-none tracking-[-0.04em] sm:text-[3rem]">Garage</h1>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2.5">
-          {vehicles.length > 0 && (
-            <Suspense fallback={<span aria-hidden className="mb-1 block h-10 w-[5.25rem] rounded-full bg-foreground/[0.06]" />}>
-              <GaragePulseSlot userId={user.id} />
-            </Suspense>
-          )}
+          {pulse}
           <Link
             href="/garage/new"
             aria-label="Add vehicle"
             title="Add vehicle"
-            className="pressable mb-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground elev-2"
+            className="pressable flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
           >
             <PlusIcon className="h-5 w-5" />
           </Link>
         </div>
       </header>
 
-      {vehicles.length === 0 ? (
+      {cars.length === 0 ? (
         <GarageEmptyState />
       ) : (
         <>
           {/* The showroom: one car per page, swipe between them. Each
               card handles its own equipped backdrop. */}
-          <section className="animate-section-rise mb-7" style={{ animationDelay: "40ms" }}>
+          <section className="animate-section-rise mb-6" style={{ animationDelay: "40ms" }}>
             <GarageShowroom>
-              {vehicles.map((vehicle, index) => (
+              {cars.map(({ vehicle, heroUrl, score }, index) => (
                 <VehicleBay
                   key={vehicle.id}
                   vehicle={vehicle}
-                  heroUrl={
-                    vehicle.hero_media_id
-                      ? (heroUrlById.get(vehicle.hero_media_id) ?? null)
-                      : null
-                  }
-                  ratingScore={activeBuildByVehicle.get(vehicle.id)?.score ?? null}
+                  heroUrl={heroUrl}
+                  ratingScore={score}
                   priority={eagerImages && index === 0}
-                  nameColorValue={nameColorItem?.value}
-                  nameColorEffectClassName={nameColorItem?.effectClassName}
+                  nameColorValue={nameColor?.value}
+                  nameColorEffectClassName={nameColor?.effectClassName}
                 />
               ))}
             </GarageShowroom>
@@ -227,34 +270,23 @@ export async function GaragePageContent({
 
           <nav
             aria-label="Garage shortcuts"
-            className="animate-section-rise mb-9 grid grid-cols-4 gap-2"
+            className="animate-section-rise mb-10 grid grid-cols-4 gap-2"
             style={{ animationDelay: "90ms" }}
           >
-            <QuickAction href="/garage/customize" label="Customize" tint="#bf5af2" icon={<BrushIcon />} />
-            <QuickAction href="/tools/fitment" label="Fitment" tint="#30b0c7" icon={<WheelIcon />} />
-            <QuickAction href="/leaderboard" label="Rankings" tint="#ff9f0a" icon={<StarIcon />} />
-            <QuickAction href="/store" label="Shop" tint="#ff375f" icon={<StorefrontIcon />} />
+            <QuickAction href="/garage/customize" label="Customize" icon={<BrushIcon />} />
+            <QuickAction href="/tools/fitment" label="Fitment" icon={<WheelIcon />} />
+            <QuickAction href="/leaderboard" label="Rankings" icon={<TrophyIcon />} />
+            <QuickAction href="/store" label="Shop" icon={<StorefrontIcon />} />
           </nav>
 
           <section className="mb-10">
-            <h2 className="mb-2.5 px-1 text-[1.375rem] font-bold tracking-[-0.02em]">Overview</h2>
-            <GarageStatPanel
-              stats={{
-                vehicleCount: vehicles.length,
-                modCount,
-                investedCents,
-                bestScore,
-                bestHeroUrl,
-                bestName,
-              }}
-            />
+            <h2 className="mb-3 px-1 text-[1.375rem] font-bold tracking-[-0.02em]">Overview</h2>
+            <GarageStatPanel stats={stats} />
           </section>
         </>
       )}
 
-      <Suspense fallback={null}>
-        <ChallengesCard userId={user.id} />
-      </Suspense>
+      {bottom}
     </div>
   );
 }
@@ -293,18 +325,16 @@ async function ChallengesCard({ userId }: { userId: string }) {
   );
 }
 
-/** A round tinted icon with its label underneath — the Wallet / Control
- * Center shortcut pattern. */
-function QuickAction({ href, label, tint, icon }: { href: string; label: string; tint: string; icon: ReactNode }) {
+/** A round icon with its label underneath — the Wallet / Control Center
+ * shortcut pattern. One quiet colour for all four: the red accent is
+ * kept for the add button, the one primary action here. */
+function QuickAction({ href, label, icon }: { href: string; label: string; icon: ReactNode }) {
   return (
-    <Link href={href} className="pressable flex flex-col items-center gap-1.5">
-      <span
-        className="glass-raised elev-1 flex h-14 w-14 items-center justify-center rounded-full [&>svg]:h-[22px] [&>svg]:w-[22px]"
-        style={{ color: tint }}
-      >
+    <Link href={href} className="pressable flex min-h-[44px] flex-col items-center gap-2">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground/[0.07] text-foreground/90 [&>svg]:h-[22px] [&>svg]:w-[22px]">
         {icon}
       </span>
-      <span className="text-[0.75rem] font-medium">{label}</span>
+      <span className="text-[0.75rem] font-medium text-foreground/80">{label}</span>
     </Link>
   );
 }
