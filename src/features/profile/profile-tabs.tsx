@@ -2,12 +2,20 @@
 
 import { useState } from "react";
 import { PostThumbnailGrid, type PostThumbnail } from "@/features/profile/post-thumbnail-grid";
+import { VehicleBay } from "@/features/garage/vehicle-bay";
 import { AchievementsGrid } from "@/features/achievements/achievements-grid";
 import { AchievementShowcaseEditor } from "@/features/achievements/achievement-showcase-editor";
-import { BookmarkIcon, GridIcon, HeartIcon, TrophyIcon } from "@/components/ui/icons";
+import { BookmarkIcon, GarageIcon, GridIcon, HeartIcon, TrophyIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
+import type { Vehicle } from "@/lib/db/vehicles";
 
-type Tab = "posts" | "achievements" | "saved" | "liked";
+export interface ProfileVehicleItem {
+  vehicle: Vehicle;
+  heroUrl: string | null;
+  ratingScore: number | null;
+}
+
+type Tab = "posts" | "garage" | "achievements" | "saved" | "liked";
 
 interface TabDef {
   key: Tab;
@@ -15,20 +23,24 @@ interface TabDef {
   icon: (active: boolean) => React.ReactNode;
 }
 
-const ICON = "h-[1.125rem] w-[1.125rem]";
+const ICON = "h-[1.375rem] w-[1.375rem]";
 
 const EmptyTab = EmptyState;
 
 export function ProfileTabs({
   posts,
+  vehicles,
   unlockedAtById,
   claimedAtById,
   showcasedAchievementIds,
   savedPosts,
   likedPosts,
   isOwnProfile,
+  vehicleNameColorValue,
+  vehicleNameColorEffectClassName,
 }: {
   posts: PostThumbnail[];
+  vehicles: ProfileVehicleItem[];
   unlockedAtById: Map<string, string>;
   /** Only passed for the owner's own profile — see achievements-grid.tsx. */
   claimedAtById?: Map<string, string>;
@@ -36,11 +48,17 @@ export function ProfileTabs({
   savedPosts?: PostThumbnail[];
   likedPosts?: PostThumbnail[];
   isOwnProfile: boolean;
+  /** This profile's equipped Garage Shop Nameplate Color, if any — same
+   * cosmetic shown on the owner's own /garage, applied here too so a
+   * visitor sees it on the public Garage tab, not just the owner. */
+  vehicleNameColorValue?: string;
+  vehicleNameColorEffectClassName?: string;
 }) {
   const [tab, setTab] = useState<Tab>("posts");
 
   const tabs: TabDef[] = [
     { key: "posts", label: "Posts", icon: () => <GridIcon className={ICON} /> },
+    { key: "garage", label: "Garage", icon: () => <GarageIcon className={ICON} /> },
     { key: "achievements", label: "Awards", icon: () => <TrophyIcon className={ICON} /> },
     ...(isOwnProfile
       ? ([
@@ -51,7 +69,7 @@ export function ProfileTabs({
   ];
   const activeIndex = Math.max(0, tabs.findIndex((t) => t.key === tab));
   // Photo grids run edge to edge under the tabs, like Instagram's; the
-  // Awards tab and the empty states keep the page margins.
+  // Garage and Awards tabs and the empty states keep the page margins.
   const isGrid = tab === "posts" || tab === "saved" || tab === "liked";
   const hasPosts =
     (tab === "posts" && posts.length > 0) ||
@@ -59,10 +77,10 @@ export function ProfileTabs({
     (tab === "liked" && (likedPosts?.length ?? 0) > 0);
 
   return (
-    <div className="mt-10">
-      {/* Instagram's profile tabs with a word beside each icon, one
-          underline that slides to the open tab, a hairline under the row.
-          Full bleed on a phone so the hairline runs edge to edge. */}
+    <div className="mt-8">
+      {/* Instagram's profile tabs: icons only, one underline that
+          slides to the open tab, a hairline under the row. Full bleed on
+          a phone so the hairline runs edge to edge. */}
       <div role="tablist" aria-label="Profile sections" className="relative -mx-4 flex border-b border-border sm:mx-0">
         {tabs.map((t) => {
           const active = t.key === tab;
@@ -72,13 +90,13 @@ export function ProfileTabs({
               type="button"
               role="tab"
               aria-selected={active}
+              aria-label={t.label}
               onClick={() => setTab(t.key)}
-              className={`flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 text-[0.8125rem] font-semibold transition-colors duration-200 active:opacity-60 ${
+              className={`flex h-12 flex-1 items-center justify-center transition-colors duration-200 active:opacity-60 ${
                 active ? "text-foreground" : "text-muted"
               }`}
             >
               {t.icon(active)}
-              <span className="truncate">{t.label}</span>
             </button>
           );
         })}
@@ -104,6 +122,27 @@ export function ProfileTabs({
             />
           ) : (
             <PostThumbnailGrid posts={posts} />
+          ))}
+
+        {tab === "garage" &&
+          (vehicles.length === 0 ? (
+            <EmptyTab
+              title="No vehicles yet"
+              body={isOwnProfile ? "Add a car to your garage and it shows up here." : "No cars in this garage yet."}
+            />
+          ) : (
+            <div className="flex flex-col gap-6">
+              {vehicles.map(({ vehicle, heroUrl, ratingScore }) => (
+                <VehicleBay
+                  key={vehicle.id}
+                  vehicle={vehicle}
+                  heroUrl={heroUrl}
+                  ratingScore={ratingScore}
+                  nameColorValue={vehicleNameColorValue}
+                  nameColorEffectClassName={vehicleNameColorEffectClassName}
+                />
+              ))}
+            </div>
           ))}
 
         {tab === "achievements" && (

@@ -12,14 +12,18 @@ import { listPostsByAuthor } from "@/lib/db/posts";
 import { listSavedPosts } from "@/lib/db/saves";
 import { RecordVisit } from "@/features/studio/record-visit";
 import { listLikedPosts, getLikeCountsForPosts } from "@/lib/db/likes";
+import { formatCompactNumber } from "@/lib/format/compact-number";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { listActiveBuildsByVehicleIds } from "@/lib/db/builds";
 import { composeThumbnails } from "@/lib/feed/compose-thumbnails";
+import { Avatar } from "@/features/feed/avatar";
+import { RANK_MATERIAL_ICONS } from "@/features/garage/rank-material-icons";
+import { RankFrame } from "@/features/garage/rank-frame";
+import { StoryRing } from "@/features/stories/story-ring";
 import { loadStoryRings, type RingState } from "@/lib/stories/load";
 import { ProfileMoreMenu } from "@/features/profile/profile-more-menu";
+import { rankForScore, RANK_LABELS, tierColorVar } from "@/lib/rating/rank";
 import { ProfileTabs } from "@/features/profile/profile-tabs";
-import { ProfileHero } from "@/features/profile/profile-hero";
-import { ProfileGarage } from "@/features/profile/profile-garage";
 import { checkAndUnlockAchievements } from "@/lib/achievements/unlock";
 import { listUnlockedAchievements } from "@/lib/db/user-achievements";
 import { AchievementUnlockToast } from "@/features/achievements/achievement-unlock-toast";
@@ -38,6 +42,7 @@ import { getPointsBalance } from "@/lib/db/points";
 import Link from "next/link";
 import { PointsIcon } from "@/components/ui/points-icon";
 import { EditIcon, SettingsIcon } from "@/components/ui/icons";
+import { VerifiedSeal } from "@/features/profile/verified-credential";
 import { AccountSwitcherButton } from "@/features/auth/account-switcher";
 import { listOtherAccounts } from "@/features/auth/other-accounts";
 
@@ -223,13 +228,22 @@ export default async function ProfilePage({
   const vehicleNameColorItem = profile.equipped_vehicle_name_color
     ? getStoreItem(profile.equipped_vehicle_name_color)
     : undefined;
+  const nameIsGradient = nameColorItem?.value.includes("gradient") ?? false;
+  const displayName = profile.display_name || `@${profile.username}`;
+  const bestTier = bestRatingScore != null ? rankForScore(bestRatingScore) : null;
+  const BestTierIcon = bestTier ? RANK_MATERIAL_ICONS[bestTier] : null;
 
   // The other accounts signed in on this device, for the switcher at the
   // top of your own profile. Never fails the page: worst case it shows
   // just this account and Add account.
   const otherAccounts = isOwnProfile ? await listOtherAccounts(supabase, profile.id) : null;
 
-  const actionButtonClass = "h-11 w-full px-3 py-0 text-[0.9375rem] font-semibold";
+  const actionButtonClass = "h-10 w-full px-3 py-0 text-[0.9375rem] font-semibold";
+  const credential = {
+    username: profile.username,
+    isFounder: profile.is_founder,
+    isOwnProfile,
+  };
 
   return (
     <div className="relative w-full flex-1 overflow-x-clip">
@@ -304,99 +318,194 @@ export default async function ProfilePage({
         </div>
       )}
 
-      <div className={isOwnProfile ? "mt-2" : "mt-10"}>
-        <ProfileHero
-          userId={profile.id}
-          username={profile.username}
-          displayName={profile.display_name}
-          avatarUrl={avatarUrl}
-          isVerified={profile.is_verified}
-          isFounder={profile.is_founder}
-          isOwnProfile={isOwnProfile}
-          bestScore={bestRatingScore}
-          storyRing={storyRing}
-          nameColor={nameColorItem ? { value: nameColorItem.value, effectClassName: nameColorItem.effectClassName } : undefined}
-          followerCount={followerCount}
-          followingCount={followingCount}
-          likeCount={totalLikes}
-          bio={profile.bio}
-          crew={primaryCrew ? <CrewTag crew={primaryCrew.crew} logoUrl={primaryCrew.logoUrl} /> : undefined}
-          links={<ProfileLinks profile={profile} className="mt-4" />}
-          showcase={
-            <ProfileShowcase
-              achievementIds={profile.showcased_achievement_ids ?? []}
-              frameClassName={frameItem?.value}
-              className="mt-5 flex flex-wrap justify-center gap-2"
-            />
-          }
-          actions={
-            !isOwnProfile && currentUser ? (
-              <ProfileMoreMenu
-                actions={
-                  amBlocking ? (
-                    <p className="flex h-11 min-w-0 flex-1 items-center justify-center text-[0.875rem] text-muted">
-                      You blocked this account
-                    </p>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1">
-                        <FollowButton
-                          followeeId={profile.id}
-                          followeeUsername={profile.username}
-                          initialIsFollowing={following}
-                          className={actionButtonClass}
-                          refreshOnChange
-                        />
-                      </div>
-                      <MessageButton
-                        userId={profile.id}
-                        wrapperClassName="min-w-0 flex-1"
-                        className={actionButtonClass}
-                      />
-                    </>
-                  )
-                }
-                menu={
-                  <>
-                    {viewerIsAdmin && (
-                      <>
-                        <GrantVerifiedButton
-                          userId={profile.id}
-                          username={profile.username}
-                          initialIsVerified={profile.is_verified}
-                        />
-                        <div className="h-px w-full bg-border" />
-                        <SendCoinsButton userId={profile.id} username={profile.username} />
-                        <div className="h-px w-full bg-border" />
-                      </>
-                    )}
-                    <BlockButton
-                      targetUserId={profile.id}
-                      targetUsername={profile.username}
-                      initialIsBlocking={amBlocking}
-                    />
-                    <div className="h-px w-full bg-border" />
-                    <div className="flex min-h-11 w-full items-center py-1.5">
-                      <ReportButton targetType="profile" targetId={profile.id} />
-                    </div>
-                  </>
-                }
+      <header className={`animate-section-rise flex flex-col items-center text-center ${isOwnProfile ? "" : "mt-12"}`}>
+        {/* The avatar wears its owner's rank ring — the exact animated
+            tier border the car photos and feed avatars use (RankFrame:
+            metal shine for Bronze–Platinum, spinning gem facets for
+            Emerald–Ruby, starfield for Cosmic), so the profile photo
+            reads as the same rank everywhere. Unrated profiles get a
+            plain hairline. */}
+        <StoryRing
+          authorId={profile.id}
+          state={storyRing}
+          label={isOwnProfile ? "Your story" : `@${profile.username}'s story`}
+          gap="var(--background)"
+          width={3}
+        >
+          {bestRatingScore != null ? (
+            <RankFrame
+              score={bestRatingScore}
+              hideBadge
+              className="h-[124px] w-[124px] rounded-full"
+            >
+              <Avatar
+                username={profile.username}
+                avatarUrl={avatarUrl}
+                className="h-full w-full text-4xl"
+                priority
               />
-            ) : undefined
-          }
-        />
-      </div>
+            </RankFrame>
+          ) : (
+            <div className="rounded-full p-[3px] ring-1 ring-border">
+              <Avatar
+                username={profile.username}
+                avatarUrl={avatarUrl}
+                className="h-[118px] w-[118px] text-4xl"
+                priority
+              />
+            </div>
+          )}
+        </StoryRing>
 
-      <ProfileGarage
-        isOwnProfile={isOwnProfile}
-        nameColorValue={vehicleNameColorItem?.value}
-        nameColorEffectClassName={vehicleNameColorItem?.effectClassName}
-        vehicles={vehicles.map((vehicle) => ({
-          vehicle,
-          heroUrl: vehicle.hero_media_id ? (heroUrlById.get(vehicle.hero_media_id) ?? null) : null,
-          ratingScore: activeBuildByVehicle.get(vehicle.id)?.score ?? null,
-        }))}
-      />
+        <h1 className="mt-4 flex max-w-full items-center justify-center gap-1.5 text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
+          {nameIsGradient ? (
+            <span
+              className={`truncate bg-clip-text text-transparent ${nameColorItem?.effectClassName ?? ""}`}
+              style={{ backgroundImage: nameColorItem!.value }}
+            >
+              {displayName}
+            </span>
+          ) : (
+            <span
+              className={`truncate ${nameColorItem?.effectClassName ?? ""}`}
+              style={nameColorItem ? { color: nameColorItem.value } : undefined}
+            >
+              {displayName}
+            </span>
+          )}
+          {profile.is_verified && <VerifiedSeal {...credential} className="h-6 w-6" />}
+        </h1>
+        {/* One quiet line instead of a row of pills: who they are, then
+            their best build's tier. The seal beside the name already
+            opens what "verified" means, so it isn't repeated as a chip. */}
+        {(profile.display_name || profile.is_founder) && (
+          <p className="mt-0.5 max-w-full truncate text-[0.9375rem] text-muted">
+            {profile.display_name && <>@{profile.username}</>}
+            {profile.display_name && profile.is_founder && <span aria-hidden> · </span>}
+            {profile.is_founder && <span className="text-foreground/80">Founder &amp; Owner</span>}
+          </p>
+        )}
+
+        {bestTier && BestTierIcon && bestRatingScore != null && (
+          <p className="mt-2.5 inline-flex items-center gap-1.5">
+            <BestTierIcon className="h-[18px] w-[18px]" />
+            <span className="micro-label" style={{ color: tierColorVar(bestTier) }}>
+              {RANK_LABELS[bestTier]}
+            </span>
+            <span className="numeral text-[0.875rem] leading-none">{bestRatingScore.toFixed(2)}</span>
+          </p>
+        )}
+
+        {primaryCrew && <CrewTag crew={primaryCrew.crew} logoUrl={primaryCrew.logoUrl} className="mt-2.5" />}
+
+        <div className="mt-6 flex w-full max-w-sm items-stretch">
+          {[
+            {
+              label: "Followers",
+              value: formatCompactNumber(followerCount),
+              href: `/u/${profile.username}/connections?tab=followers`,
+            },
+            {
+              label: "Following",
+              value: formatCompactNumber(followingCount),
+              href: `/u/${profile.username}/connections?tab=following`,
+            },
+            { label: "Likes", value: formatCompactNumber(totalLikes), href: null },
+          ].map((stat, i) => {
+            const body = (
+              <>
+                <p className="numeral text-[1.375rem] leading-none">{stat.value}</p>
+                <p className="mt-1.5 text-[0.75rem] font-medium text-muted">{stat.label}</p>
+              </>
+            );
+            return (
+              <div key={stat.label} className="flex min-w-0 flex-1 items-stretch">
+                {i > 0 && <div className="my-1 w-px flex-shrink-0 bg-border" />}
+                {stat.href ? (
+                  <Link
+                    href={stat.href}
+                    className="pressable min-w-0 flex-1 rounded-[12px] py-1 transition-colors active:bg-foreground/[0.06]"
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="min-w-0 flex-1 py-1">{body}</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {profile.bio && (
+          <p className="mt-5 max-w-md whitespace-pre-wrap text-[0.9375rem] leading-relaxed">
+            {profile.bio}
+          </p>
+        )}
+
+        <ProfileLinks profile={profile} className="mt-4" />
+
+        <ProfileShowcase
+          achievementIds={profile.showcased_achievement_ids ?? []}
+          frameClassName={frameItem?.value}
+          className="mt-5 flex flex-wrap justify-center gap-2"
+        />
+
+        {isOwnProfile ? null : currentUser ? (
+          <div className="mt-6 w-full max-w-md">
+            <ProfileMoreMenu
+              actions={
+                amBlocking ? (
+                  <p className="flex h-10 min-w-0 flex-1 items-center justify-center text-[0.875rem] text-muted">
+                    You blocked this account
+                  </p>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <FollowButton
+                        followeeId={profile.id}
+                        followeeUsername={profile.username}
+                        initialIsFollowing={following}
+                        className={actionButtonClass}
+                        refreshOnChange
+                      />
+                    </div>
+                    <MessageButton
+                      userId={profile.id}
+                      wrapperClassName="min-w-0 flex-1"
+                      className={actionButtonClass}
+                    />
+                  </>
+                )
+              }
+              menu={
+                <>
+                  {viewerIsAdmin && (
+                    <>
+                      <GrantVerifiedButton
+                        userId={profile.id}
+                        username={profile.username}
+                        initialIsVerified={profile.is_verified}
+                      />
+                      <div className="h-px w-full bg-border" />
+                      <SendCoinsButton userId={profile.id} username={profile.username} />
+                      <div className="h-px w-full bg-border" />
+                    </>
+                  )}
+                  <BlockButton
+                    targetUserId={profile.id}
+                    targetUsername={profile.username}
+                    initialIsBlocking={amBlocking}
+                  />
+                  <div className="h-px w-full bg-border" />
+                  <div className="flex min-h-11 w-full items-center py-1.5">
+                    <ReportButton targetType="profile" targetId={profile.id} />
+                  </div>
+                </>
+              }
+            />
+          </div>
+        ) : null}
+      </header>
 
       <ProfileTabs
         isOwnProfile={isOwnProfile}
@@ -406,6 +515,15 @@ export default async function ProfilePage({
         posts={postThumbnails}
         savedPosts={isOwnProfile ? savedThumbnails : undefined}
         likedPosts={isOwnProfile ? likedThumbnails : undefined}
+        vehicleNameColorValue={vehicleNameColorItem?.value}
+        vehicleNameColorEffectClassName={vehicleNameColorItem?.effectClassName}
+        vehicles={vehicles.map((vehicle) => ({
+          vehicle,
+          heroUrl: vehicle.hero_media_id
+            ? (heroUrlById.get(vehicle.hero_media_id) ?? null)
+            : null,
+          ratingScore: activeBuildByVehicle.get(vehicle.id)?.score ?? null,
+        }))}
       />
     </div>
     </div>
