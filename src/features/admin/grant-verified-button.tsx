@@ -50,12 +50,12 @@ export function GrantVerifiedButton({
             ? `Remove @${username}'s verified badge?`
             : `Give @${username} the verified badge?`}
         </p>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-2 text-sm">
           <button
             type="button"
             disabled={isPending}
             onClick={apply}
-            className={`font-semibold disabled:opacity-60 ${isVerified ? "text-danger" : "text-verified"}`}
+            className={`min-h-11 px-2 font-semibold disabled:opacity-60 ${isVerified ? "text-danger" : "text-verified"}`}
           >
             {isPending ? "Saving…" : isVerified ? "Remove badge" : "Give badge"}
           </button>
@@ -66,7 +66,7 @@ export function GrantVerifiedButton({
               setConfirming(false);
               setError(null);
             }}
-            className="text-muted disabled:opacity-60"
+            className="min-h-11 px-2 text-muted disabled:opacity-60"
           >
             Cancel
           </button>
@@ -80,7 +80,7 @@ export function GrantVerifiedButton({
     <button
       type="button"
       onClick={() => setConfirming(true)}
-      className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
+      className="flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-foreground"
     >
       <VerifiedBadge className="h-4 w-4" label="" aria-hidden />
       {isVerified ? "Remove verified badge" : "Give verified badge"}

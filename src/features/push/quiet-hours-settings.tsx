@@ -12,7 +12,7 @@ function hourLabel(h: number): string {
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const selectClass =
-  "glass-inset rounded-[10px] px-2.5 py-1.5 text-[0.9375rem] text-foreground focus:outline-none focus:ring-4 focus:ring-accent/15";
+  "glass-inset rounded-[10px] px-2.5 py-1.5 text-[0.9375rem] text-foreground focus:outline-none";
 
 /** No Sorza Daily notifications between these hours, in your own time. */
 export function QuietHoursSettings({

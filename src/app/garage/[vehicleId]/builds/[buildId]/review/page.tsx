@@ -14,7 +14,7 @@ import {
 } from "@/features/builds/copy-build-actions";
 import { compareVehicles } from "@/lib/builds/compare-vehicles";
 import { ProductCard } from "@/features/builds/product-card";
-import { Button } from "@/components/ui/button";
+import { FormSubmitButton } from "@/features/builds/form-submit-button";
 import { Callout } from "@/components/ui/callout";
 import { formatCents } from "@/lib/format/money";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
@@ -57,7 +57,7 @@ export default async function ReviewDraftBuildPage({
   return (
     <PageShell>
       <PageHeader
-        title="Review Build"
+        title="Review build"
         eyebrow="Draft"
         back={{ href: `/garage/${vehicleId}`, label: vehicle.nickname || `${vehicle.make} ${vehicle.model}` }}
         description={
@@ -122,9 +122,12 @@ export default async function ReviewDraftBuildPage({
                     <span className="numeral text-[0.9375rem]">{formatCents(part.price_cents)}</span>
                   )}
                   <form action={removeDraftBuildPartAction.bind(null, part.id, vehicleId, buildId)}>
-                    <button type="submit" className="text-[0.8125rem] font-medium text-danger">
+                    <FormSubmitButton
+                      pendingLabel="Removing…"
+                      className="-mb-2 -mr-2 h-10 px-2 text-[0.8125rem] font-medium text-danger"
+                    >
                       Remove
-                    </button>
+                    </FormSubmitButton>
                   </form>
                 </div>
               </li>
@@ -135,14 +138,20 @@ export default async function ReviewDraftBuildPage({
 
       <div className="flex flex-col gap-2.5">
         <form action={acceptDraftBuildAction.bind(null, vehicleId, buildId)}>
-          <Button type="submit" className="h-12 w-full text-[1rem] font-semibold">
-            Accept as Active Build
-          </Button>
+          <FormSubmitButton
+            pendingLabel="Saving…"
+            className="pressable h-12 w-full rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground"
+          >
+            Make this my active build
+          </FormSubmitButton>
         </form>
         <form action={discardDraftBuildAction.bind(null, vehicleId, buildId)}>
-          <Button type="submit" variant="secondary" className="h-12 w-full text-[1rem] font-semibold">
-            Discard Draft
-          </Button>
+          <FormSubmitButton
+            pendingLabel="Discarding…"
+            className="h-12 w-full rounded-full text-[0.9375rem] font-medium text-muted"
+          >
+            Discard draft
+          </FormSubmitButton>
         </form>
       </div>
     </PageShell>

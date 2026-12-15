@@ -9,7 +9,7 @@ import { markDailyBoostSeenAction } from "@/features/daily/actions";
 import { ChallengeVisual } from "@/features/daily/challenge-visual";
 import { Countdown } from "@/features/daily/countdown";
 import { Sheet } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 
 /** A prize day's takeover: the first time someone opens the app on a day
  * whose Daily winner gets more points than usual, and hasn't entered yet.
@@ -76,8 +76,8 @@ export function DailyBoostPromo({ boost }: { boost: DailyBoost }) {
       </div>
 
       <div className="mt-6 flex flex-col gap-2">
-        <Link href="/daily" onClick={() => setOpen(false)}>
-          <Button className="h-12 w-full text-[1rem] font-semibold">Enter now</Button>
+        <Link href="/daily" onClick={() => setOpen(false)} className={buttonClassName("primary", "h-12 w-full text-[1rem] font-semibold")}>
+          Enter now
         </Link>
         <Button variant="ghost" onClick={() => setOpen(false)} className="h-11 w-full text-[0.9375rem] text-muted">
           Maybe later

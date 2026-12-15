@@ -33,7 +33,7 @@ export function ProfileMoreMenu({
         </button>
       </div>
       {open && (
-        <div className="animate-tab-content-in glass-raised elev-2 mt-3 flex flex-col items-start gap-3 rounded-[20px] px-4 py-3.5 text-left">
+        <div className="animate-tab-content-in glass-raised elev-2 mt-3 flex flex-col items-start gap-1.5 rounded-[20px] px-4 py-1.5 text-left">
           {menu}
         </div>
       )}

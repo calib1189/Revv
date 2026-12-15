@@ -29,7 +29,12 @@ export function EditAvatarForm({
 
   async function handleSelect(rawFile: File) {
     setError(null);
-    const file = await compressImageIfNeeded(rawFile, MAX_IMAGE_BYTES);
+    let file: File;
+    try {
+      file = await compressImageIfNeeded(rawFile, MAX_IMAGE_BYTES);
+    } catch (err) {
+      return setError(uploadErrorMessage(err, "Couldn't read that photo. Try another one."));
+    }
     const fileError = validateImageFile(file);
     if (fileError) return setError(fileError);
 

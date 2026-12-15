@@ -7,7 +7,6 @@ import { CreateMeetupForm } from "@/features/meetups/create-meetup-form";
 import { MyMeetupsPanel } from "@/features/meetups/my-meetups-panel";
 import { CompassIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Button } from "@/components/ui/button";
 import { haversineMiles } from "@/lib/geo/distance";
 import { MEETUP_TIER_RANK, type Meetup } from "@/lib/db/meetups";
 import type { Crew } from "@/lib/db/crews";
@@ -127,8 +126,11 @@ export function MeetupsList({
           }
           action={
             !currentUserId ? (
-              <Link href="/login">
-                <Button className="px-5">Log in</Button>
+              <Link
+                href="/login?next=/discover"
+                className="pressable inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-[0.9375rem] font-semibold text-accent-foreground"
+              >
+                Log in
               </Link>
             ) : undefined
           }

@@ -154,7 +154,7 @@ export function AdminCompCard({
           id="admin-comp-category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+          className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
         >
           <option value="">Every category</option>
           {SHOP_CATEGORIES.map((c) => (

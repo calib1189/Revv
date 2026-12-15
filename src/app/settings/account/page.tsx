@@ -3,6 +3,8 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { AccountForms } from "@/features/settings/account-forms";
 
+export const metadata = { title: "Email & password" };
+
 export default async function AccountSettingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/settings/account");

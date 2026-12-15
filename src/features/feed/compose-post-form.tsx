@@ -115,6 +115,7 @@ export function ComposePostForm({
   const [resumePhoto, setResumePhoto] = useState<PhotoEditState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [publish, setPublish] = useState<PublishState | null>(null);
+  const submittingRef = useRef(false);
   // The edited video while it renders in the background, and how far
   // along it is (null once it's done, or when there's none).
   const [videoEdit, setVideoEdit] = useState<EditedVideo | null>(null);
@@ -458,6 +459,18 @@ export function ComposePostForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // One publish at a time: a second Return or tap while the first is
+    // still uploading would post it twice.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await publishPost();
+    } finally {
+      submittingRef.current = false;
+    }
+  }
+
+  async function publishPost() {
     setError(null);
 
     if (mode === "photo") {
@@ -617,7 +630,9 @@ export function ComposePostForm({
 
       // The weekend post bonus, when it applies: shown on the finished
       // state, and held a little longer so it registers.
-      const bonusPoints = await claimPostBonusAction(post.id);
+      // The post exists by now: nothing from here on may land in the
+      // catch below, whose "try again" would publish it a second time.
+      const bonusPoints = await claimPostBonusAction(post.id).catch(() => 0);
       setPublish({ stage: "done", done: total, total, bonusPoints });
       // A beat on the finished state so "Posted" actually registers, then
       // straight into the post itself. replace, not push: Back from the

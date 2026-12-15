@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { PlusIcon, WheelIcon, CameraIcon, TimerIcon, CrewIcon, CloseIcon, StoryIcon } from "@/components/ui/icons";
@@ -22,22 +22,42 @@ const ITEMS = [
 export function CreateMenu() {
   const [isOpen, setIsOpen] = useState(false);
 
+  // While it's up: Escape closes it and the page behind holds still (which
+  // is also what tells pull-to-refresh to stay out of it).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [isOpen]);
+
   return (
     <>
-      <div className="flex w-[4.5rem] flex-shrink-0 items-center justify-center">
+      {/* Sits in the same 4.5rem column every other tab uses so the row
+          stays evenly spaced, and the whole column is the tap target,
+          like the other tabs, not just the small key drawn in it. A dark
+          key a step lighter than the bar, drawn in a single hairline of
+          the accent, white plus: the colour outlines it rather than
+          filling it. */}
       <button
         type="button"
         aria-label="Create"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(true)}
-        // Sits in the same 4.5rem column every other tab uses so the
-        // row stays evenly spaced. A dark key a step lighter than the
-        // bar, drawn in a single hairline of the accent, white plus: the
-        // colour outlines it rather than filling it.
-        className="my-auto flex h-[1.875rem] w-[2.875rem] items-center justify-center rounded-[0.625rem] bg-[#1c1c1f] text-white shadow-[inset_0_0_0_1.5px_var(--color-accent)] transition-transform duration-150 ease-[var(--ease-ios)] active:scale-90"
+        className="group flex w-[4.5rem] flex-shrink-0 items-center justify-center"
       >
-        <PlusIcon className="h-[1.125rem] w-[1.125rem]" strokeWidth={2.5} />
+        <span className="flex h-[1.875rem] w-[2.875rem] items-center justify-center rounded-[0.625rem] bg-[#1c1c1f] text-white shadow-[inset_0_0_0_1.5px_var(--color-accent)] transition-transform duration-150 ease-[var(--ease-ios)] group-active:scale-90">
+          <PlusIcon className="h-[1.125rem] w-[1.125rem]" strokeWidth={2.5} />
+        </span>
       </button>
-      </div>
 
       {/* Portalled to <body>: this button lives inside the bottom tab bar,
           whose backdrop-filter makes it the containing block and stacking
@@ -47,41 +67,51 @@ export function CreateMenu() {
           and anything layered above the bar (the profile's Posts / Garage /
           Awards tabs) drew straight through the sheet. */}
       {isOpen && createPortal(
-        <div className="fixed inset-0 z-[80] flex items-end justify-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-menu-title"
+          className="fixed inset-0 z-[80] flex items-end justify-center"
+        >
           <button
             type="button"
             aria-label="Close"
+            tabIndex={-1}
             onClick={() => setIsOpen(false)}
-            className="absolute inset-0 bg-black/60"
+            className="animate-fade-in absolute inset-0 bg-black/60"
           />
-          <div className="glass-raised relative z-10 w-full max-w-lg rounded-t-[2rem] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Create</h2>
+          <div className="glass-raised animate-sheet-up relative z-10 w-full max-w-lg rounded-t-[28px] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2.5 sm:mb-6 sm:rounded-[28px]">
+            <div aria-hidden className="mx-auto mb-2 h-1 w-9 rounded-full bg-foreground/15" />
+            <div className="mb-1 flex items-center justify-between pl-1">
+              <h2 id="create-menu-title" className="text-[1.0625rem] font-semibold tracking-[-0.01em]">
+                Create
+              </h2>
               <button
                 type="button"
                 aria-label="Close"
                 onClick={() => setIsOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-foreground"
+                className="group -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full"
               >
-                <CloseIcon className="h-5 w-5" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground/[0.08] text-muted transition-[transform,background-color] duration-150 ease-[var(--ease-ios)] group-active:scale-90 group-active:bg-foreground/[0.14]">
+                  <CloseIcon className="h-4 w-4" />
+                </span>
               </button>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-0.5">
               {ITEMS.map(({ href, label, subtitle, icon: Icon }) => (
                 <Link
                   key={href}
                   href={href}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3.5 rounded-2xl p-3 transition-colors hover:bg-white/[0.06]"
+                  className="flex min-h-[60px] items-center gap-3.5 rounded-[18px] px-2 py-2.5 transition-colors hover:bg-foreground/[0.05] active:bg-foreground/[0.08]"
                 >
-                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">{label}</span>
-                    <span className="block truncate text-xs text-muted">{subtitle}</span>
+                    <span className="block text-[0.9375rem] font-semibold">{label}</span>
+                    <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">{subtitle}</span>
                   </span>
                 </Link>
               ))}

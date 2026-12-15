@@ -60,12 +60,14 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
     if (!size) return;
     setBusy(true);
     setError(null);
-    const result = await startTeeOrderAction(design.id, size, colorId, fit);
-    if (!result.ok) {
-      setError(result.error);
+    const result = await startTeeOrderAction(design.id, size, colorId, fit).catch(() => null);
+    if (!result?.ok) {
+      setError(result?.error ?? "Couldn't start checkout. Check your connection and try again.");
       setBusy(false);
       return;
     }
+    // Stays busy on purpose: the page is leaving for Stripe, and a second
+    // tap would start a second order.
     window.location.assign(result.url);
   }
 

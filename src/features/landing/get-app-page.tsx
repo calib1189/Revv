@@ -62,17 +62,24 @@ export function GetAppPage({
         Add your build, get a real SORZA score out of 100, and see where you rank on the leaderboard.
       </p>
 
-      <div className="mt-8 flex w-full flex-col gap-3">
-        {inApp ? (
-          <div className="rounded-[18px] border border-accent/40 bg-accent/10 px-4 py-3.5 text-left">
+      <div className="mt-8 flex w-full flex-col gap-4">
+        {/* Inside TikTok or Instagram the way out comes first: the badges
+            may do nothing until they've switched browsers. */}
+        {inApp && (
+          <div className="rounded-[18px] bg-accent/10 px-4 py-3.5 text-left">
             <p className="text-[0.8125rem] font-semibold text-accent">You&apos;re in {inApp}&apos;s browser</p>
             <p className="mt-1 text-[0.875rem] leading-relaxed">{escape}</p>
           </div>
-        ) : (
-          <p className="px-2 text-[0.8125rem] leading-relaxed text-muted">{escape}</p>
         )}
 
-        <StoreBadges platform={platform} className="justify-center pt-1" />
+        {/* 48px tall so both badges share one row down to a 360px-wide phone. */}
+        <StoreBadges platform={platform} height={48} className="justify-center" />
+
+        {/* A phone's own browser can still be an odd one; on a computer
+            there's nothing to tap through, so no hint. */}
+        {!inApp && platform !== "other" && (
+          <p className="px-2 text-[0.8125rem] leading-relaxed text-muted">{escape}</p>
+        )}
       </div>
 
       {inviteCode && (

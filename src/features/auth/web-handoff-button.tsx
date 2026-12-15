@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 
 export const HANDOFF_BUTTON_CLASS =
-  "pressable inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[0.9375rem] font-semibold text-accent-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255/0.25),0_8px_24px_-10px_rgb(255_68_51/0.55)]";
+  "pressable inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[0.9375rem] font-semibold text-accent-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255_/_0.22)]";
 
 /** Supabase's default sign-in link lifetime is an hour; replacing ours
  * well inside that means a button left on screen never hands over a

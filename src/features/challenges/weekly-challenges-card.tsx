@@ -32,7 +32,12 @@ export function WeeklyChallengesCard({ progress }: { progress: ProgressWithClaim
     setPendingId(challengeId);
     setClaimedIds((prev) => new Set(prev).add(challengeId));
     startTransition(async () => {
-      const result = await claimChallengePointsAction(challengeId);
+      const result = await claimChallengePointsAction(challengeId).catch(
+        (): Awaited<ReturnType<typeof claimChallengePointsAction>> => ({
+          error: "Couldn't claim points. Check your connection and try again.",
+          amount: null,
+        }),
+      );
       // alreadyClaimed means the challenge genuinely is claimed server-
       // side — reverting the optimistic state here would flip the button
       // back to "Claim", which a second tap (or a stale reload that
@@ -60,7 +65,11 @@ export function WeeklyChallengesCard({ progress }: { progress: ProgressWithClaim
         </span>
       </div>
 
-      {error && <p className="mb-2 px-1 text-xs text-danger">{error}</p>}
+      {error && (
+        <p className="mb-2 px-1 text-[0.8125rem] text-danger" role="alert">
+          {error}
+        </p>
+      )}
 
       <ul className="glass-raised elev-1 overflow-hidden rounded-[22px]">
         {CHALLENGES.map((challenge, index) => {
@@ -105,7 +114,8 @@ export function WeeklyChallengesCard({ progress }: { progress: ProgressWithClaim
                   type="button"
                   onClick={() => claim(challenge.id)}
                   disabled={pendingId === challenge.id}
-                  className="pressable flex flex-shrink-0 items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[0.8125rem] font-semibold text-accent-foreground disabled:opacity-60"
+                  aria-label={`Claim ${CHALLENGE_COMPLETION_POINTS} Coins`}
+                  className="pressable relative flex h-9 flex-shrink-0 items-center gap-1 rounded-full bg-accent px-3.5 text-[0.8125rem] font-semibold text-accent-foreground after:absolute after:-inset-1 after:content-[''] disabled:opacity-60"
                 >
                   <PointsIcon className="h-4 w-4" />
                   {CHALLENGE_COMPLETION_POINTS}

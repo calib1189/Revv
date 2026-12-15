@@ -124,7 +124,7 @@ export function InviteView({
             })}
           </ul>
           <p className="mt-2 px-4 text-[0.8125rem] leading-snug text-muted">
-            Each reward is also an achievement on your profile. Claim it there for points.
+            Each reward is also an achievement on your profile. Claim it there for Coins.
           </p>
         </section>
 

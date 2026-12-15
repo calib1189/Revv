@@ -13,9 +13,12 @@ const NAMES = new Set(["download_page_view", "download_store_tap"]);
 const STRING_FIELDS = ["visit", "platform", "in_app", "store", "source", "referrer"] as const;
 
 export async function POST(request: NextRequest) {
+  // Anyone can call this, so it reads no more than a real beacon sends.
+  const text = await request.text();
+  if (text.length > 4000) return new NextResponse(null, { status: 413 });
   let body: unknown;
   try {
-    body = JSON.parse(await request.text());
+    body = JSON.parse(text);
   } catch {
     return new NextResponse(null, { status: 400 });
   }

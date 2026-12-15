@@ -87,7 +87,8 @@ export function MeetupCard({
         </div>
 
         <div className="absolute right-3 top-3 flex items-center gap-1.5">
-          {meetup.tier !== "standard" && (
+          {/* Gold and Diamond only: "Free" on most cards would be noise. */}
+          {(meetup.tier === "promoted" || meetup.tier === "diamond") && (
             <span
               className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[0.6875rem] font-bold uppercase tracking-wide backdrop-blur-md"
               style={{ color: TIER_METAL_COLORS[meetup.tier] }}

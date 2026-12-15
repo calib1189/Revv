@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { updateBudgetAction, type BudgetFormState } from "@/features/builds/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ export function BudgetCard({
   const [isEditing, setIsEditing] = useState(false);
   const action = updateBudgetAction.bind(null, vehicleId);
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const [, startTransition] = useTransition();
   const wasPending = useRef(false);
 
   useEffect(() => {
@@ -35,7 +36,16 @@ export function BudgetCard({
   if (isEditing) {
     return (
       <div className="glass-raised elev-1 rounded-[22px] p-5">
-        <form action={formAction} className="flex items-end gap-3">
+        <form
+          onSubmit={(e) => {
+            // By hand, not <form action>: React clears fields after an
+            // action, which wiped the budget on a server error.
+            e.preventDefault();
+            const formData = new FormData(e.currentTarget);
+            startTransition(() => formAction(formData));
+          }}
+          className="flex items-end gap-3"
+        >
           <div className="flex-1">
             {state.error && (
               <div className="mb-2">
@@ -55,13 +65,14 @@ export function BudgetCard({
               }
             />
           </div>
-          <Button type="submit" disabled={isPending} className="px-3 py-2.5 text-sm">
+          <Button type="submit" disabled={isPending} className="h-12 px-5 text-sm font-semibold">
             {isPending ? "Saving…" : "Save"}
           </Button>
           <button
             type="button"
             onClick={() => setIsEditing(false)}
-            className="px-1 py-2.5 text-sm text-muted hover:text-foreground"
+            disabled={isPending}
+            className="-ml-1 h-12 px-2 text-sm text-muted hover:text-foreground disabled:opacity-50"
           >
             Cancel
           </button>
@@ -106,7 +117,7 @@ export function BudgetCard({
           <button
             type="button"
             onClick={() => setIsEditing(true)}
-            className="flex-shrink-0 self-start text-[0.875rem] font-medium text-accent"
+            className="-mr-2 -mt-2.5 h-10 flex-shrink-0 self-start px-2 text-[0.875rem] font-medium text-accent"
           >
             {summary.budgetCents != null ? "Edit" : "Set budget"}
           </button>

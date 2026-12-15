@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FlagIcon } from "@/components/ui/icons";
 import { listDailyPlacements, listDailySubmissionsForChallenges, listPastDailyChallenges } from "@/lib/db/daily";
 import { composeDailyEntries } from "@/lib/daily/compose";
-import { dailyDateKey } from "@/lib/daily/day";
+import { dailyDateKey, isChallengeOpen } from "@/lib/daily/day";
 import { formatDayShort } from "@/lib/daily/format";
 import { settleDueDailyChallenges } from "@/lib/daily/settle";
 
@@ -17,7 +17,11 @@ export const metadata: Metadata = { title: "Past results · Sorza Daily" };
 export default async function DailyResultsPage() {
   await settleDueDailyChallenges().catch(() => undefined);
   const supabase = await createClient();
-  const challenges = await listPastDailyChallenges(supabase, dailyDateKey(), 60).catch(() => []);
+  // Started before today and finished: a challenge stretched over
+  // several days is still running, and has no result to show yet.
+  const challenges = (await listPastDailyChallenges(supabase, dailyDateKey(), 60).catch(() => [])).filter(
+    (c) => !isChallengeOpen(c),
+  );
   const placements = await listDailyPlacements(supabase, challenges.map((c) => c.id)).catch(() => []);
   const winners = placements.filter((p) => p.place === 1);
 

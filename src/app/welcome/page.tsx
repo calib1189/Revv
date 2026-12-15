@@ -4,8 +4,10 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { getProfileByUserId, markProfileOnboarded } from "@/lib/db/profiles";
 import { PlusIcon, UsersIcon, HomeIcon } from "@/components/ui/icons";
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
 import { InviterSection } from "@/features/invites/inviter-section";
+
+export const metadata = { title: "Welcome" };
 
 const STEPS = [
   {
@@ -72,7 +74,7 @@ export default async function WelcomePage() {
             className="animate-section-rise flex items-start gap-4"
             style={{ animationDelay: `${120 + i * 80}ms` }}
           >
-            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[14px] bg-accent text-accent-foreground elev-2">
+            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[14px] bg-accent/12 text-accent">
               <Icon className="h-6 w-6" />
             </span>
             <span className="min-w-0 pt-0.5">
@@ -83,11 +85,11 @@ export default async function WelcomePage() {
         ))}
       </div>
 
-      <Link href="/garage/new" className="mt-12">
-        <Button className="h-12 w-full text-[1rem] font-semibold">Add Your Ride</Button>
+      <Link href="/garage/new" className={buttonClassName("primary", "mt-12 h-12 w-full text-[1rem] font-semibold")}>
+        Add your ride
       </Link>
-      <Link href="/feed" className="mt-4 text-center text-[0.9375rem] font-medium text-accent">
-        Skip for Now
+      <Link href="/feed" className="mt-2 py-3 text-center text-[0.9375rem] font-medium text-muted">
+        Skip for now
       </Link>
     </div>
   );

@@ -11,30 +11,39 @@ export function DeleteMeetupButton({
   onDeleted: () => void;
 }) {
   const [isConfirming, setIsConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   if (isConfirming) {
     return (
-      <span className="flex items-center gap-2 text-xs">
-        <span className="text-danger">Delete this meetup?</span>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
+        <span className="text-danger">{error ?? "Delete this meet?"}</span>
         <button
           type="button"
           disabled={isPending}
           onClick={() =>
             startTransition(async () => {
-              await deleteMeetupAction(meetupId);
+              setError(null);
+              const result = await deleteMeetupAction(meetupId).catch(() => ({ error: "Couldn't delete it. Try again." }));
+              if (result.error) {
+                setError(result.error);
+                return;
+              }
               onDeleted();
             })
           }
-          className="font-medium text-danger underline underline-offset-2 disabled:opacity-60"
+          className="-my-2 py-2 font-semibold text-danger disabled:opacity-60"
         >
-          {isPending ? "Deleting…" : "Confirm"}
+          {isPending ? "Deleting…" : error ? "Try again" : "Delete"}
         </button>
         <button
           type="button"
           disabled={isPending}
-          onClick={() => setIsConfirming(false)}
-          className="text-muted underline underline-offset-2"
+          onClick={() => {
+            setIsConfirming(false);
+            setError(null);
+          }}
+          className="-my-2 py-2 font-semibold text-muted"
         >
           Cancel
         </button>
@@ -46,7 +55,7 @@ export function DeleteMeetupButton({
     <button
       type="button"
       onClick={() => setIsConfirming(true)}
-      className="text-xs text-danger hover:underline"
+      className="-my-2 py-2 text-[0.8125rem] font-semibold text-danger"
     >
       Delete
     </button>

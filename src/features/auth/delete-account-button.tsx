@@ -6,6 +6,7 @@ import { deleteAccount } from "@/features/auth/actions";
 export function DeleteAccountButton({ username }: { username: string }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   if (!isConfirming) {
@@ -16,7 +17,7 @@ export function DeleteAccountButton({ username }: { username: string }) {
           onClick={() => setIsConfirming(true)}
           className="min-h-[48px] w-full px-4 py-3 text-center text-[0.9375rem] font-medium text-danger transition-colors active:bg-foreground/[0.06]"
         >
-          Delete Account
+          Delete account
         </button>
       </div>
     );
@@ -39,9 +40,17 @@ export function DeleteAccountButton({ username }: { username: string }) {
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         aria-label="Type your username to confirm"
         className="glass-inset mt-2 h-11 w-full rounded-[14px] px-3 focus:outline-none focus:ring-1 focus:ring-danger"
       />
+      {error && (
+        <p role="alert" className="mt-3 text-[0.8125rem] text-danger">
+          {error}
+        </p>
+      )}
       <div className="mt-4 flex gap-2.5">
         <button
           type="button"
@@ -57,7 +66,13 @@ export function DeleteAccountButton({ username }: { username: string }) {
         <button
           type="button"
           disabled={!canConfirm}
-          onClick={() => startTransition(() => deleteAccount())}
+          onClick={() =>
+            startTransition(async () => {
+              setError(null);
+              const result = await deleteAccount();
+              if (result?.error) setError(result.error);
+            })
+          }
           className="h-11 flex-1 rounded-full bg-danger text-[0.9375rem] font-semibold text-white disabled:opacity-40"
         >
           {isPending ? "Deleting…" : "Delete"}

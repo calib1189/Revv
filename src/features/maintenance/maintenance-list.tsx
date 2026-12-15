@@ -6,7 +6,7 @@ import {
   updateMaintenanceAction,
 } from "@/features/maintenance/actions";
 import { MaintenanceForm } from "@/features/maintenance/maintenance-form";
-import { DeleteMaintenanceButton } from "@/features/maintenance/delete-maintenance-button";
+import { MaintenanceActions } from "@/features/maintenance/maintenance-actions";
 import { Button } from "@/components/ui/button";
 import { SectionTitle } from "@/components/ui/grouped-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -46,7 +46,7 @@ function MaintenanceRow({
         <WrenchIcon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[0.9375rem] font-semibold">{record.kind}</p>
+        <p className="break-words text-[0.9375rem] font-semibold">{record.kind}</p>
         <p className="mt-0.5 text-[0.8125rem] text-muted">
           {formatDateOnly(record.performed_at)}
           {record.mileage != null && ` · ${record.mileage.toLocaleString()} mi`}
@@ -56,21 +56,17 @@ function MaintenanceRow({
         )}
       </div>
 
-      <div className="flex flex-shrink-0 flex-col items-end gap-1">
+      <div className="flex flex-shrink-0 items-start gap-1">
         {record.cost_cents != null && (
-          <span className="numeral text-[0.9375rem]">{formatCents(record.cost_cents)}</span>
+          <span className="numeral pt-0.5 text-[0.9375rem]">{formatCents(record.cost_cents)}</span>
         )}
         {isOwner && (
-          <div className="mt-1 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className="text-[0.8125rem] font-medium text-accent"
-            >
-              Edit
-            </button>
-            <DeleteMaintenanceButton recordId={record.id} vehicleId={vehicleId} />
-          </div>
+          <MaintenanceActions
+            recordId={record.id}
+            vehicleId={vehicleId}
+            name={record.kind}
+            onEdit={() => setIsEditing(true)}
+          />
         )}
       </div>
     </li>
@@ -97,9 +93,12 @@ export function MaintenanceList({
               type="button"
               onClick={() => setIsAdding(true)}
               aria-label="Add service record"
-              className="pressable flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground"
+              // 44pt hit area around a 32pt disc.
+              className="pressable -m-1.5 flex h-11 w-11 items-center justify-center rounded-full"
             >
-              <PlusIcon className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                <PlusIcon className="h-4 w-4" />
+              </span>
             </button>
           ) : undefined
         }

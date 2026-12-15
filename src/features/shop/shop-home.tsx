@@ -174,6 +174,16 @@ export function ShopHome({
   const openTee = linkedTee && teeOnSale(linkedTee) ? linkedTee : null;
   const [balance, setBalance] = useState(initialBalance);
   const [owned, setOwned] = useState(new Set(initialOwnedItemIds));
+  // When the page refreshes (a purchase revalidates it, Coins bought in
+  // the app), take the server's balance and owned items, keeping the
+  // open tab and sheet where they are.
+  const ownedKey = initialOwnedItemIds.join(",");
+  const [fromServer, setFromServer] = useState({ balance: initialBalance, ownedKey });
+  if (fromServer.balance !== initialBalance || fromServer.ownedKey !== ownedKey) {
+    setFromServer({ balance: initialBalance, ownedKey });
+    setBalance(initialBalance);
+    setOwned(new Set(initialOwnedItemIds));
+  }
   const [equipped, setEquipped] = useState<Equipped>({ ...profileEquipped, ...garageEquipped, ...(crews[0]?.equipped ?? {}) });
   const [selectedCrewId, setSelectedCrewId] = useState<string | null>(crews[0]?.id ?? null);
   const [section, setSection] = useState<Section>(teeOrdered || openTee ? "tees" : "all");
@@ -291,6 +301,8 @@ export function ShopHome({
       setPoster(p.offer);
       setPosterOpen(true);
     } else {
+      // A failed buy or equip from an earlier sheet isn't about this one.
+      if (cosmetic?.id !== p.item.id) setError(null);
       setCosmetic(p.item);
       setCosmeticOpen(true);
     }
@@ -533,7 +545,7 @@ export function ShopHome({
         </div>
       )}
 
-      {error && <p className="mt-3 rounded-[14px] bg-danger/10 px-4 py-2.5 text-[0.875rem] text-danger">{error}</p>}
+      {error && !cosmeticOpen && <p role="alert" className="mt-3 rounded-[14px] bg-danger/10 px-4 py-2.5 text-[0.875rem] text-danger">{error}</p>}
 
       {(section === "profile" || section === "car" || section === "crew") && !query && (
         <div className="mt-3 flex justify-end">
@@ -582,7 +594,7 @@ export function ShopHome({
                     {g.note && <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{g.note}</p>}
                   </div>
                   {shelf && g.products.length > 2 && (
-                    <button type="button" onClick={() => goTo(g.area, g.id)} className="flex-shrink-0 text-[0.875rem] font-semibold text-accent">
+                    <button type="button" onClick={() => goTo(g.area, g.id)} className="-my-2 flex-shrink-0 py-2 pl-3 text-[0.875rem] font-semibold text-accent">
                       See all
                     </button>
                   )}
@@ -625,8 +637,11 @@ export function ShopHome({
 
       {/* Sheets. */}
       {tee && <TeeSheet key={tee.id} design={tee} open={teeOpen} onClose={() => setTeeOpen(false)} />}
-      {decal && <DecalSheet offer={decal} priceCents={decalPriceCents} open={decalOpen} onClose={() => setDecalOpen(false)} />}
-      {poster && <PosterSheet offer={poster} open={posterOpen} onClose={() => setPosterOpen(false)} />}
+      {/* Keyed per car: a size or view picked for one car's print
+          mustn't carry over to another's (a poster size can be too big
+          for the next car's photo). */}
+      {decal && <DecalSheet key={decal.vehicleId} offer={decal} priceCents={decalPriceCents} open={decalOpen} onClose={() => setDecalOpen(false)} />}
+      {poster && <PosterSheet key={poster.vehicleId} offer={poster} open={posterOpen} onClose={() => setPosterOpen(false)} />}
       <Sheet open={cosmeticOpen} onClose={() => setCosmeticOpen(false)} title={cosmetic ? STORE_CATEGORY_LABELS[cosmetic.category] : ""}>
         {cosmetic && (
           <ItemDetail
@@ -639,6 +654,7 @@ export function ShopHome({
             equipped={equipped[cosmetic.category] === cosmetic.id}
             balance={balance}
             pending={pendingId === cosmetic.id}
+            error={error}
             packsEnabled={packsEnabled}
             onBuy={() => buy(cosmetic)}
             onEquip={() => equip(cosmetic)}
@@ -701,7 +717,6 @@ function Promo({
         row ? "flex-row items-center gap-3.5 p-3" : "flex-col p-4"
       }`}
     >
-      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full opacity-25 blur-3xl" style={{ background: tone }} />
       <button type="button" onClick={onClick} className={`relative text-left ${row ? "order-2 min-w-0 flex-1" : ""}`}>
         <p className="tone-text text-[0.75rem] font-bold uppercase tracking-[0.08em]" style={{ "--tone": tone } as CSSProperties}>
           {eyebrow}
@@ -917,6 +932,7 @@ function ItemDetail({
   equipped,
   balance,
   pending,
+  error,
   packsEnabled,
   onBuy,
   onEquip,
@@ -932,6 +948,9 @@ function ItemDetail({
   equipped: boolean;
   balance: number;
   pending: boolean;
+  /** A failed buy or equip, shown in the sheet: the page's own copy sits
+   * behind it. */
+  error: string | null;
   packsEnabled: boolean;
   onBuy: () => void;
   onEquip: () => void;
@@ -1014,6 +1033,11 @@ function ItemDetail({
             </Link>
           )}
         </div>
+      )}
+      {error && (
+        <p role="alert" className="-mt-1 text-center text-[0.8125rem] text-danger">
+          {error}
+        </p>
       )}
     </div>
   );

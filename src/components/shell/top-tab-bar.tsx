@@ -178,7 +178,7 @@ export function TopTabBar({ username = null }: { username?: string | null }) {
           <Link
             href="/search"
             aria-label="Search"
-            className={`pressable flex h-9 w-9 items-center justify-center rounded-full ${
+            className={`pressable flex h-11 w-9 items-center justify-center rounded-full ${
               isImmersive
                 ? "text-white/85 [filter:drop-shadow(0_1px_3px_rgb(0_0_0_/_0.7))] hover:text-white"
                 : "text-muted hover:text-foreground"
@@ -189,7 +189,7 @@ export function TopTabBar({ username = null }: { username?: string | null }) {
           <Link
             href="/store"
             aria-label="Shop"
-            className={`pressable relative flex h-9 w-9 items-center justify-center rounded-full ${
+            className={`pressable relative flex h-11 w-9 items-center justify-center rounded-full ${
               isImmersive
                 ? "text-white/85 [filter:drop-shadow(0_1px_3px_rgb(0_0_0_/_0.7))] hover:text-white"
                 : "text-muted hover:text-foreground"

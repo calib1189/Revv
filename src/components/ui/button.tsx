@@ -3,12 +3,25 @@ import { type ButtonHTMLAttributes, forwardRef } from "react";
 type Variant = "primary" | "secondary" | "ghost";
 
 const VARIANT_CLASSES: Record<Variant, string> = {
+  // A hairline of light on the top edge is the only lift: no coloured
+  // glow under it (the house style rules glows out).
   primary:
-    "bg-accent text-accent-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255_/_0.25),0_8px_24px_-10px_rgb(255_68_51_/_0.55)] hover:bg-accent/90 disabled:bg-accent/40 disabled:shadow-none",
+    "bg-accent text-accent-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255_/_0.22)] hover:bg-accent/90 disabled:shadow-none",
   secondary:
     "glass text-foreground hover:brightness-125 disabled:opacity-50",
-  ghost: "text-foreground hover:bg-white/[0.06]",
+  ghost: "text-foreground hover:bg-foreground/[0.06] active:bg-foreground/[0.08]",
 };
+
+const BASE_CLASSES =
+  "inline-flex select-none items-center justify-center rounded-full px-4 py-2.5 text-sm font-medium transition-[transform,background-color,opacity,filter,box-shadow] duration-150 ease-[var(--ease-ios)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 aria-disabled:pointer-events-none aria-disabled:opacity-60";
+
+/** The Button's look as a class string, for a Link that should read as a
+ * button. A <button> nested in an <a> is two controls in one (screen
+ * readers announce both, and keyboard focus stops twice), so style the
+ * Link itself instead of wrapping a Button in it. */
+export function buttonClassName(variant: Variant = "primary", className = ""): string {
+  return `${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className}`;
+}
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -16,12 +29,6 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button({ variant = "primary", className = "", ...props }, ref) {
-    return (
-      <button
-        ref={ref}
-        className={`inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-medium transition-all duration-150 ease-[var(--ease-ios)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 ${VARIANT_CLASSES[variant]} ${className}`}
-        {...props}
-      />
-    );
+    return <button ref={ref} className={buttonClassName(variant, className)} {...props} />;
   },
 );

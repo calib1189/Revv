@@ -58,6 +58,8 @@ function paintIndicator(
   // where the page's content now starts, its own top space included.
   el.style.transform = `translate3d(-50%, ${inset + (offset + pad) / 2 - 22}px, 0) scale(${0.6 + 0.4 * p})`;
   el.style.opacity = String(offset <= 0 ? 0 : Math.min(1, p * 1.4));
+  // Hidden, the mark holds still (globals.css, [data-loader-idle]).
+  el.toggleAttribute("data-loader-idle", offset <= 0);
   if (!content) return;
   content.style.transition = animate ? `transform 260ms ${EASE}` : "none";
   // Content that runs under the header, or has controls floating over its
@@ -231,6 +233,7 @@ export function PullToRefresh() {
   return (
     <div
       ref={wrap}
+      data-loader-idle=""
       aria-hidden={!refreshing}
       className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+3.5rem)] z-40 flex h-11 w-11 items-center justify-center text-foreground opacity-0 [filter:drop-shadow(0_2px_10px_rgba(0,0,0,.7))]"
       style={{ transform: "translate3d(-50%, -48px, 0) scale(0.6)" }}

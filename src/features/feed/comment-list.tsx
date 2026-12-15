@@ -218,7 +218,7 @@ function CommentRow({
         )}
         <div className="mt-1.5 flex items-center gap-4 text-[0.8125rem] font-semibold text-muted">
           {onReply && (
-            <button type="button" onClick={onReply} className="hover:text-foreground">
+            <button type="button" onClick={onReply} className="-my-2 py-2 hover:text-foreground">
               Reply
             </button>
           )}

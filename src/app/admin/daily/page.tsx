@@ -1,4 +1,6 @@
 import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FlagIcon } from "@/components/ui/icons";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
@@ -10,7 +12,7 @@ import { AdminDailySchedule, type ScheduleDay } from "@/features/daily/admin-dai
 // Two months: sponsors book their day weeks ahead.
 const DAYS_AHEAD = 60;
 
-/** The next two weeks of Sorza Daily. Each day shows what will run: the
+/** The next two months of Sorza Daily. Each day shows what will run: the
  * challenge an admin scheduled, or the pool pick if nobody did. */
 export default async function AdminDailyPage() {
   const supabase = await createClient();
@@ -74,13 +76,12 @@ export default async function AdminDailyPage() {
     <PageShell width="2xl">
       <PageHeader
         title="Sorza Daily"
-        back={{ href: "/admin", label: "Admin" }}
         description="Days nobody schedules run the weekday rotation. Editing today changes it right away and keeps the entries already in. Sponsors and prizes are set per day."
       />
       {available && user ? (
         <AdminDailySchedule days={days} adminId={user.id} />
       ) : (
-        <p className="text-[0.875rem] text-muted">Apply migration 0103 to schedule challenges.</p>
+        <EmptyState card icon={<FlagIcon />} title="Scheduling is off" body="Apply migration 0103 to schedule challenges." />
       )}
     </PageShell>
   );

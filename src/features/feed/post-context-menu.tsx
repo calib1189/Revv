@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useHideBottomNav } from "@/lib/ui/use-hide-bottom-nav";
@@ -48,6 +48,7 @@ export function PostContextMenu({
   caption,
   onCaptionUpdated,
   onBlocked,
+  onDeleted,
   isOwnPost,
   canReport,
   showMuteToggle,
@@ -64,6 +65,9 @@ export function PostContextMenu({
   /** Called once the block has actually gone through, so the feed can
    * drop that author's posts immediately instead of on the next load. */
   onBlocked?: (authorId: string) => void;
+  /** Called once your post is deleted. Without one, you're taken to the
+   * feed (the post you were looking at no longer exists). */
+  onDeleted?: () => void;
   isOwnPost: boolean;
   /** Reporting or blocking your own post isn't a real option, and both
    * are hidden for a logged-out viewer rather than sending them into a
@@ -81,6 +85,7 @@ export function PostContextMenu({
   const [draft, setDraft] = useState(caption ?? "");
   const [captionError, setCaptionError] = useState<string | null>(null);
   const [blockError, setBlockError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [isPending, startTransition] = useTransition();
   const [dragY, setDragY] = useState(0);
@@ -94,8 +99,23 @@ export function PostContextMenu({
     setView("menu");
     setCaptionError(null);
     setBlockError(null);
+    setDeleteError(null);
     setCopyStatus("idle");
   }
+
+  // Escape closes it on a keyboard, like every other sheet.
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") closeRef.current();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   function openEditCaption() {
     setDraft(caption ?? "");
@@ -159,7 +179,9 @@ export function PostContextMenu({
   function handleBlock() {
     setBlockError(null);
     startTransition(async () => {
-      const result = await blockAuthorFromPostAction(authorId, authorUsername, postId);
+      const result = await blockAuthorFromPostAction(authorId, authorUsername, postId).catch(() => ({
+        error: "Couldn't block that account. Try again in a bit.",
+      }));
       if (result.error) {
         setBlockError(result.error);
         return;
@@ -169,10 +191,26 @@ export function PostContextMenu({
     });
   }
 
+  function handleDelete() {
+    setDeleteError(null);
+    startTransition(async () => {
+      const result = await deletePostAction(postId).catch(() => ({ error: "Couldn't delete that post. Try again." }));
+      if (result.error) {
+        setDeleteError(result.error);
+        return;
+      }
+      close();
+      if (onDeleted) onDeleted();
+      else router.replace("/feed");
+    });
+  }
+
   function handleSaveCaption() {
     setCaptionError(null);
     startTransition(async () => {
-      const result = await updateCaptionAction(postId, draft);
+      const result = await updateCaptionAction(postId, draft).catch(() => ({
+        error: "Couldn't update that caption. Try again.",
+      }));
       if (result.error) {
         setCaptionError(result.error);
         return;
@@ -190,7 +228,7 @@ export function PostContextMenu({
     <div data-no-edge-swipe className="fixed inset-0 z-[75]">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="animate-fade-in absolute inset-0 bg-black/40"
         onClick={close}
       />
 
@@ -198,9 +236,11 @@ export function PostContextMenu({
         ref={sheetRef}
         role="dialog"
         aria-label="Post options"
-        style={isDragging ? { transform: `translateY(${dragY}px)` } : undefined}
-        className={`absolute inset-x-0 bottom-0 flex flex-col rounded-t-3xl border-t border-border bg-surface pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${
-          isDragging ? "" : "transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+        // `translate`, not `transform`: the entry animation holds the
+        // transform, and would override a drag written there.
+        style={isDragging ? { translate: `0 ${dragY}px` } : undefined}
+        className={`animate-sheet-up absolute inset-x-0 bottom-0 mx-auto flex max-w-lg flex-col rounded-t-[22px] bg-surface pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.35)] ${
+          isDragging ? "" : "transition-[translate] duration-300 ease-[var(--ease-ios)]"
         }`}
       >
         <div
@@ -218,9 +258,9 @@ export function PostContextMenu({
                 type="button"
                 onClick={close}
                 aria-label="Close"
-                className="flex h-7 w-7 items-center justify-center text-muted hover:text-foreground"
+                className="-mr-2 flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-foreground"
               >
-                <CloseIcon className="h-4.5 w-4.5" />
+                <CloseIcon className="h-[18px] w-[18px]" />
               </button>
             </div>
           )}
@@ -361,6 +401,7 @@ export function PostContextMenu({
             <p className="text-center text-sm text-foreground/80">
               Delete this post? This can&apos;t be undone.
             </p>
+            {deleteError && <p className="text-center text-sm text-danger">{deleteError}</p>}
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -373,7 +414,7 @@ export function PostContextMenu({
               <button
                 type="button"
                 disabled={isPending}
-                onClick={() => startTransition(() => deletePostAction(postId))}
+                onClick={handleDelete}
                 className="flex-1 rounded-full bg-danger py-2.5 text-sm font-semibold text-white disabled:opacity-60"
               >
                 {isPending ? "Deleting…" : "Delete"}

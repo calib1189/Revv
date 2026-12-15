@@ -147,11 +147,11 @@ export default async function StorePage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
-      {/* Keyed on the balance so bought points show the moment the page
-          refreshes. Suspense: the wallet reads ?points=added. */}
+      {/* Suspense: the wallet reads ?points=added. ShopHome picks up a
+          new balance itself when the page refreshes, without remounting
+          (which would close the open sheet and reset the tab). */}
       <Suspense fallback={null}>
         <ShopHome
-          key={balance}
           userId={user.id}
           packsEnabled={pointsPacksEnabled(profile?.is_admin ?? false)}
           week={storeWeek()}

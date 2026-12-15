@@ -80,20 +80,22 @@ export function PosterSheet({ offer, open, onClose }: { offer: PosterOffer; open
   const [productId, setProductId] = useState<PosterProductId | null>(firstSharp?.id ?? null);
   const [loaded, setLoaded] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Bumped by "Try again", so the browser asks for the preview afresh.
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const product = offer.products.find((p) => p.id === productId) ?? null;
   const previewId = product?.id ?? offer.products[0].id;
   const framed = previewId === "framed_12x18";
-  const src = `/api/posters/preview?vehicle=${encodeURIComponent(offer.vehicleId)}&product=${previewId}`;
+  const src = `/api/posters/preview?vehicle=${encodeURIComponent(offer.vehicleId)}&product=${previewId}${attempt ? `&try=${attempt}` : ""}`;
 
   async function order() {
     if (!product) return;
     setBusy(true);
     setError(null);
-    const result = await startPosterOrderAction(offer.vehicleId, product.id);
-    if (!result.ok) {
-      setError(result.error);
+    const result = await startPosterOrderAction(offer.vehicleId, product.id).catch(() => null);
+    if (!result?.ok) {
+      setError(result?.error ?? "Couldn't start checkout. Check your connection and try again.");
       setBusy(false);
       return;
     }
@@ -113,9 +115,16 @@ export function PosterSheet({ offer, open, onClose }: { offer: PosterOffer; open
             <div className={framed ? "bg-[#f3f1ec] p-[7%]" : ""}>
               <div className={`relative w-full overflow-hidden bg-[#08080a] ${SHAPE[previewId]}`}>
                 {failed === src ? (
-                  <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-[0.8125rem] text-white/60">
-                    Couldn&apos;t draw your poster. Close this and try again.
-                  </p>
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-[0.8125rem] text-white/60">
+                    Couldn&apos;t draw your poster.
+                    <button
+                      type="button"
+                      onClick={() => setAttempt((n) => n + 1)}
+                      className="pressable rounded-full bg-white/10 px-3.5 py-2 text-[0.8125rem] font-semibold text-white"
+                    >
+                      Try again
+                    </button>
+                  </span>
                 ) : (
                   <>
                     {loaded !== src && (

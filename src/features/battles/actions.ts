@@ -6,7 +6,14 @@ import { rewardStreakDay } from "@/lib/daily/rewards";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { createPriority, deletePriority, getBattleById, getPriorityForVehicle, insertBattleVote } from "@/lib/db/battles";
+import {
+  createPriority,
+  deletePriority,
+  getBattleById,
+  getMyBattleVote,
+  getPriorityForVehicle,
+  insertBattleVote,
+} from "@/lib/db/battles";
 import { awardDailyPoints } from "@/lib/db/daily-activity";
 import { getVehicleById, updateVehicle } from "@/lib/db/vehicles";
 import { listVehicleVideos } from "@/lib/db/posts";
@@ -19,6 +26,9 @@ export interface BattleVoteResult {
   error: string | null;
   /** Points paid for voting (0 if it had already been paid today). */
   points: number;
+  /** Already voted (another tab or device): the car picked then, so the
+   * screen can show it instead of an error. */
+  votedFor?: string | null;
 }
 
 /** One vote in a battle. The database decides who may vote (0131): the
@@ -40,7 +50,12 @@ export async function voteInBattleAction(battleId: string, vehicleId: string): P
     await insertBattleVote(supabase, { battleId, voterId: user.id, vehicleId });
   } catch (err) {
     const code = (err as { code?: string }).code;
-    if (code === "23505") return { error: "You've already voted in this battle.", points: 0 };
+    if (code === "23505") {
+      const votedFor = await getMyBattleVote(supabase, battleId, user.id).catch(() => null);
+      return votedFor
+        ? { error: null, points: 0, votedFor }
+        : { error: "You've already voted in this battle.", points: 0 };
+    }
     if (code === "42501") return { error: "You can't vote in this battle.", points: 0 };
     console.error("battle vote failed:", err);
     return { error: "Your vote didn't go through. Try again.", points: 0 };

@@ -186,7 +186,7 @@ export function TutorialTour({
         <button
           type="button"
           onClick={skip}
-          className="-mr-2 h-9 rounded-full px-3 text-[0.875rem] font-medium text-white/55 transition-colors hover:text-white"
+          className="-mr-3 -my-1 h-11 rounded-full px-3 text-[0.875rem] font-medium text-white/55 transition-colors hover:text-white active:text-white"
         >
           {mode === "replay" ? "Close" : "Skip"}
         </button>
@@ -195,7 +195,7 @@ export function TutorialTour({
       {resumeNote && (
         <div className="animate-fade-in relative mx-auto mt-1 flex w-full max-w-md items-center justify-between gap-3 px-6">
           <p className="text-[0.8125rem] text-white/60">Picking up where you left off.</p>
-          <button type="button" onClick={() => goTo(0)} className="text-[0.8125rem] font-semibold text-accent">
+          <button type="button" onClick={() => goTo(0)} className="-my-3 -mr-2 h-11 px-2 text-[0.8125rem] font-semibold text-accent">
             Start over
           </button>
         </div>
@@ -264,13 +264,13 @@ export function TutorialTour({
             ref={primaryRef}
             type="button"
             onClick={() => (isLast ? finishPrimary() : goTo(step + 1))}
-            className="pressable h-[52px] flex-1 rounded-full bg-accent text-[1rem] font-semibold text-white shadow-[inset_0_1px_0_0_rgb(255_255_255/0.25),0_10px_30px_-12px_rgb(255_68_51/0.7)]"
+            className="pressable h-[52px] flex-1 rounded-full bg-accent text-[1rem] font-semibold text-white shadow-[inset_0_1px_0_0_rgb(255_255_255/0.22)]"
           >
             {primaryLabel}
           </button>
         </div>
         {isLast && primaryLabel === "Add your ride" && (
-          <button type="button" onClick={() => onFinish("finished", step)} className="h-10 text-[0.875rem] font-medium text-white/60">
+          <button type="button" onClick={() => onFinish("finished", step)} className="h-11 text-[0.875rem] font-medium text-white/60 active:text-white">
             I&apos;ll explore first
           </button>
         )}

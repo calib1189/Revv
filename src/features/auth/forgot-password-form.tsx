@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { requestPasswordReset, type AuthActionState } from "@/features/auth/actions";
 import { Hcaptcha } from "@/features/auth/hcaptcha";
@@ -17,9 +17,18 @@ export function ForgotPasswordForm() {
     initialState,
   );
   const [captchaVerified, setCaptchaVerified] = useState(false);
+  const [nudge, setNudge] = useState(false);
+
+  // Same rule as the login forms: the button stays live and a tap says
+  // what's missing, instead of a greyed-out button that ignores taps.
+  function guardSubmit(event: FormEvent<HTMLFormElement>) {
+    if (captchaVerified) return;
+    event.preventDefault();
+    setNudge(true);
+  }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} onSubmit={guardSubmit} className="flex flex-col gap-4">
       {state.error && <Callout tone="danger">{state.error}</Callout>}
 
       <div>
@@ -29,14 +38,27 @@ export function ForgotPasswordForm() {
           name="email"
           type="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           required
         />
       </div>
 
-      <Hcaptcha name="captchaToken" onVerifiedChange={setCaptchaVerified} />
+      <Hcaptcha
+        name="captchaToken"
+        onVerifiedChange={(verified) => {
+          setCaptchaVerified(verified);
+          if (verified) setNudge(false);
+        }}
+      />
+      {nudge && (
+        <p role="alert" className="-mt-2 px-1 text-[0.8125rem] font-medium text-accent">
+          Tick &ldquo;I am human&rdquo; above first.
+        </p>
+      )}
 
-      <Button type="submit" disabled={isPending || !captchaVerified} className="mt-2 h-12 w-full text-[1rem] font-semibold">
-        {isPending ? "Sending…" : "Send Reset Link"}
+      <Button type="submit" disabled={isPending} className="mt-2 h-12 w-full text-[1rem] font-semibold">
+        {isPending ? "Sending…" : "Send reset link"}
       </Button>
 
       <p className="text-center text-[0.875rem] text-muted">

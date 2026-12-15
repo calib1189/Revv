@@ -101,7 +101,9 @@ function Side({
     <>
       {hit}
       <div
-        className={`arena-plate pointer-events-none absolute z-[3] max-w-[80%] ${top ? "left-5 top-[4.5rem] text-left" : "bottom-[4.75rem] right-5 text-right"}`}
+        className={`arena-plate pointer-events-none absolute z-[3] max-w-[80%] ${top ? "left-5 top-[4.5rem] text-left" : "right-5 text-right"}`}
+        // Signed out there's no tab bar under the arena: clear the home bar.
+        style={top ? undefined : { bottom: isAuthenticated ? "4.75rem" : "calc(4.75rem + env(safe-area-inset-bottom))" }}
       >
         {badge && (
           <span className={`animate-rise-in mb-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.75rem] font-semibold ${badge.cls}`}>
@@ -273,7 +275,10 @@ export function BattleArena({
       </div>
 
       {/* bottom: what to do, or what happened */}
-      <div className="arena-hud absolute inset-x-0 bottom-0 z-[5] flex min-h-14 items-center justify-between gap-3 px-5 pb-4">
+      <div
+        className="arena-hud absolute inset-x-0 bottom-0 z-[5] flex min-h-14 items-center justify-between gap-3 px-5"
+        style={{ paddingBottom: isAuthenticated ? "1rem" : "calc(1rem + env(safe-area-inset-bottom))" }}
+      >
         <p key={vote.myVote ?? "open"} className={`text-[0.875rem] text-white/90 ${vote.justVoted ? "animate-rise-in" : ""}`} role={vote.error ? "alert" : undefined}>
           {message}
         </p>

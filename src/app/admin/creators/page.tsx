@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getProfilesByIds } from "@/lib/db/profiles";
 import { listCreatorPartners, loadCreatorEarnings } from "@/lib/db/creators";
@@ -6,6 +7,7 @@ import { formatCentsExact } from "@/lib/format/money";
 import { EarningsSummary } from "@/features/creators/earnings-summary";
 import { AddCreatorForm, LedgerEntryForm } from "@/features/creators/creator-forms";
 import { SITE_URL } from "@/lib/site-url";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 
 /**
  * Creator revenue-share deals (0150): what each creator is owed right
@@ -28,19 +30,25 @@ export default async function AdminCreatorsPage() {
   const site = SITE_URL.replace(/^https?:\/\//, "");
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Creators</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          Creators on a revenue-share deal. Anyone who signs up through their link (or types their username or code
-          under &quot;Did someone invite you?&quot;) is theirs, and they earn their share of what that person spends.
-          Shares are of what SORZA keeps: Apple&apos;s and Google&apos;s 15% comes off in-app purchases first; web
-          purchases count in full. Pay out by hand, then record it here.
-        </p>
-      </div>
+    <PageShell width="2xl">
+      <PageHeader
+        className="mb-6"
+        title="Creators"
+        description={
+          <>
+            Creators on a revenue-share deal. Anyone who signs up through their link (or types their username or code
+            under &quot;Did someone invite you?&quot;) is theirs, and they earn their share of what that person spends.
+            Shares are of what SORZA keeps: Apple&apos;s and Google&apos;s 15% comes off in-app purchases first; web
+            purchases count in full. Pay out by hand, then record it here.
+          </>
+        }
+      />
+      <div className="flex flex-col gap-6">
 
       {reports.length === 0 ? (
-        <p className="text-sm text-muted">No creator deals yet. Add the first one below.</p>
+        <p className="glass-raised elev-1 rounded-[22px] px-4 py-3.5 text-[0.875rem] text-muted">
+          No creator deals yet. Add the first one below.
+        </p>
       ) : (
         <ul className="flex flex-col gap-4">
           {reports.map((report) => {
@@ -50,9 +58,9 @@ export default async function AdminCreatorsPage() {
             return (
               <li key={partner.user_id} className="glass-raised elev-1 flex flex-col gap-4 rounded-[22px] p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <a href={`/u/${username}`} className="text-[1.0625rem] font-semibold">
+                  <Link href={`/u/${username}`} className="text-[1.0625rem] font-semibold">
                     @{username}
-                  </a>
+                  </Link>
                   <span className="text-[0.75rem] text-muted">
                     since {new Date(partner.started_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                   </span>
@@ -89,7 +97,8 @@ export default async function AdminCreatorsPage() {
         </ul>
       )}
 
-      <AddCreatorForm />
-    </div>
+        <AddCreatorForm />
+      </div>
+    </PageShell>
   );
 }

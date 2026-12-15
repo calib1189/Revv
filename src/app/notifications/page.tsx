@@ -13,7 +13,7 @@ import { FollowButton } from "@/features/profile/follow-button";
 import { VideoThumbnail } from "@/features/profile/video-thumbnail";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { Avatar } from "@/features/feed/avatar";
-import { MarkAllReadButton } from "@/features/notifications/mark-all-read-button";
+import { MarkAllReadButton, UnreadDot } from "@/features/notifications/mark-all-read-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import {
@@ -242,13 +242,13 @@ export default async function NotificationsPage() {
                               {n.actor_id && verifiedActorIds.has(n.actor_id) && (
                                 <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-0.15em]" />
                               )}{" "}
-                              <span className={unread ? "" : "text-muted"}>{verb}</span>
+                              <span className="text-foreground/80">{verb}</span>
                             </span>
                             <span className="mt-0.5 block text-[0.8125rem] text-muted" suppressHydrationWarning>
                               {relativeTime(n.created_at)}
                             </span>
                           </span>
-                          {unread && <span aria-label="Unread" className="h-2.5 w-2.5 flex-shrink-0 rounded-full bg-accent" />}
+                          <UnreadDot unread={unread} />
                         </Link>
                         {followBack ? (
                           <FollowButton

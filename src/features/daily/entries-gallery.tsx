@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,6 +32,9 @@ export function EntriesGallery({
   const [viewing, setViewing] = useState<DailyEntry | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // A vote toggles, so a double tap would cast it and take it back: one
+  // at a time, guarded before React has re-rendered the chips disabled.
+  const inFlight = useRef(false);
   const router = useRouter();
 
   function toggleVote(entry: DailyEntry) {
@@ -39,24 +42,36 @@ export function EntriesGallery({
       router.push(loginHref);
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     const previous = vote;
     setVote(previous === entry.id ? null : entry.id);
     setError(null);
     startTransition(async () => {
-      const result = await voteForDailyEntryAction(entry.id);
-      if (result.error) {
+      try {
+        const result = await voteForDailyEntryAction(entry.id);
+        if (result.error) {
+          setVote(previous);
+          setError(result.error);
+        }
+        // The action's revalidatePath already sends the refreshed page back;
+        // a router.refresh() on top fetched it all a second time.
+      } catch {
         setVote(previous);
-        setError(result.error);
-        return;
+        setError("Couldn't save your vote. Try again.");
+      } finally {
+        inFlight.current = false;
       }
-      // The action's revalidatePath already sends the refreshed page back;
-      // a router.refresh() on top fetched it all a second time.
     });
   }
 
   return (
     <>
-      {error && <p className="mb-3 px-1 text-[0.8125rem] text-danger">{error}</p>}
+      {error && (
+        <p className="mb-3 px-1 text-[0.8125rem] text-danger" role="alert">
+          {error}
+        </p>
+      )}
       <ul className="grid grid-cols-2 gap-2.5">
         {entries.map((entry) => {
           const isOwn = entry.userId === viewerId;
@@ -89,7 +104,8 @@ export function EntriesGallery({
                   onClick={() => toggleVote(entry)}
                   disabled={isPending}
                   aria-pressed={isVoted}
-                  className={`absolute right-2 top-2 flex h-8 items-center gap-1 rounded-full px-3 text-[0.75rem] font-semibold backdrop-blur-md transition-colors ${
+                  // 32px to look at, 44px to hit.
+                  className={`absolute right-2 top-2 flex h-8 items-center gap-1 rounded-full px-3 text-[0.75rem] font-semibold backdrop-blur-md transition-colors after:absolute after:-inset-1.5 after:content-[''] ${
                     isVoted ? "bg-accent text-white" : "bg-black/55 text-white"
                   }`}
                 >

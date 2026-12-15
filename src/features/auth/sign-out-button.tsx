@@ -20,14 +20,14 @@ export function SignOutButton({
       <form action={signOut}>
         <PushTokenField />
         <button type="submit" className={rowClass}>
-          {hasOtherAccounts && username ? `Sign Out of @${username}` : "Sign Out"}
+          {hasOtherAccounts && username ? `Sign out of @${username}` : "Sign out"}
         </button>
       </form>
       {hasOtherAccounts && (
         <form action={signOutAllAccountsAction} className="border-t border-border">
           <PushTokenField />
           <button type="submit" className={rowClass}>
-            Sign Out of All Accounts
+            Sign out of all accounts
           </button>
         </form>
       )}

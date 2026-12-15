@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { BattleStack } from "@/features/battles/battle-stack";
 import { BATTLE_POINTS } from "@/lib/points/values";
 import { SKIP_LINE } from "@/lib/battles/skip-line";
@@ -43,17 +45,18 @@ export function BattlePageBody({
           />
         </div>
       ) : (
-        <div className="mx-auto w-full max-w-xl px-4 pt-6 sm:px-6">
-          <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Build Battle</h1>
-          <div className="glass-raised elev-1 mt-4 rounded-[22px] p-5">
-            <p className="text-[0.9375rem] font-semibold">No battle yet today</p>
-            <p className="mt-1 text-[0.875rem] text-muted">
-              Today&apos;s matchup goes up within the hour. Get your car scored and approved to be in one.
-            </p>
-            <Link href="/score" className="mt-3 inline-block text-[0.875rem] font-semibold text-accent">
-              Get your car scored
-            </Link>
-          </div>
+        <div className="mx-auto w-full max-w-xl px-4 pt-8 sm:px-6 sm:pt-12">
+          <PageHeader title="Build Battle" className="mb-5" />
+          <EmptyState
+            card
+            title="No battle yet today"
+            body="Today's matchups go up shortly after midnight Central. Get your car scored and approved to be in one."
+            action={
+              <Link href="/score" className="pressable inline-flex h-11 items-center rounded-full bg-accent px-5 text-[0.9375rem] font-semibold text-white">
+                Get your car scored
+              </Link>
+            }
+          />
         </div>
       )}
 

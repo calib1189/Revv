@@ -10,6 +10,8 @@ import { EditBioForm } from "@/features/profile/edit-bio-form";
 import { EditLinksForm } from "@/features/profile/edit-links-form";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 
+export const metadata = { title: "Edit profile" };
+
 export default async function EditProfilePage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/settings/profile");
@@ -18,13 +20,13 @@ export default async function EditProfilePage() {
   const profile = await getProfileByUserId(supabase, user.id);
 
   const avatarMedia = profile?.avatar_media_id
-    ? await getMediaById(supabase, profile.avatar_media_id)
+    ? await getMediaById(supabase, profile.avatar_media_id).catch(() => null)
     : null;
   const avatarUrl = avatarMedia ? publicMediaUrl(supabase, avatarMedia.storage_path) : null;
 
   return (
     <PageShell>
-      <PageHeader title="Edit Profile" back={{ href: "/settings", label: "Settings" }} />
+      <PageHeader title="Edit profile" back={{ href: "/settings", label: "Settings" }} />
 
       {profile && (
         <div className="mb-8">

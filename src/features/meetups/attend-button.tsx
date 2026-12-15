@@ -36,8 +36,11 @@ export function AttendButton({
 
   if (!isLoggedIn) {
     return (
-      <Link href="/login" className="block">
-        <Button className="w-full py-3 text-[0.9375rem]">Log in to say you&apos;re going</Button>
+      <Link
+        href={`/login?next=${encodeURIComponent(`/discover/${meetupId}`)}`}
+        className="pressable flex h-12 w-full items-center justify-center rounded-full bg-accent text-[0.9375rem] font-semibold text-accent-foreground"
+      >
+        Log in to say you&apos;re going
       </Link>
     );
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { FormGroup, FormField, FormSelect, FormTextarea } from "@/components/ui/form-group";
@@ -43,6 +43,7 @@ export function VehicleForm({
     action,
     initialState,
   );
+  const [, startTransition] = useTransition();
 
   const values = { ...vehicle, ...initialValues };
 
@@ -83,7 +84,14 @@ export function VehicleForm({
 
   return (
     <form
-      action={formAction}
+      onSubmit={(e) => {
+        // Submitted by hand rather than through <form action>: React
+        // clears a form's fields after every action, so a server error
+        // ("Couldn't save…") used to wipe everything just typed.
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
       className="flex flex-col gap-7"
     >
       {state.error && <Callout tone="danger">{state.error}</Callout>}

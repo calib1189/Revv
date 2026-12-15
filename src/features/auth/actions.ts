@@ -14,7 +14,7 @@ import {
 } from "@/lib/auth/signup-rate-limit";
 import { getClientIp } from "@/lib/http/get-client-ip";
 import { deleteDevicePushToken } from "@/lib/db/device-push-tokens";
-import { isValidDeviceToken } from "@/lib/push/validation";
+import { isSafeAppPath, isValidDeviceToken } from "@/lib/push/validation";
 import { readAccountStash, resumeNextStashedAccount, writeAccountStash } from "@/lib/auth/account-switching";
 import { unstashAccount } from "@/lib/auth/account-stash";
 
@@ -56,12 +56,13 @@ export async function signUp(
   }
 
   if (!formData.get("acceptTerms")) {
-    return { error: "Please agree to the Terms of Use to continue." };
+    return { error: "Please agree to the Terms of Service to continue." };
   }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const username = String(formData.get("username") ?? "").trim();
+  // Lowercased here too: a capital from autocorrect isn't a different name.
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const captchaToken = String(formData.get("captchaToken") ?? "");
 
   const usernameError = validateUsername(username);
@@ -104,7 +105,7 @@ export async function signIn(
   formData: FormData,
 ): Promise<AuthActionState> {
   if (!formData.get("acceptTerms")) {
-    return { error: "Please agree to the Terms of Use to continue." };
+    return { error: "Please agree to the Terms of Service to continue." };
   }
 
   const identifier = parseLoginIdentifier(String(formData.get("email") ?? ""));
@@ -149,7 +150,8 @@ export async function signIn(
     if (!profile?.onboarded_at) redirect("/welcome");
   }
 
-  redirect(next.startsWith("/") ? next : "/feed");
+  // A path on this site only: "//evil.com" also starts with "/".
+  redirect(isSafeAppPath(next) ? next : "/feed");
 }
 
 export async function signOut(formData: FormData): Promise<void> {
@@ -214,16 +216,19 @@ export async function updatePassword(
  * etc. Uses the service-role client because deleting an auth.users row
  * requires the admin API — never exposed to the client, and always scoped
  * to the caller's own session id, never a client-supplied id. */
-export async function deleteAccount(): Promise<void> {
+export async function deleteAccount(): Promise<{ error: string } | void> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  await supabase.auth.signOut();
+  // Delete first, sign out after: signing out first meant a failed delete
+  // left them logged out with the account still there and no word why.
   const admin = createServiceRoleClient();
-  await admin.auth.admin.deleteUser(user.id);
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return { error: "Couldn't delete your account. Check your connection and try again." };
+  await supabase.auth.signOut().catch(() => {});
 
   // A deleted account can't stay in the switcher, and anyone else signed
   // in on this device carries on as them.

@@ -21,13 +21,17 @@ export function StreakRestoreCard({ offer, balance }: { offer: RepairOffer; bala
   function restore() {
     setError(null);
     startTransition(async () => {
-      const result = await restoreStreakAction();
-      if (result.error) {
-        setError(result.error);
-        return;
+      try {
+        const result = await restoreStreakAction();
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        setRestored(result.restoredTo ?? offer.restoredTo);
+        router.refresh();
+      } catch {
+        setError("Couldn't restore your streak. Check your connection and try again.");
       }
-      setRestored(result.restoredTo ?? offer.restoredTo);
-      router.refresh();
     });
   }
 

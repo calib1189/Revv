@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getProfileByUsername, getProfilesByIds } from "@/lib/db/profiles";
-import { listFollowerIds, listFollowingIds } from "@/lib/db/follows";
-import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
+import { getProfileByUsername } from "@/lib/db/profiles";
+import { getFollowerCount, getFollowingCount, listFollowerIds, listFollowingIds } from "@/lib/db/follows";
+import { loadPeople } from "@/features/profile/load-people";
 import { PeopleList } from "@/features/profile/people-list";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { SegmentedLinks } from "@/components/ui/segmented-links";
 import { EmptyState } from "@/components/ui/empty-state";
 import { UsersIcon } from "@/components/ui/icons";
+import { formatCompactNumber } from "@/lib/format/compact-number";
 
 type Tab = "followers" | "following";
 
@@ -29,27 +30,16 @@ export default async function ConnectionsPage({
   const profile = await getProfileByUsername(supabase, username);
   if (!profile) notFound();
 
-  const [followerIds, followingIds] = await Promise.all([
+  const [followerIds, followingIds, followerCount, followingCount] = await Promise.all([
     listFollowerIds(supabase, profile.id),
     listFollowingIds(supabase, profile.id),
+    // The tab labels use the real counts: the id lists stop at 1000 rows.
+    getFollowerCount(supabase, profile.id),
+    getFollowingCount(supabase, profile.id),
   ]);
   const ids = tab === "followers" ? followerIds : followingIds;
-
-  // Keep the list in follow order (most recent first); getProfilesByIds
-  // doesn't promise an order.
-  const people = await getProfilesByIds(supabase, ids);
-  const byId = new Map(people.map((p) => [p.id, p]));
-  const ordered = ids.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
-
-  // Best-effort: a missing avatar just falls back to the initial.
-  const avatarMedia = await getMediaByIds(
-    supabase,
-    ordered.map((p) => p.avatar_media_id).filter((id): id is string => Boolean(id)),
-  ).catch(() => []);
-  const urlByMediaId = new Map(avatarMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]));
-  const avatarUrlById = Object.fromEntries(
-    ordered.map((p) => [p.id, p.avatar_media_id ? (urlByMediaId.get(p.avatar_media_id) ?? null) : null]),
-  );
+  // In follow order (most recent first), read in chunks.
+  const { people: ordered, avatarUrlById } = await loadPeople(supabase, ids);
 
   const name = profile.display_name || profile.username;
 
@@ -67,12 +57,12 @@ export default async function ConnectionsPage({
         options={[
           {
             href: `/u/${profile.username}/connections?tab=followers`,
-            label: `Followers · ${followerIds.length}`,
+            label: `Followers · ${formatCompactNumber(followerCount)}`,
             active: tab === "followers",
           },
           {
             href: `/u/${profile.username}/connections?tab=following`,
-            label: `Following · ${followingIds.length}`,
+            label: `Following · ${formatCompactNumber(followingCount)}`,
             active: tab === "following",
           },
         ]}

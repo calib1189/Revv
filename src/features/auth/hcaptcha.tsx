@@ -17,19 +17,25 @@ const SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 // aren't currently, but a bfcache/navigation replay could) never
 // inject the script twice.
 let scriptPromise: Promise<void> | null = null;
+const ONLOAD_CALLBACK = "__sorzaHcaptchaReady";
 function loadHcaptchaScript(): Promise<void> {
+  if (scriptPromise) return scriptPromise;
   if (window.hcaptcha) return Promise.resolve();
-  if (!scriptPromise) {
-    scriptPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://js.hcaptcha.com/1/api.js?render=explicit";
-      script.async = true;
-      script.defer = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load hCaptcha"));
-      document.head.appendChild(script);
-    });
-  }
+  scriptPromise = new Promise((resolve, reject) => {
+    // The script's own `onload` callback, not the tag's load event: the
+    // tag finishes loading before hCaptcha's API is ready, and rendering
+    // in that gap logged a warning and could leave the box blank.
+    (window as unknown as Record<string, () => void>)[ONLOAD_CALLBACK] = () => resolve();
+    const script = document.createElement("script");
+    script.src = `https://js.hcaptcha.com/1/api.js?render=explicit&onload=${ONLOAD_CALLBACK}`;
+    script.async = true;
+    script.defer = true;
+    script.onerror = () => {
+      scriptPromise = null;
+      reject(new Error("Failed to load hCaptcha"));
+    };
+    document.head.appendChild(script);
+  });
   return scriptPromise;
 }
 
@@ -48,12 +54,30 @@ function loadHcaptchaScript(): Promise<void> {
 export function Hcaptcha({
   name,
   onVerifiedChange,
+  resetSignal,
 }: {
   name: string;
   onVerifiedChange?: (verified: boolean) => void;
+  /** Any value that changes after each submit (the action's returned
+   * state). A solved token is single-use: Supabase spends it on the
+   * attempt, so a second try with the same one is refused. A new value
+   * here clears the widget and asks for a fresh solve. */
+  resetSignal?: unknown;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | null>(null);
+  const lastSignalRef = useRef(resetSignal);
   const [token, setToken] = useState("");
+
+  useEffect(() => {
+    if (lastSignalRef.current === resetSignal) return;
+    lastSignalRef.current = resetSignal;
+    if (!SITE_KEY || widgetIdRef.current === null || !window.hcaptcha) return;
+    window.hcaptcha.reset(widgetIdRef.current);
+    setToken("");
+    onVerifiedChange?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetSignal]);
 
   useEffect(() => {
     if (!SITE_KEY) {
@@ -65,7 +89,7 @@ export function Hcaptcha({
     loadHcaptchaScript()
       .then(() => {
         if (cancelled || !containerRef.current || !window.hcaptcha) return;
-        window.hcaptcha.render(containerRef.current, {
+        widgetIdRef.current = window.hcaptcha.render(containerRef.current, {
           sitekey: SITE_KEY,
           theme: "dark",
           callback: (t: string) => {

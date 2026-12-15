@@ -5,6 +5,10 @@ import { listMeetupMediaForMeetups } from "@/lib/db/meetup-media";
 import { publicMediaUrl } from "@/lib/db/media";
 import { MeetupReviewRow, type MeetupReviewRowData } from "@/features/admin/meetup-review-row";
 import { repeatLabel } from "@/lib/meetups/recurrence";
+import { ReviewList } from "@/features/admin/review-ui";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TimerIcon } from "@/components/ui/icons";
 
 export default async function AdminMeetupsPage() {
   const supabase = await createClient();
@@ -62,22 +66,18 @@ export default async function AdminMeetupsPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="mb-2 text-2xl font-semibold tracking-tight">Meetup review</h1>
-      <p className="mb-6 text-sm text-muted">
-        Waiting on you. Approving puts it live on Discover immediately, for
-        its scheduled date.
-      </p>
+    <PageShell width="2xl">
+      <PageHeader title="Meets" description="Approving puts a meet live on Discover right away, for its scheduled date." />
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">Nothing waiting on review.</p>
+        <EmptyState card icon={<TimerIcon />} title="All caught up" body="No meets waiting on review." />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ReviewList>
           {rows.map((row) => (
             <MeetupReviewRow key={row.meetupId} data={row} />
           ))}
-        </ul>
+        </ReviewList>
       )}
-    </div>
+    </PageShell>
   );
 }

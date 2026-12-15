@@ -10,7 +10,10 @@ export async function searchParts(
   query: string,
   limit = 10,
 ): Promise<Part[]> {
-  const trimmed = query.trim();
+  // The words go inside a PostgREST or() filter, where a comma, bracket,
+  // quote or backslash is syntax ("18x9.5, +35" split the filter and
+  // errored) and % or _ are wildcards. Those become spaces.
+  const trimmed = query.replace(/[,()"\\%_*]/g, " ").replace(/\s+/g, " ").trim();
   if (!trimmed) return [];
 
   const { data, error } = await supabase

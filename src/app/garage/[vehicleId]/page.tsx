@@ -391,14 +391,14 @@ export default async function VehiclePage({
             {eyebrow && <p className="micro-label text-white/75">{eyebrow}</p>}
             {nameIsGradient ? (
               <h1
-                className={`mt-2 bg-clip-text text-[2.5rem] font-bold leading-[1.02] tracking-[-0.035em] text-transparent sm:text-[3.5rem] ${nameColorItem?.effectClassName ?? ""}`}
+                className={`mt-2 bg-clip-text text-[2.5rem] font-bold leading-[1.02] tracking-[-0.035em] [overflow-wrap:anywhere] text-transparent sm:text-[3.5rem] ${nameColorItem?.effectClassName ?? ""}`}
                 style={{ backgroundImage: nameColorItem!.value }}
               >
                 {title}
               </h1>
             ) : (
               <h1
-                className={`mt-2 text-[2.5rem] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[3.5rem] ${nameColorItem ? "" : "text-white"} ${nameColorItem?.effectClassName ?? ""}`}
+                className={`mt-2 text-[2.5rem] font-bold leading-[1.02] tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[3.5rem] ${nameColorItem ? "" : "text-white"} ${nameColorItem?.effectClassName ?? ""}`}
                 style={nameColorItem ? { color: nameColorItem.value } : undefined}
               >
                 {title}

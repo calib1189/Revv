@@ -41,20 +41,26 @@ export async function createBuildPartAction(
   if (error) return { error };
 
   const supabase = await createClient();
-  const build = await getOrCreateActiveBuild(supabase, vehicleId);
-
-  await createBuildPart(supabase, {
-    build_id: build.id,
-    part_id: fields.partId,
-    raw_name: fields.rawName.trim(),
-    category: fields.category.trim() || null,
-    status: fields.status,
-    price_cents: dollarsToCents(fields.price),
-    install_cost_cents: dollarsToCents(fields.installCost),
-    installed_at: fields.installedAt || null,
-    notes: fields.notes.trim() || null,
-    owner_affiliate_url: fields.ownerAffiliateUrl.trim() || null,
-  });
+  try {
+    const build = await getOrCreateActiveBuild(supabase, vehicleId);
+    await createBuildPart(supabase, {
+      build_id: build.id,
+      part_id: fields.partId,
+      raw_name: fields.rawName.trim(),
+      category: fields.category.trim() || null,
+      status: fields.status,
+      price_cents: dollarsToCents(fields.price),
+      install_cost_cents: dollarsToCents(fields.installCost),
+      installed_at: fields.installedAt || null,
+      notes: fields.notes.trim() || null,
+      owner_affiliate_url: fields.ownerAffiliateUrl.trim() || null,
+    });
+  } catch (err) {
+    // RLS refuses anyone but the owner; a dropped connection lands here
+    // too. Either way the form stays open with what they typed.
+    console.error("createBuildPart failed:", err);
+    return { error: "Couldn't add that mod. Check your connection and try again." };
+  }
 
   revalidatePath(`/garage/${vehicleId}`);
   return { error: null };
@@ -72,17 +78,22 @@ export async function updateBuildPartAction(
   if (error) return { error };
 
   const supabase = await createClient();
-  await updateBuildPart(supabase, buildPartId, {
-    part_id: fields.partId,
-    raw_name: fields.rawName.trim(),
-    category: fields.category.trim() || null,
-    status: fields.status,
-    price_cents: dollarsToCents(fields.price),
-    install_cost_cents: dollarsToCents(fields.installCost),
-    installed_at: fields.installedAt || null,
-    notes: fields.notes.trim() || null,
-    owner_affiliate_url: fields.ownerAffiliateUrl.trim() || null,
-  });
+  try {
+    await updateBuildPart(supabase, buildPartId, {
+      part_id: fields.partId,
+      raw_name: fields.rawName.trim(),
+      category: fields.category.trim() || null,
+      status: fields.status,
+      price_cents: dollarsToCents(fields.price),
+      install_cost_cents: dollarsToCents(fields.installCost),
+      installed_at: fields.installedAt || null,
+      notes: fields.notes.trim() || null,
+      owner_affiliate_url: fields.ownerAffiliateUrl.trim() || null,
+    });
+  } catch (err) {
+    console.error("updateBuildPart failed:", err);
+    return { error: "Couldn't save that mod. Check your connection and try again." };
+  }
 
   revalidatePath(`/garage/${vehicleId}`);
   return { error: null };
@@ -115,8 +126,13 @@ export async function updateBudgetAction(
   }
 
   const supabase = await createClient();
-  const build = await getOrCreateActiveBuild(supabase, vehicleId);
-  await updateBuildBudget(supabase, build.id, dollarsToCents(raw));
+  try {
+    const build = await getOrCreateActiveBuild(supabase, vehicleId);
+    await updateBuildBudget(supabase, build.id, dollarsToCents(raw));
+  } catch (err) {
+    console.error("updateBuildBudget failed:", err);
+    return { error: "Couldn't save the budget. Check your connection and try again." };
+  }
 
   revalidatePath(`/garage/${vehicleId}`);
   return { error: null };

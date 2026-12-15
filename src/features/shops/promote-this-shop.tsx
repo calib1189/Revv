@@ -126,6 +126,9 @@ export function PromoteThisShop({
   async function handlePromote() {
     setError(null);
     setIsPromoting(true);
+    // Leaving for Stripe: stays disabled so a second tap can't start a
+    // second promotion.
+    let leaving = false;
     try {
       const result = await createShopPromotionAction({
         placeId,
@@ -138,11 +141,12 @@ export function PromoteThisShop({
         setError(result.error ?? "Couldn't start checkout. Try again.");
         return;
       }
+      leaving = true;
       window.location.href = result.url;
     } catch {
       setError("Couldn't start checkout. Try again.");
     } finally {
-      setIsPromoting(false);
+      if (!leaving) setIsPromoting(false);
     }
   }
 
@@ -211,7 +215,7 @@ export function PromoteThisShop({
               type="button"
               onClick={() => setPicture(null)}
               aria-label="Remove profile picture"
-              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-muted hover:text-foreground"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-muted hover:text-foreground"
             >
               <CloseIcon className="h-4 w-4" />
             </button>

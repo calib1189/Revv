@@ -57,15 +57,17 @@ export function PulseSheet({ open, onClose, children }: { open: boolean; onClose
           onTouchEnd={() => {
             setDragging(false);
             startY.current = null;
+            // Reset either way: the sheet stays mounted while closed, so a
+            // swipe-dismissed one used to reopen still dragged half off.
+            setDragY(0);
             if (dragY > DISMISS_DISTANCE) onClose();
-            else setDragY(0);
           }}
         />
         <div className="pointer-events-none absolute left-1/2 top-2.5 z-20 h-[5px] w-9 -translate-x-1/2 rounded-full bg-white/55" />
         <button
           type="button"
           onClick={onClose}
-          className="pressable absolute right-4 top-4 z-20 rounded-full bg-black/45 px-4 py-1.5 text-[0.9375rem] font-semibold text-white"
+          className="pressable absolute right-4 top-4 z-20 flex h-9 items-center rounded-full bg-black/45 px-4 text-[0.9375rem] font-semibold text-white backdrop-blur-md"
         >
           Done
         </button>

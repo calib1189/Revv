@@ -1,6 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { deleteCommentAction } from "@/features/feed/actions";
 
 export function DeleteCommentButton({
@@ -11,16 +12,26 @@ export function DeleteCommentButton({
   commentId: string;
   postId: string;
   /** The feed's comment sheet holds its own imperatively-fetched copy of
-   * the list — deleting a comment there needs an explicit refresh, since
-   * revalidatePath("/p/[postId]") has no effect on that local state. */
+   * the list and reloads it here. Without one (the post page, whose
+   * comments are drawn by the server) the page refreshes itself. */
   onDeleted?: () => void;
 }) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
 
   function handleClick() {
+    setFailed(false);
     startTransition(async () => {
-      await deleteCommentAction(commentId, postId);
-      onDeleted?.();
+      // A failure used to throw out of the transition, taking the whole
+      // feed (or post page) down to its error screen over one comment.
+      const result = await deleteCommentAction(commentId, postId).catch(() => ({ error: "failed" }));
+      if (result.error) {
+        setFailed(true);
+        return;
+      }
+      if (onDeleted) onDeleted();
+      else router.refresh();
     });
   }
 
@@ -29,9 +40,9 @@ export function DeleteCommentButton({
       type="button"
       disabled={isPending}
       onClick={handleClick}
-      className="font-semibold text-muted hover:text-danger disabled:opacity-60"
+      className={`-my-2 py-2 font-semibold hover:text-danger disabled:opacity-60 ${failed ? "text-danger" : "text-muted"}`}
     >
-      {isPending ? "Deleting…" : "Delete"}
+      {isPending ? "Deleting…" : failed ? "Couldn't delete" : "Delete"}
     </button>
   );
 }

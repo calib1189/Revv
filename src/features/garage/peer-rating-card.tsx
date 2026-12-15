@@ -27,23 +27,40 @@ function StarRow({
   const interactive = Boolean(onClick);
   const starClass = size === "lg" ? "h-9 w-9" : size === "sm" ? "h-4 w-4" : "h-3 w-3";
 
+  const star = (n: number) => (
+    <StarIcon
+      className={`${starClass} transition-colors duration-150`}
+      style={{
+        color: n <= value ? STAR_COLOR : "color-mix(in srgb, var(--foreground) 14%, transparent)",
+      }}
+    />
+  );
+
+  // A display row is a picture of the stars (its number is said beside
+  // it); only the rating row is buttons, each named and 44pt tall.
+  if (!interactive) {
+    return (
+      <div className="flex gap-0.5" aria-hidden>
+        {STARS.map((n) => (
+          <span key={n}>{star(n)}</span>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex gap-0.5" onMouseLeave={interactive ? () => onHover?.(null) : undefined}>
+    <div className="flex" role="group" aria-label="Rate this build" onMouseLeave={() => onHover?.(null)}>
       {STARS.map((n) => (
         <button
           key={n}
           type="button"
-          disabled={!interactive}
-          onMouseEnter={interactive ? () => onHover?.(n) : undefined}
-          onClick={interactive ? () => onClick?.(n) : undefined}
-          className={`${interactive ? "cursor-pointer transition-transform duration-150 ease-[var(--ease-ios)] hover:scale-110 active:scale-90" : "cursor-default"}`}
+          aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+          aria-pressed={n <= value}
+          onMouseEnter={() => onHover?.(n)}
+          onClick={() => onClick?.(n)}
+          className="cursor-pointer p-1 transition-transform duration-150 ease-[var(--ease-ios)] hover:scale-110 active:scale-90"
         >
-          <StarIcon
-            className={`${starClass} transition-colors duration-150`}
-            style={{
-              color: n <= value ? STAR_COLOR : "color-mix(in srgb, var(--foreground) 14%, transparent)",
-            }}
-          />
+          {star(n)}
         </button>
       ))}
     </div>
@@ -101,7 +118,7 @@ function ReasonList({ reasons, viewerId }: { reasons: RatingReasonView[]; viewer
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="pressable mt-3 text-[0.8125rem] font-semibold text-accent"
+          className="pressable -mb-2 mt-1 h-10 text-[0.8125rem] font-semibold text-accent"
         >
           {all ? "Show less" : `Show all ${reasons.length}`}
         </button>
@@ -140,13 +157,13 @@ function ReasonEditor({
             setDraft(reason);
             onEditing(true);
           }}
-          className="pressable mt-1 text-[0.8125rem] font-semibold text-accent"
+          className="pressable -mb-1.5 mt-0.5 h-8 text-[0.8125rem] font-semibold text-accent"
         >
           Edit
         </button>
       </div>
     ) : (
-      <button type="button" onClick={() => onEditing(true)} className="pressable text-[0.875rem] font-semibold text-accent">
+      <button type="button" onClick={() => onEditing(true)} className="pressable h-10 px-2 text-[0.875rem] font-semibold text-accent">
         Say why (optional)
       </button>
     );
@@ -179,7 +196,7 @@ function ReasonEditor({
         maxLength={RATING_REASON_MAX}
         rows={3}
         placeholder="Why this rating? What stood out? (optional)"
-        className="w-full resize-none rounded-[14px] border border-border bg-foreground/[0.04] px-3.5 py-2.5 text-[1rem] leading-snug outline-none placeholder:text-muted focus:border-accent"
+        className="glass-inset w-full resize-none rounded-[14px] px-3.5 py-2.5 text-[1rem] leading-snug text-foreground outline-none placeholder:text-muted/60 transition-[box-shadow,border-color] focus:border-accent/70"
       />
       <div className="flex items-center gap-2">
         <span className="numeral flex-1 text-[0.75rem] text-muted">
@@ -200,7 +217,7 @@ function ReasonEditor({
           type="button"
           onClick={save}
           disabled={isPending || (draft.trim() === "" && reason === null)}
-          className="pressable h-9 rounded-full bg-accent px-4 text-[0.875rem] font-semibold text-white disabled:opacity-50"
+          className="pressable h-9 rounded-full bg-accent px-4 text-[0.875rem] font-semibold text-accent-foreground disabled:opacity-50"
         >
           {isPending ? "Saving…" : clearing ? "Remove" : "Save"}
         </button>
@@ -294,8 +311,16 @@ export function PeerRatingCard({
             {myRating ? "Your rating" : "Tap to rate"}
           </p>
           <StarRow value={displayedValue} size="lg" onHover={setHovered} onClick={handleRate} />
-          {error && <p className="text-xs text-danger">{error}</p>}
-          {isPending && <p className="text-xs text-muted">Saving…</p>}
+          {error && (
+            <p role="alert" className="text-xs text-danger">
+              {error}
+            </p>
+          )}
+          {isPending && (
+            <p role="status" className="text-xs text-muted">
+              Saving…
+            </p>
+          )}
           {myRating !== null && !isPending && (
             <div className="mt-2 flex w-full justify-center">
               <ReasonEditor

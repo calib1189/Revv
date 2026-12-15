@@ -93,7 +93,8 @@ function VehicleSwitcher({
             key={vehicle.id}
             type="button"
             onClick={() => onSelect(vehicle.id)}
-            className={`pressable flex flex-shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-4 text-[0.8125rem] font-semibold transition-colors ${
+            aria-pressed={active}
+            className={`pressable flex h-10 flex-shrink-0 items-center gap-2 rounded-full pl-1.5 pr-4 text-[0.8125rem] font-semibold transition-colors ${
               active ? "bg-foreground text-background" : "text-foreground/80"
             }`}
             style={active ? undefined : { background: "var(--segment-track)" }}
@@ -131,7 +132,7 @@ function BackdropCard({
   onEquip: () => void;
 }) {
   const capsule =
-    "pressable flex h-[30px] min-w-[76px] items-center justify-center gap-1 rounded-full px-3.5 text-[0.8125rem] font-bold disabled:opacity-50";
+    "pressable flex h-9 min-w-[76px] items-center justify-center gap-1 rounded-full px-3.5 text-[0.8125rem] font-bold disabled:opacity-50";
 
   return (
     <div className="flex flex-col">
@@ -219,7 +220,9 @@ export function GarageEditor({
     setBalance((b) => b - item.price);
     setOwned((prev) => new Set(prev).add(item.id));
     startTransition(async () => {
-      const result = await purchaseItemAction(item.id);
+      const result = await purchaseItemAction(item.id).catch(() => ({
+        error: "Couldn't buy that. Check your connection and try again.",
+      }));
       if (result.error) {
         setBalance(previousBalance);
         setOwned((prev) => {
@@ -241,7 +244,9 @@ export function GarageEditor({
     setPendingId(item.id);
     setEquippedByVehicle((prev) => ({ ...prev, [selectedId]: nextId }));
     startTransition(async () => {
-      const result = await equipVehicleBackdropAction(selectedId, nextId);
+      const result = await equipVehicleBackdropAction(selectedId, nextId).catch(() => ({
+        error: "Couldn't update that backdrop. Check your connection and try again.",
+      }));
       if (result.error) {
         setEquippedByVehicle((prev) => ({ ...prev, [selectedId]: previous }));
         setError(result.error);
@@ -268,7 +273,9 @@ export function GarageEditor({
       </header>
 
       {error && (
-        <p className="mb-4 rounded-[14px] bg-danger/10 px-4 py-2.5 text-[0.875rem] text-danger">{error}</p>
+        <p role="alert" className="mb-4 rounded-[14px] bg-danger/10 px-4 py-2.5 text-[0.875rem] text-danger">
+          {error}
+        </p>
       )}
 
       {vehicles.length > 1 && (

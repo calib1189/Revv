@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useId, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Callout } from "@/components/ui/callout";
 import type { MaintenanceRecord } from "@/lib/db/maintenance";
@@ -32,7 +33,11 @@ export function MaintenanceForm({
   onCancel?: () => void;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const [, startTransition] = useTransition();
   const wasPending = useRef(false);
+  // An add form and edit forms can be open together: ids are per form.
+  const uid = useId();
+  const id = (name: string) => `${uid}-${name}`;
 
   useEffect(() => {
     if (wasPending.current && !isPending && !state.error) {
@@ -44,15 +49,22 @@ export function MaintenanceForm({
 
   return (
     <form
-      action={formAction}
+      onSubmit={(e) => {
+        // Submitted by hand rather than through <form action>: React
+        // clears a form's fields after every action, so a server error
+        // ("Couldn't save…") used to wipe everything just typed.
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
       className="flex flex-col gap-4"
     >
       {state.error && <Callout tone="danger">{state.error}</Callout>}
 
       <div>
-        <Label htmlFor="kind">Service</Label>
+        <Label htmlFor={id("kind")}>Service</Label>
         <Input
-          id="kind"
+          id={id("kind")}
           name="kind"
           placeholder="Oil change"
           defaultValue={record?.kind ?? ""}
@@ -62,9 +74,9 @@ export function MaintenanceForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="performedAt">Date</Label>
+          <Label htmlFor={id("performedAt")}>Date</Label>
           <Input
-            id="performedAt"
+            id={id("performedAt")}
             name="performedAt"
             type="date"
             defaultValue={record?.performed_at ?? ""}
@@ -72,18 +84,19 @@ export function MaintenanceForm({
           />
         </div>
         <div>
-          <Label htmlFor="mileage">Mileage</Label>
+          <Label htmlFor={id("mileage")}>Mileage</Label>
           <Input
-            id="mileage"
+            id={id("mileage")}
             name="mileage"
             inputMode="numeric"
+            placeholder="Miles"
             defaultValue={record?.mileage ?? ""}
           />
         </div>
         <div className="col-span-2">
-          <Label htmlFor="cost">Cost ($)</Label>
+          <Label htmlFor={id("cost")}>Cost ($)</Label>
           <Input
-            id="cost"
+            id={id("cost")}
             name="cost"
             inputMode="decimal"
             defaultValue={centsToDollarsInput(record?.cost_cents ?? null)}
@@ -92,18 +105,12 @@ export function MaintenanceForm({
       </div>
 
       <div>
-        <Label htmlFor="notes">Notes</Label>
-        <textarea
-          id="notes"
-          name="notes"
-          rows={2}
-          defaultValue={record?.notes ?? ""}
-          className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground placeholder:text-muted/60 transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
-        />
+        <Label htmlFor={id("notes")}>Notes</Label>
+        <Textarea id={id("notes")} name="notes" rows={2} defaultValue={record?.notes ?? ""} />
       </div>
 
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending} className="self-start">
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={isPending} className="h-11 px-6 font-semibold">
           {isPending ? "Saving…" : submitLabel}
         </Button>
         {onCancel && (
@@ -111,7 +118,7 @@ export function MaintenanceForm({
             type="button"
             onClick={onCancel}
             disabled={isPending}
-            className="text-sm text-muted hover:text-foreground"
+            className="h-11 rounded-full px-4 text-[0.875rem] font-medium text-muted hover:text-foreground disabled:opacity-50"
           >
             Cancel
           </button>

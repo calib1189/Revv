@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Callout } from "@/components/ui/callout";
-import { PlusIcon, ChevronRightIcon, LinkIcon } from "@/components/ui/icons";
+import { PlusIcon, ChevronRightIcon, LinkIcon, CloseIcon } from "@/components/ui/icons";
 import { TierPicker, type TierMetal } from "@/components/ui/tier-picker";
 import type { Crew } from "@/lib/db/crews";
 
@@ -88,6 +88,9 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
   const needsWebHandoff = !sharing && isNative === true && isPaidMeetupTier(tier);
   const formRef = useRef<HTMLFormElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  // The meet an earlier try already saved before its photos or checkout
+  // failed: trying again finishes that one rather than posting a copy.
+  const draftRef = useRef<{ id: string; requiresPayment: boolean; photosDone: number } | null>(null);
 
   function resetAndClose() {
     photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
@@ -99,6 +102,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
     setStartsAtInput("");
     setError(null);
     setSubmitted(false);
+    draftRef.current = null;
     formRef.current?.reset();
     setMode(null);
   }
@@ -162,29 +166,35 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
     if (repeat && !timezone) return setError("Couldn't tell your time zone, so it can't repeat. Post it as a one-off.");
 
     setIsPending(true);
+    // Leaving for Stripe: stays pending so a second tap can't start again.
+    let leaving = false;
     try {
-      const draft = await createMeetupDraftAction({
-        title,
-        description,
-        locationName,
-        startsAt,
-        lat: coords?.lat ?? null,
-        lng: coords?.lng ?? null,
-        tier: sharing ? "free" : tier,
-        crewId: sharing ? null : crewId || null,
-        repeat: repeat || null,
-        timezone,
-        sharedSourceUrl: sourceUrl,
-      });
-      if (draft.error || !draft.meetupId) {
-        setError(draft.error ?? "Couldn't create that meetup. Try again.");
-        return;
+      let draft = draftRef.current;
+      if (!draft) {
+        const created = await createMeetupDraftAction({
+          title,
+          description,
+          locationName,
+          startsAt,
+          lat: coords?.lat ?? null,
+          lng: coords?.lng ?? null,
+          tier: sharing ? "free" : tier,
+          crewId: sharing ? null : crewId || null,
+          repeat: repeat || null,
+          timezone,
+          sharedSourceUrl: sourceUrl,
+        });
+        if (created.error || !created.meetupId) {
+          setError(created.error ?? "Couldn't create that meetup. Try again.");
+          return;
+        }
+        draft = { id: created.meetupId, requiresPayment: Boolean(created.requiresPayment), photosDone: 0 };
+        draftRef.current = draft;
       }
-      const meetupId = draft.meetupId;
+      const meetupId = draft.id;
 
       const supabase = createClient();
-      let position = 0;
-      for (const photo of photos) {
+      for (const photo of photos.slice(draft.photosDone)) {
         const uploaded = await uploadImage(supabase, userId, photo.file);
         const media = await createMedia(supabase, {
           owner_id: userId,
@@ -193,14 +203,15 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
           width: uploaded.width,
           height: uploaded.height,
         });
-        await addMeetupMedia(supabase, meetupId, media.id, position);
-        position += 1;
+        await addMeetupMedia(supabase, meetupId, media.id, draft.photosDone);
+        draft.photosDone += 1;
       }
 
       // A free listing is already sitting in the admin review queue — it
       // has no checkout to start, and sending it to one would be the bug
       // this whole tier exists to remove.
       if (!draft.requiresPayment) {
+        draftRef.current = null;
         setSubmitted(true);
         return;
       }
@@ -210,11 +221,16 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
         setError(checkout.error ?? "Couldn't start checkout. Try again.");
         return;
       }
+      leaving = true;
       window.location.href = checkout.url;
     } catch {
-      setError("Couldn't create that meetup. Try again.");
+      setError(
+        draftRef.current
+          ? "Your meet was saved, but a photo didn't upload. Try again to finish it."
+          : "Couldn't create that meetup. Try again.",
+      );
     } finally {
-      setIsPending(false);
+      if (!leaving) setIsPending(false);
     }
   }
 
@@ -342,7 +358,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
             id="meetup-repeat"
             value={repeat}
             onChange={(e) => setRepeat(e.target.value as MeetupRepeat | "")}
-            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
           >
             {REPEAT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -367,7 +383,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
             rows={3}
             maxLength={2000}
             placeholder="Anything people should know before showing up"
-            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground placeholder:text-muted/60 transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground placeholder:text-muted/60 transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
           />
         </div>
 
@@ -402,9 +418,9 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
                     type="button"
                     onClick={() => removePhoto(i)}
                     aria-label="Remove photo"
-                    className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-xs text-white"
+                    className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md"
                   >
-                    ×
+                    <CloseIcon className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
@@ -455,7 +471,7 @@ export function CreateMeetupForm({ userId, crews }: { userId: string; crews: Cre
               id="meetup-crew"
               value={crewId}
               onChange={(e) => setCrewId(e.target.value)}
-              className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+              className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
             >
               <option value="">None</option>
               {crews.map((crew) => (

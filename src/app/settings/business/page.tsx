@@ -29,7 +29,7 @@ export default async function BusinessSettingsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Business Profile"
+        title="Business profile"
         back={{ href: "/settings", label: "Settings" }}
         description="Claim your shop to add a logo, photos, and a description to its Discover listing, once we verify it's really yours."
       />

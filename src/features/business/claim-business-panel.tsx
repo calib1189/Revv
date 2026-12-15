@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CloseIcon, PinIcon } from "@/components/ui/icons";
+import { PinIcon } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
 import { searchShopsByQueryAction, type ShopResult } from "@/features/shops/actions";
 import { claimBusinessProfileAction } from "@/features/business/actions";
 import { Callout } from "@/components/ui/callout";
@@ -58,12 +60,16 @@ export function ClaimBusinessPanel({ onClose }: { onClose: () => void }) {
     setSelected(null);
     try {
       const response = await searchShopsByQueryAction({ lat: coords.lat, lng: coords.lng, query: trimmed });
+      if (response.failed) {
+        setSearchError("Business search isn't answering right now. Try again in a little while.");
+        return;
+      }
       if (response.isMock) {
-        setSearchError("Business lookup isn't set up yet — check back soon.");
+        setSearchError("Business lookup isn't set up yet. Check back soon.");
         return;
       }
       if (response.rateLimited) {
-        setSearchError("You've searched a lot just now — give it a few minutes and try again.");
+        setSearchError("You've searched a lot just now. Give it a few minutes and try again.");
         return;
       }
       setResults(response.shops);
@@ -78,6 +84,8 @@ export function ClaimBusinessPanel({ onClose }: { onClose: () => void }) {
     if (!selected) return;
     setClaimError(null);
     setIsClaiming(true);
+    // Stays busy while the editor opens, so a second tap can't claim again.
+    let leaving = false;
     try {
       const result = await claimBusinessProfileAction({
         placeId: selected.placeId,
@@ -88,103 +96,102 @@ export function ClaimBusinessPanel({ onClose }: { onClose: () => void }) {
         setClaimError(result.error ?? "Couldn't claim that business. Try again.");
         return;
       }
+      leaving = true;
       router.push(`/settings/business/${result.businessProfileId}`);
     } catch {
       setClaimError("Couldn't claim that business. Try again.");
     } finally {
-      setIsClaiming(false);
+      if (!leaving) setIsClaiming(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/80 backdrop-blur-sm sm:items-center sm:justify-center sm:p-4">
-      <div className="glass-raised flex w-full flex-1 flex-col overflow-hidden sm:max-w-lg sm:flex-none sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:pt-4">
-          <h2 className="text-base font-semibold">Claim a business</h2>
-          <button
+    <Sheet open onClose={onClose} title="Claim a business">
+      {!coords ? (
+        <div className="mb-4">
+          <p className="mb-3 px-1 text-[0.8125rem] leading-relaxed text-muted">
+            Find your business by name. Your location keeps the results to places near you.
+          </p>
+          <Button
             type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-foreground"
+            variant="secondary"
+            className="h-12 w-full text-[0.9375rem] font-semibold"
+            onClick={handleUseLocation}
+            disabled={locationStatus === "loading"}
           >
-            <CloseIcon className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 sm:max-h-[60vh]">
-          {!coords ? (
-            <div className="mb-4">
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full px-3 py-2.5 text-sm"
-                onClick={handleUseLocation}
-                disabled={locationStatus === "loading"}
-              >
-                {locationStatus === "loading" ? "Getting location…" : "Use my current location"}
-              </Button>
-              {locationStatus === "denied" && (
-                <p className="mt-1.5 text-xs text-danger">
-                  Couldn&apos;t get your location — turn it on and try again.
-                </p>
-              )}
-            </div>
-          ) : (
-            <form onSubmit={handleSearch} className="mb-4 flex gap-2">
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Your business's name"
-                className="flex-1"
-              />
-              <Button type="submit" disabled={isSearching} className="px-4">
-                {isSearching ? "…" : "Search"}
-              </Button>
-            </form>
-          )}
-
-          {searchError && <Callout tone="danger">{searchError}</Callout>}
-
-          {results !== null && results.length === 0 && !searchError && (
-            <p className="text-sm text-muted">No matches — try a different search.</p>
-          )}
-
-          {results && results.length > 0 && (
-            <div className="flex flex-col gap-2">
-              {results.map((shop) => (
-                <button
-                  key={shop.placeId}
-                  type="button"
-                  onClick={() => setSelected(shop)}
-                  className={`flex flex-col gap-1 rounded-xl border px-3.5 py-3 text-left transition-colors ${
-                    selected?.placeId === shop.placeId ? "border-accent bg-accent/10" : "border-border"
-                  }`}
-                >
-                  <p className="font-medium">{shop.name}</p>
-                  {shop.address && (
-                    <p className="flex items-center gap-1 text-xs text-muted">
-                      <PinIcon className="h-3 w-3 flex-shrink-0" />
-                      {shop.address}
-                    </p>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {selected && (
-          <div className="flex flex-col gap-3 border-t border-white/10 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
-            {claimError && <Callout tone="danger">{claimError}</Callout>}
-            <Button type="button" onClick={handleClaim} disabled={isClaiming} className="w-full py-3">
-              {isClaiming ? "Claiming…" : `Claim ${selected.name}`}
-            </Button>
-            <p className="text-center text-xs text-muted">
-              You&apos;ll need to verify you run this business before your changes go live.
+            {locationStatus === "loading" ? "Getting location…" : "Use my current location"}
+          </Button>
+          {locationStatus === "denied" && (
+            <p role="alert" className="mt-2 px-1 text-[0.8125rem] text-danger">
+              Couldn&apos;t get your location. Turn it on and try again.
             </p>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+        </div>
+      ) : (
+        <form onSubmit={handleSearch} className="mb-4 flex gap-2">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Your business's name"
+            aria-label="Your business's name"
+            enterKeyHint="search"
+            className="flex-1"
+          />
+          <Button type="submit" disabled={isSearching || !query.trim()} className="flex-shrink-0 px-5">
+            {isSearching ? <Spinner className="h-4 w-4" /> : "Search"}
+          </Button>
+        </form>
+      )}
+
+      {searchError && <Callout tone="danger">{searchError}</Callout>}
+
+      {results !== null && results.length === 0 && !searchError && (
+        <p className="px-1 text-[0.875rem] text-muted">No matches. Try the name as it&apos;s written on the sign.</p>
+      )}
+
+      {results && results.length > 0 && (
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Your business">
+          {results.map((shop) => {
+            const isSelected = selected?.placeId === shop.placeId;
+            return (
+              <button
+                key={shop.placeId}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => setSelected(shop)}
+                className={`pressable flex flex-col gap-1 rounded-[16px] px-4 py-3 text-left ring-1 transition-colors ${
+                  isSelected ? "bg-accent/10 ring-accent" : "bg-foreground/[0.03] ring-border"
+                }`}
+              >
+                <span className="truncate text-[0.9375rem] font-semibold">{shop.name}</span>
+                {shop.address && (
+                  <span className="flex min-w-0 items-center gap-1 text-[0.75rem] text-muted">
+                    <PinIcon className="h-3 w-3 flex-shrink-0" />
+                    <span className="truncate">{shop.address}</span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {selected && (
+        // Pinned to the bottom of the sheet while the results scroll.
+        <div
+          className="sticky bottom-0 -mx-5 mt-4 flex flex-col gap-2 border-t border-border px-5 pb-1 pt-4"
+          style={{ background: "var(--glass-solid-raised)" }}
+        >
+          {claimError && <Callout tone="danger">{claimError}</Callout>}
+          <Button type="button" onClick={handleClaim} disabled={isClaiming} className="h-12 w-full text-[0.9375rem] font-semibold">
+            <span className="truncate">{isClaiming ? "Claiming…" : `Claim ${selected.name}`}</span>
+          </Button>
+          <p className="text-center text-[0.75rem] text-muted">
+            You&apos;ll verify you run this business before your changes go live.
+          </p>
+        </div>
+      )}
+    </Sheet>
   );
 }

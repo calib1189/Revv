@@ -44,6 +44,9 @@ import { VEHICLE_CATEGORIES, VEHICLE_CATEGORY_LABELS, type VehicleCategory } fro
 export const LEADERBOARD_SCOPES = ["global", "friends", "crew"] as const;
 export type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
 
+/** How many builds the board shows. */
+const BOARD_LIMIT = 50;
+
 const SCOPE_LABELS: Record<LeaderboardScope, string> = {
   global: "Global",
   friends: "Friends",
@@ -60,7 +63,8 @@ async function resolveScopeOwnerIds(
   userId: string | null,
 ): Promise<string[] | null> {
   if (scope === "global" || !userId) return null;
-  if (scope === "friends") return listFollowingIds(supabase, userId);
+  // You're on your friends' board too: it's where you stand among them.
+  if (scope === "friends") return [userId, ...(await listFollowingIds(supabase, userId))];
 
   const crewIds = await listCrewIdsForUser(supabase, userId);
   if (crewIds.length === 0) return [];
@@ -172,7 +176,7 @@ export async function LeaderboardPageContent({
   // Places moved since yesterday load alongside the board; the board
   // never waits on them failing.
   const [entries, movement, dailyTeaser, todayBattle] = await Promise.all([
-    listTopRatedBuilds(supabase, 50, vehicleIds).then((builds) => composeLeaderboard(supabase, builds)),
+    listTopRatedBuilds(supabase, BOARD_LIMIT, vehicleIds).then((builds) => composeLeaderboard(supabase, builds)),
     loadRankMovement(supabase, vehicleIds).catch((err) => {
       console.error("loadRankMovement failed:", err);
       return new Map<string, RankMovement>();
@@ -269,7 +273,7 @@ export async function LeaderboardPageContent({
           <ViewerStandingCard
             rank={viewerIndex + 1}
             entry={viewerEntry}
-            total={entries.length}
+            total={entries.length < BOARD_LIMIT ? entries.length : null}
             aheadScore={viewerIndex > 0 ? entries[viewerIndex - 1].score : null}
             inCategory={viewerInCategory}
           />

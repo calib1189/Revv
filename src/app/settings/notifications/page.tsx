@@ -13,6 +13,8 @@ import {
 } from "@/lib/db/notification-preferences";
 import { QuietHoursSettings } from "@/features/push/quiet-hours-settings";
 
+export const metadata = { title: "Notifications" };
+
 export default async function NotificationSettingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/settings/notifications");
@@ -26,7 +28,8 @@ export default async function NotificationSettingsPage() {
   } catch {
     preferences = null;
   }
-  const quiet = await getQuietHours(supabase, user.id);
+  // Same rule for quiet hours: a failed read hides them, not the page.
+  const quiet = preferences ? await getQuietHours(supabase, user.id).catch(() => null) : null;
 
   return (
     <PageShell>
@@ -46,7 +49,7 @@ export default async function NotificationSettingsPage() {
         )}
       </section>
 
-      {preferences && (
+      {preferences && quiet && (
         <section className="mt-8">
           <SectionTitle>Quiet hours</SectionTitle>
           <QuietHoursSettings initial={quiet} />

@@ -62,7 +62,7 @@ export function ReportButton({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="text-sm text-muted hover:text-foreground"
+        className="inline-flex min-h-11 items-center text-sm text-muted hover:text-foreground"
       >
         Report
       </button>
@@ -79,7 +79,7 @@ export function ReportButton({
         name="reason"
         required
         defaultValue=""
-        className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+        className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
       >
         <option value="" disabled>
           Why are you reporting this?

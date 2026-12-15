@@ -169,7 +169,7 @@ export function TutorialFeedDemo({ posts }: { posts: TutorialShowcase["posts"] }
 
         {burst > 0 && (
           <span key={burst} aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <HeartIcon filled className="animate-heart-pop h-24 w-24 text-accent drop-shadow-[0_8px_24px_rgb(255_68_51/0.6)]" />
+            <HeartIcon filled className="animate-heart-pop h-24 w-24 text-accent drop-shadow-[0_4px_18px_rgb(0_0_0/0.45)]" />
           </span>
         )}
 

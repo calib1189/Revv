@@ -19,8 +19,7 @@ export default async function NewAdPage() {
         <AdCampaignForm userId={user.id} />
       ) : (
         <Callout tone="muted">
-          Ad billing isn&apos;t set up yet. Add{" "}
-          <code className="text-foreground">STRIPE_SECRET_KEY</code> to enable it.
+          Ads aren&apos;t open yet. Check back soon.
         </Callout>
       )}
     </PageShell>

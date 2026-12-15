@@ -67,9 +67,13 @@ export function MyEntry({
     if (!entry || !window.confirm("Remove your entry? Any votes it has go with it.")) return;
     setError(null);
     startTransition(async () => {
-      const result = await removeDailyEntryAction(entry.id);
-      if (result.error) setError(result.error);
-      else router.refresh();
+      try {
+        const result = await removeDailyEntryAction(entry.id);
+        if (result.error) setError(result.error);
+        else router.refresh();
+      } catch {
+        setError("Couldn't remove your entry. Try again.");
+      }
     });
   }
 
@@ -87,12 +91,12 @@ export function MyEntry({
               {entryVotes === 1 ? "1 vote so far" : `${entryVotes} votes so far`}
             </p>
             {isOpen && (
-              <div className="mt-2 flex gap-4 text-[0.8125rem] font-semibold">
-                <button type="button" onClick={() => setSheetOpen(true)} className="text-accent">
+              <div className="-mb-2 -ml-2 mt-0.5 flex text-[0.8125rem] font-semibold">
+                <button type="button" onClick={() => setSheetOpen(true)} className="min-h-11 px-2 text-accent">
                   Edit
                 </button>
-                <button type="button" onClick={handleRemove} disabled={isPending} className="text-muted">
-                  Remove
+                <button type="button" onClick={handleRemove} disabled={isPending} className="min-h-11 px-2 text-muted disabled:opacity-50">
+                  {isPending ? "Removing…" : "Remove"}
                 </button>
               </div>
             )}
@@ -121,7 +125,11 @@ export function MyEntry({
           </p>
         </div>
       )}
-      {error && <p className="mt-2 text-[0.8125rem] text-danger">{error}</p>}
+      {error && (
+        <p className="mt-2 text-[0.8125rem] text-danger" role="alert">
+          {error}
+        </p>
+      )}
 
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={entry ? "Edit your entry" : challengeTitle}>
         <EnterForm
@@ -212,13 +220,17 @@ function EnterForm({
     if (!photo && !entry) return setError("Pick a photo of your ride.");
     setError(null);
     startTransition(async () => {
-      const result = await submitDailyEntryAction({
-        mediaId: photo?.mediaId ?? entry?.mediaId ?? "",
-        vehicleId: vehicleId || null,
-        caption,
-      });
-      if (result.error) setError(result.error);
-      else onDone();
+      try {
+        const result = await submitDailyEntryAction({
+          mediaId: photo?.mediaId ?? entry?.mediaId ?? "",
+          vehicleId: vehicleId || null,
+          caption,
+        });
+        if (result.error) setError(result.error);
+        else onDone();
+      } catch {
+        setError("Couldn't save your entry. Check your connection and try again.");
+      }
     });
   }
 
@@ -320,7 +332,7 @@ function EnterForm({
             id="daily-car"
             value={vehicleId}
             onChange={(e) => setVehicleId(e.target.value)}
-            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
           >
             {garage.cars.map((c) => (
               <option key={c.id} value={c.id}>
@@ -348,7 +360,11 @@ function EnterForm({
         />
       </div>
 
-      {error && <p className="text-[0.8125rem] text-danger">{error}</p>}
+      {error && (
+        <p className="text-[0.8125rem] text-danger" role="alert">
+          {error}
+        </p>
+      )}
 
       <Button
         type="button"

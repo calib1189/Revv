@@ -914,12 +914,16 @@ export function SwipeSlide({
   data,
   slideHeight = "h-[calc(100dvh-56px-64px)]",
   onBlocked,
+  onDeleted,
 }: {
   data: PostCardData;
   slideHeight?: string;
   /** Lets the surrounding list drop the blocked author's posts the moment
    * the block succeeds — see PostContextMenu. */
   onBlocked?: (authorId: string) => void;
+  /** Lets the surrounding list drop your post the moment it's deleted.
+   * Without it, deleting takes you to the feed. */
+  onDeleted?: (postId: string) => void;
 }) {
   const isVideo = data.media[0]?.kind === "video";
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1095,6 +1099,7 @@ export function SwipeSlide({
         caption={displayedCaption}
         onCaptionUpdated={setCaptionOverride}
         onBlocked={onBlocked}
+        onDeleted={onDeleted ? () => onDeleted(data.post.id) : undefined}
         isOwnPost={data.isOwnPost}
         canReport={data.isAuthenticated && !data.isOwnPost}
         showMuteToggle={isVideo}

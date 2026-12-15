@@ -16,6 +16,7 @@ import { DeleteAccountButton } from "@/features/auth/delete-account-button";
 import { ReplayTutorialRow } from "@/features/tutorial/replay-tutorial-row";
 import { ShareProfileRow } from "@/features/profile/share-profile-row";
 import { GroupedList, GroupedRow, RowIcon, SectionTitle } from "@/components/ui/grouped-list";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 import {
   BookmarkIcon,
   HeartIcon,
@@ -33,12 +34,18 @@ import {
   PersonPlusIcon,
 } from "@/components/ui/icons";
 
+export const metadata = { title: "Settings" };
+
 export default async function SettingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/settings");
 
   const supabase = await createClient();
-  const profile = await getProfileByUserId(supabase, user.id);
+  // Neither waits on the other, so they go together.
+  const [profile, otherAccounts] = await Promise.all([
+    getProfileByUserId(supabase, user.id),
+    listOtherAccounts(supabase, user.id),
+  ]);
   const avatarMedia = profile?.avatar_media_id
     ? await getMediaById(supabase, profile.avatar_media_id).catch(() => null)
     : null;
@@ -51,11 +58,9 @@ export default async function SettingsPage() {
         .catch(() => 0)
     : 0;
 
-  const otherAccounts = await listOtherAccounts(supabase, user.id);
-
   return (
-    <div className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <h1 className="mb-6 text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Settings</h1>
+    <PageShell>
+      <PageHeader title="Settings" />
 
       <div className="flex flex-col gap-8">
         {/* The account card at the top, the way Settings opens with
@@ -176,7 +181,7 @@ export default async function SettingsPage() {
             />
             <GroupedRow
               href="/settings/business"
-              label="Business Profile"
+              label="Business profile"
               icon={<RowIcon color="#34c759"><ShoppingBagIcon /></RowIcon>}
             />
           </GroupedList>
@@ -199,7 +204,7 @@ export default async function SettingsPage() {
             />
             <GroupedRow
               href="/legal/terms"
-              label="Terms of use"
+              label="Terms of service"
               icon={<RowIcon color="#8e8e93"><GlobeIcon /></RowIcon>}
             />
             <GroupedRow
@@ -226,6 +231,6 @@ export default async function SettingsPage() {
           {profile && <DeleteAccountButton username={profile.username} />}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

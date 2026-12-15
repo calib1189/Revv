@@ -64,7 +64,7 @@ export function TierPicker({
                 ? { borderColor: color, backgroundColor: `${color}1A` }
                 : undefined
             }
-            className={`flex items-center gap-3 rounded-2xl border p-3.5 transition-colors ${
+            className={`flex items-center gap-3 rounded-2xl border p-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/40 ${
               isSelected && !option.disabled ? "" : "border-border"
             } ${option.disabled ? "opacity-50" : "cursor-pointer"}`}
           >

@@ -22,8 +22,8 @@ export function AchievementClaimButton({
 
   if (claimed) {
     return (
-      <span className="mt-1 flex items-center gap-1 text-[10px] font-medium text-accent">
-        <CheckIcon className="h-3 w-3" />
+      <span className="mt-1 flex h-9 items-center gap-1 text-[0.75rem] font-medium text-accent">
+        <CheckIcon className="h-3.5 w-3.5" />
         Claimed
       </span>
     );
@@ -36,18 +36,27 @@ export function AchievementClaimButton({
         onClick={() => {
           setError(null);
           startTransition(async () => {
-            const result = await claimAchievementPointsAction(achievementId);
-            if (result.error) setError(result.error);
-            else setClaimed(true);
+            try {
+              const result = await claimAchievementPointsAction(achievementId);
+              if (result.error && !result.alreadyClaimed) setError(result.error);
+              else setClaimed(true);
+            } catch {
+              setError("Couldn't claim. Try again.");
+            }
           });
         }}
         disabled={isPending}
-        className="flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground transition-transform active:scale-95 disabled:opacity-60"
+        aria-label={`Claim ${points} Coins`}
+        className="pressable flex h-9 items-center gap-1 rounded-full bg-accent px-3.5 text-[0.75rem] font-semibold text-accent-foreground disabled:opacity-60"
       >
         <PointsIcon className="h-3.5 w-3.5" />
-        Claim {points}
+        {isPending ? "Claiming…" : `Claim ${points}`}
       </button>
-      {error && <p className="text-[10px] text-danger">{error}</p>}
+      {error && (
+        <p className="text-[0.6875rem] text-danger" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

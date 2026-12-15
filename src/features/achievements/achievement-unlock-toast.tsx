@@ -34,19 +34,18 @@ export function AchievementUnlockToast({ achievements }: { achievements: Achieve
     // entirely. Anchored below the real header height instead, same
     // calc TabPagerShell uses for its own layout.
     <div
+      role="status"
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
       style={{ top: "calc(3.5rem + env(safe-area-inset-top) + 0.75rem)" }}
     >
       <div
         key={current.id}
-        className="animate-achievement-toast glass-raised pointer-events-none flex items-center gap-3 rounded-2xl px-4 py-3 shadow-lg"
+        className="animate-achievement-toast glass-raised elev-2 pointer-events-none flex items-center gap-3 rounded-[18px] px-4 py-3"
       >
         <AchievementMedal achievement={current} className="h-12 w-12 flex-shrink-0" />
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Achievement unlocked
-          </p>
-          <p className="truncate text-sm font-bold">{current.name}</p>
+          <p className="micro-label text-muted">Achievement unlocked</p>
+          <p className="truncate text-[0.9375rem] font-bold">{current.name}</p>
         </div>
       </div>
     </div>

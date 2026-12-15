@@ -5,6 +5,8 @@ import { listBlockedUserIds } from "@/lib/db/blocks";
 import { getProfilesByIds } from "@/lib/db/profiles";
 import { BlockedUserRow } from "@/features/profile/blocked-user-row";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { BlockIcon } from "@/components/ui/icons";
 
 export const metadata = { title: "Blocked accounts" };
 
@@ -24,12 +26,12 @@ export default async function BlockedAccountsPage() {
         description="You don't see their posts, and they can't follow or message you. Unblock anyone to bring them back."
       />
       {profiles.length === 0 ? (
-        <div className="glass-raised elev-1 rounded-[22px] px-6 py-10 text-center">
-          <p className="font-medium">No blocked accounts</p>
-          <p className="mt-1 text-sm text-muted">
-            Press and hold a post, or use the ... menu on a profile, to block someone.
-          </p>
-        </div>
+        <EmptyState
+          card
+          icon={<BlockIcon />}
+          title="No blocked accounts"
+          body="Press and hold a post, or use the ••• menu on a profile, to block someone."
+        />
       ) : (
         <ul className="glass-raised elev-1 divide-y divide-border overflow-hidden rounded-[22px]">
           {profiles.map((profile) => (

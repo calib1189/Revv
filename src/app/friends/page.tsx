@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { listFollowingIds, listFollowerIds } from "@/lib/db/follows";
-import { getProfilesByIds } from "@/lib/db/profiles";
-import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
+import { loadPeople } from "@/features/profile/load-people";
 import { listSuggestedFollows } from "@/lib/ranking/suggested-follows";
 import { FriendsTabs } from "@/features/friends/friends-tabs";
 import { SuggestedFollowsRow } from "@/features/friends/suggested-follows-row";
@@ -26,8 +25,7 @@ export default async function FriendsPage() {
   ]);
   const me = people.get(user.id) ?? { id: user.id, username: "you", avatarUrl: null };
 
-  const allIds = [...new Set([...followingIds, ...followerIds])];
-  const profiles = await getProfilesByIds(supabase, allIds);
+  const { people: profiles, avatarUrlById } = await loadPeople(supabase, [...followingIds, ...followerIds]);
   const profileById = new Map(profiles.map((p) => [p.id, p]));
 
   const following = followingIds
@@ -36,16 +34,6 @@ export default async function FriendsPage() {
   const followers = followerIds
     .map((id) => profileById.get(id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
-
-  // Best-effort: a missing avatar just falls back to the initial.
-  const avatarMedia = await getMediaByIds(
-    supabase,
-    profiles.map((p) => p.avatar_media_id).filter((id): id is string => Boolean(id)),
-  ).catch(() => []);
-  const urlByMediaId = new Map(avatarMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]));
-  const avatarUrlById = Object.fromEntries(
-    profiles.map((p) => [p.id, p.avatar_media_id ? (urlByMediaId.get(p.avatar_media_id) ?? null) : null]),
-  );
 
   // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
   const renderedAt = Date.now();

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { ResetPasswordForm } from "@/features/auth/reset-password-form";
 import { AuthCard } from "@/features/auth/auth-card";
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
+
+export const metadata = { title: "New password" };
 
 export default async function ResetPasswordPage() {
   const user = await getCurrentUser();
@@ -13,8 +15,8 @@ export default async function ResetPasswordPage() {
     </AuthCard>
   ) : (
     <AuthCard title="Link expired" subtitle="This reset link is invalid or has expired.">
-      <Link href="/forgot-password">
-        <Button className="h-12 w-full text-[1rem] font-semibold">Request a New Link</Button>
+      <Link href="/forgot-password" className={buttonClassName("primary", "h-12 w-full text-[1rem] font-semibold")}>
+        Request a New Link
       </Link>
     </AuthCard>
   );

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompassIcon } from "@/components/ui/icons";
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
 
 /** The one "doesn't exist" screen, used by every not-found.tsx. */
 export function NotFoundState({
@@ -24,8 +24,8 @@ export function NotFoundState({
       </span>
       <h1 className="mt-5 text-[1.375rem] font-bold tracking-[-0.02em]">{title}</h1>
       <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-muted">{body}</p>
-      <Link href={href} className="mt-6">
-        <Button className="h-11 px-6 text-[0.9375rem] font-semibold">{cta}</Button>
+      <Link href={href} className={buttonClassName("primary", "mt-6 h-11 px-6 text-[0.9375rem] font-semibold")}>
+        {cta}
       </Link>
     </div>
   );

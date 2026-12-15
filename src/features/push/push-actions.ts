@@ -182,18 +182,21 @@ export async function setQuietHoursAction(input: {
 }
 
 /** Remembers the device's time zone, so quiet hours and morning/evening
- * notifications land at the right local time. */
-export async function saveTimeZoneAction(timeZone: string): Promise<void> {
-  if (!timeZone || timeZone.length > 64) return;
+ * notifications land at the right local time. True once it's saved, so
+ * the device only stops asking after it actually stuck. */
+export async function saveTimeZoneAction(timeZone: string): Promise<boolean> {
+  if (!timeZone || timeZone.length > 64) return false;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone });
   } catch {
-    return;
+    return false;
   }
   try {
     const { supabase, user } = await requireConfirmedUser();
     await setTimeZone(supabase, user.id, timeZone);
+    return true;
   } catch {
     // Best-effort: notifications fall back to Central time.
+    return false;
   }
 }

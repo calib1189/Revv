@@ -9,6 +9,7 @@ import { GroupedList } from "@/components/ui/grouped-list";
 import { FilterChips } from "@/components/ui/segmented-links";
 import { EmptyState } from "@/components/ui/empty-state";
 import { UsersIcon } from "@/components/ui/icons";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 
 const RANGES = {
   today: { label: "Today", days: 1, empty: "No one has been on in the last 24 hours." },
@@ -49,14 +50,17 @@ export default async function AdminActivityPage({
   const avatarUrlById = new Map(avatars.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]));
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
-      <div className="mb-5">
-        <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Activity</h1>
-        <p className="mt-0.5 text-[0.875rem] text-muted">
-          <span className="numeral">{activity.length}</span> {activity.length === 1 ? "person" : "people"} viewed,
-          liked, commented or posted. Tap someone for their full history.
-        </p>
-      </div>
+    <PageShell width="2xl">
+      <PageHeader
+        className="mb-5"
+        title="Activity"
+        description={
+          <>
+            <span className="numeral">{activity.length}</span> {activity.length === 1 ? "person" : "people"} viewed,
+            liked, commented or posted. Tap someone for their full history.
+          </>
+        }
+      />
 
       <FilterChips
         className="mb-5"
@@ -89,6 +93,6 @@ export default async function AdminActivityPage({
       <p className="mt-4 px-1 text-[0.75rem] text-muted">
         Counts cover the range you picked. People who only open messages aren&apos;t counted, since DMs are private.
       </p>
-    </div>
+    </PageShell>
   );
 }

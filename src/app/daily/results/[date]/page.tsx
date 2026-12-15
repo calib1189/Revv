@@ -1,9 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { getDailyChallengeByDate } from "@/lib/db/daily";
-import { dailyDateKey, isDateKey } from "@/lib/daily/day";
+import { dailyDateKey, isChallengeOpen, isDateKey } from "@/lib/daily/day";
 import { formatDayLong } from "@/lib/daily/format";
 import { loadChallengeResults } from "@/lib/daily/results";
 import { ResultsPodium } from "@/features/daily/results-podium";
@@ -17,6 +17,9 @@ export default async function DailyDayResultsPage({ params }: { params: Promise<
   const supabase = await createClient();
   const challenge = await getDailyChallengeByDate(supabase, date).catch(() => null);
   if (!challenge) notFound();
+  // Started that day but still running (an admin stretched it over
+  // several days): no result yet, and it's today's challenge.
+  if (isChallengeOpen(challenge)) redirect("/daily");
   const results = await loadChallengeResults(supabase, challenge);
 
   return (

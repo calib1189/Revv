@@ -13,7 +13,7 @@ import {
 import { SHOP_CATEGORIES, getShopCategory } from "@/lib/shops/categories";
 import { SHOP_PROMOTION_TIER_RANK } from "@/lib/db/shop-promotions";
 import { haversineMiles } from "@/lib/geo/distance";
-import { Callout } from "@/components/ui/callout";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ShopCategoryId } from "@/lib/providers/places-provider";
@@ -37,6 +37,8 @@ export function ShopsBrowser() {
   const [error, setError] = useState<string | null>(null);
   const [isPromotePanelOpen, setIsPromotePanelOpen] = useState(false);
   const [isMyPromotionsPanelOpen, setIsMyPromotionsPanelOpen] = useState(false);
+  // Bumped by "Try again" to run the same search once more.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!navigator.geolocation) {
@@ -92,7 +94,7 @@ export function ShopsBrowser() {
     return () => {
       cancelled = true;
     };
-  }, [location, category]);
+  }, [location, category, attempt]);
 
   const sorted = useMemo(() => {
     if (!shops) return [];
@@ -130,7 +132,7 @@ export function ShopsBrowser() {
           <button
             type="button"
             onClick={() => setIsPromotePanelOpen(true)}
-            className="pressable rounded-full px-3.5 py-1.5 text-[0.8125rem] font-semibold text-accent"
+            className="pressable flex h-9 items-center rounded-full px-4 text-[0.8125rem] font-semibold text-accent"
             style={{ background: "var(--segment-track)" }}
           >
             Promote your shop
@@ -138,7 +140,7 @@ export function ShopsBrowser() {
           <button
             type="button"
             onClick={() => setIsMyPromotionsPanelOpen(true)}
-            className="pressable rounded-full px-3.5 py-1.5 text-[0.8125rem] font-semibold text-foreground/80"
+            className="pressable flex h-9 items-center rounded-full px-4 text-[0.8125rem] font-semibold text-foreground/80"
             style={{ background: "var(--segment-track)" }}
           >
             My promotions
@@ -163,7 +165,8 @@ export function ShopsBrowser() {
             key={c.id}
             type="button"
             onClick={() => setCategory(c.id)}
-            className={`pressable flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors ${
+            aria-pressed={category === c.id}
+            className={`pressable flex h-9 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-semibold transition-colors ${
               category === c.id ? "bg-foreground text-background" : "text-foreground/80"
             }`}
             style={category === c.id ? undefined : { background: "var(--segment-track)" }}
@@ -174,7 +177,7 @@ export function ShopsBrowser() {
         ))}
       </div>
 
-      {location.status === "loading" && <p className="text-sm text-muted">Finding your location…</p>}
+      {location.status === "loading" && <p className="px-1 text-[0.875rem] text-muted">Finding your location…</p>}
 
       {location.status === "denied" && (
         <div className="glass-raised elev-1 flex flex-col items-center gap-3 rounded-[28px] px-6 py-10 text-center">
@@ -221,36 +224,41 @@ export function ShopsBrowser() {
 
       {(location.status === "ready" || location.status === "manual") && (
         <>
-          {error && <Callout tone="danger">{error}</Callout>}
+          {error && (
+            <EmptyState
+              card
+              title="Shops didn't load"
+              body={error}
+              action={
+                <Button variant="secondary" className="h-11 px-6" onClick={() => setAttempt((n) => n + 1)}>
+                  Try again
+                </Button>
+              }
+            />
+          )}
 
-          {isMock && (
-            <div className="glass-raised elev-1 flex flex-col items-center gap-2 rounded-[28px] px-6 py-14 text-center">
-              <p className="text-[1.0625rem] font-semibold">Shops aren&apos;t set up yet</p>
-              <p className="max-w-xs text-xs text-muted">
-                Shop search is switched off here. Check back soon.
-              </p>
-            </div>
+          {!error && isMock && (
+            <EmptyState card title="Shops aren't set up yet" body="Shop search is switched off here. Check back soon." />
           )}
 
           {!isMock && !error && shops === null && (
-            <p className="text-sm text-muted">Loading shops…</p>
+            <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading shops">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-[124px] animate-pulse rounded-[22px] bg-surface" />
+              ))}
+            </div>
           )}
 
           {!isMock && !error && shops !== null && shops.length === 0 && isRateLimited && (
-            <div className="glass-raised elev-1 flex flex-col items-center gap-2 rounded-[28px] px-6 py-14 text-center">
-              <p className="text-[1.0625rem] font-semibold">You&apos;ve searched a lot just now</p>
-              <p className="max-w-xs text-xs text-muted">
-                Give it a few minutes and try again — this isn&apos;t a sign there are no real
-                shops nearby.
-              </p>
-            </div>
+            <EmptyState
+              card
+              title="You've searched a lot just now"
+              body="Give it a few minutes and try again. It doesn't mean there are no shops nearby."
+            />
           )}
 
           {!isMock && !error && shops !== null && shops.length === 0 && !isRateLimited && (
-            <div className="glass-raised elev-1 flex flex-col items-center gap-2 rounded-[28px] px-6 py-14 text-center">
-              <p className="text-[1.0625rem] font-semibold">No {categoryLabel.toLowerCase()} nearby</p>
-              <p className="max-w-xs text-xs text-muted">Try a different category.</p>
-            </div>
+            <EmptyState card title={`No ${categoryLabel.toLowerCase()} nearby`} body="Try a different category." />
           )}
 
           {!isMock && shops !== null && shops.length > 0 && (

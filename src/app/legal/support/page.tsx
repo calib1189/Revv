@@ -45,7 +45,7 @@ export default function SupportPage() {
             <Link href="/settings" className="text-accent hover:underline">
               Settings
             </Link>{" "}
-            and choose <strong>Delete Account</strong> at the bottom of the page. This is
+            and choose <strong>Delete account</strong> at the bottom of the page. This is
             permanent — see our{" "}
             <Link href="/legal/privacy" className="text-accent hover:underline">
               Privacy Policy

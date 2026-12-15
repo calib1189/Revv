@@ -4,7 +4,14 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { setOwnershipVerificationStatusAction } from "@/features/admin/actions";
-import { formatDateTime } from "@/lib/format/date";
+import {
+  AdminButton,
+  ErrorText,
+  ReviewActions,
+  ReviewCard,
+  SubmittedLine,
+  SubmitterLine,
+} from "@/features/admin/review-ui";
 import { PROOF_REQUEST_MESSAGE, REJECTION_REASON_MAX } from "@/lib/validation/rejection-reason";
 
 export interface VerificationRowData {
@@ -38,7 +45,7 @@ const SPEC_FIELDS: { label: string; get: (d: VerificationRowData) => string | nu
   { label: "Engine", get: (d) => d.engine },
   { label: "Drivetrain", get: (d) => d.drivetrain },
   { label: "Color", get: (d) => d.color },
-  { label: "Mileage", get: (d) => (d.mileage != null ? `${d.mileage.toLocaleString()} mi` : null) },
+  { label: "Mileage", get: (d) => (d.mileage != null ? `${d.mileage.toLocaleString("en-US")} mi` : null) },
 ];
 
 export function VerificationRow({ data }: { data: VerificationRowData }) {
@@ -74,72 +81,61 @@ export function VerificationRow({ data }: { data: VerificationRowData }) {
   );
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border p-4">
+    <ReviewCard>
       {/* Full-size photo, not a small crop: the review is judging
           whether this is a real car the person owns, which a thumbnail
           can't show. */}
-      <div className="relative aspect-square w-full max-w-xs self-center overflow-hidden rounded-xl bg-fill sm:self-start">
-        {data.photoUrl && (
+      <div className="relative aspect-square w-full max-w-xs self-center overflow-hidden rounded-[16px] bg-fill sm:self-start">
+        {data.photoUrl ? (
           <Image src={data.photoUrl} alt="" fill sizes="(min-width: 640px) 320px, 100vw" className="object-cover" />
+        ) : (
+          <p className="flex h-full items-center justify-center text-[0.8125rem] text-muted">No photo</p>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted">
-        <span>Submitted {formatDateTime(data.submittedAt)}</span>
-        <span className="font-mono text-[0.65rem] text-muted/70">{data.vehicleId}</span>
-      </div>
-
-      <div>
-        <p className="text-sm font-medium">
-          {data.vehicleTitle || "Untitled vehicle"}
-          <span className="ml-2 text-xs font-normal text-muted">
-            {data.score != null ? `Score ${data.score.toFixed(2)}` : "Not rated yet"}
+      <div className="flex flex-col gap-1.5">
+        <SubmittedLine at={data.submittedAt} id={data.vehicleId} />
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="min-w-0 text-[1.0625rem] font-semibold leading-snug">{data.vehicleTitle || "Untitled vehicle"}</p>
+          <span className="numeral flex-shrink-0 text-[0.8125rem] text-muted">
+            {data.score != null ? data.score.toFixed(2) : "Not rated"}
           </span>
-        </p>
+        </div>
         {specs.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.8125rem] text-muted">
             {specs.map((s) => (
               <span key={s.label}>
-                {s.label}: <span className="text-foreground">{s.value}</span>
+                {s.label} <span className="text-foreground">{s.value}</span>
               </span>
             ))}
-          </div>
+          </p>
         )}
-        {data.description && (
-          <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{data.description}</p>
-        )}
-      </div>
-
-      <Link href={`/garage/${data.vehicleId}`} target="_blank" className="text-xs text-accent hover:underline">
-        View full vehicle page
-      </Link>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-        <Link href={`/u/${data.ownerUsername}`} target="_blank" className="text-accent hover:underline">
-          @{data.ownerUsername}
+        {data.description && <p className="whitespace-pre-wrap text-[0.9375rem] text-muted">{data.description}</p>}
+        <Link href={`/garage/${data.vehicleId}`} target="_blank" className="w-fit text-[0.875rem] font-semibold text-accent">
+          Open the car page
         </Link>
-        <span>
-          Member since {data.ownerMemberSince ? formatDateTime(data.ownerMemberSince) : "unknown"}
-        </span>
-        <span>
-          {data.priorVehicleCount === 0
-            ? "First vehicle"
-            : `${data.priorVehicleCount} prior vehicle${data.priorVehicleCount === 1 ? "" : "s"}`}
-          {data.priorRejectedCount > 0 && (
-            <span className="text-danger"> · {data.priorRejectedCount} rejected before</span>
-          )}
-        </span>
       </div>
+
+      <SubmitterLine
+        username={data.ownerUsername}
+        memberSince={data.ownerMemberSince}
+        history={
+          data.priorVehicleCount === 0
+            ? "First car"
+            : `${data.priorVehicleCount} earlier car${data.priorVehicleCount === 1 ? "" : "s"}`
+        }
+        rejectedBefore={data.priorRejectedCount}
+      />
 
       {data.previousRejectionReason && (
-        <p className="rounded-xl bg-foreground/[0.05] px-3 py-2 text-xs text-muted">
+        <p className="rounded-[14px] bg-foreground/[0.05] px-3.5 py-3 text-[0.8125rem] text-muted">
           Rejected before, now has a new photo. You told them: &ldquo;{data.previousRejectionReason}&rdquo;
         </p>
       )}
 
       {rejecting ? (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
-          <label htmlFor={`reject-${data.vehicleId}`} className="text-sm font-medium">
+          <label htmlFor={`reject-${data.vehicleId}`} className="text-[0.9375rem] font-semibold">
             {askingProof ? "Ask them to prove it's theirs" : <>Why isn&apos;t it approved?</>}
           </label>
           <textarea
@@ -150,16 +146,16 @@ export function VerificationRow({ data }: { data: VerificationRowData }) {
             rows={3}
             autoFocus
             placeholder="e.g. This photo looks like it's from Google. Upload a photo you took of your car."
-            className="glass-inset w-full rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent/30"
+            className="glass-inset w-full rounded-[14px] px-3.5 py-2.5 text-[0.9375rem] outline-none focus:ring-2 focus:ring-accent/30"
           />
-          <p className="text-xs text-muted">
+          <p className="text-[0.8125rem] text-muted">
             @{data.ownerUsername} gets this as a notification and sees it on their car page. A new cover photo sends
             the car back here.
           </p>
-          {error && <p className="text-xs text-danger">{error}</p>}
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
+          {error && <ErrorText>{error}</ErrorText>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <AdminButton
+              tone="quiet"
               disabled={isPending}
               onClick={() => {
                 setRejecting(false);
@@ -167,16 +163,10 @@ export function VerificationRow({ data }: { data: VerificationRowData }) {
                 setReason("");
                 setError(null);
               }}
-              className="text-sm text-muted hover:underline disabled:opacity-60"
             >
               Cancel
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handle("rejected")}
-              className="text-sm font-medium text-danger hover:underline disabled:opacity-60"
-            >
+            </AdminButton>
+            <AdminButton tone="danger" disabled={isPending} onClick={() => handle("rejected")}>
               {isPending
                 ? "Sending…"
                 : askingProof
@@ -184,48 +174,41 @@ export function VerificationRow({ data }: { data: VerificationRowData }) {
                   : reason.trim()
                     ? "Reject and send"
                     : "Reject without a message"}
-            </button>
+            </AdminButton>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 border-t border-border pt-3">
-          {error && <p className="text-xs text-danger">{error}</p>}
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handle("approved")}
-              className="text-sm font-medium text-success hover:underline disabled:opacity-60"
-            >
-              {isPending ? "Saving…" : "Approve"}
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => {
-                setReason(PROOF_REQUEST_MESSAGE);
-                setAskingProof(true);
-                setRejecting(true);
-              }}
-              className="text-sm font-medium text-accent hover:underline disabled:opacity-60"
-            >
-              Ask for proof
-            </button>
-            <button
-              type="button"
+        <>
+          {error && <ErrorText>{error}</ErrorText>}
+          <ReviewActions>
+            <AdminButton
+              tone="danger"
               disabled={isPending}
               onClick={() => {
                 setReason("");
                 setAskingProof(false);
                 setRejecting(true);
               }}
-              className="text-sm text-danger hover:underline disabled:opacity-60"
             >
               Reject
-            </button>
-          </div>
-        </div>
+            </AdminButton>
+            <AdminButton
+              tone="neutral"
+              disabled={isPending}
+              onClick={() => {
+                setReason(PROOF_REQUEST_MESSAGE);
+                setAskingProof(true);
+                setRejecting(true);
+              }}
+            >
+              Ask for proof
+            </AdminButton>
+            <AdminButton tone="approve" disabled={isPending} onClick={() => handle("approved")}>
+              {isPending ? "Saving…" : "Approve"}
+            </AdminButton>
+          </ReviewActions>
+        </>
       )}
-    </li>
+    </ReviewCard>
   );
 }

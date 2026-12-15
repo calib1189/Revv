@@ -20,6 +20,20 @@ interface StripeEvent {
   data: { object: Record<string, unknown> };
 }
 
+/** How old a signed event may be (Stripe's own default). Every delivery,
+ * retries included, is signed afresh, so only a replayed capture is
+ * ever older than this. */
+const SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
+
+function signedRecently(signatureHeader: string): boolean {
+  const t = signatureHeader
+    .split(",")
+    .map((part) => part.split("="))
+    .find(([key]) => key === "t")?.[1];
+  const signedAt = Number(t);
+  return Number.isFinite(signedAt) && Math.abs(Date.now() / 1000 - signedAt) <= SIGNATURE_TOLERANCE_SECONDS;
+}
+
 export async function POST(request: NextRequest) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -28,16 +42,27 @@ export async function POST(request: NextRequest) {
 
   const signature = request.headers.get("stripe-signature");
   const payload = await request.text();
-  if (!signature || !verifyStripeSignature(payload, signature, webhookSecret)) {
+  if (!signature || !verifyStripeSignature(payload, signature, webhookSecret) || !signedRecently(signature)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  const event = JSON.parse(payload) as StripeEvent;
+  let event: StripeEvent;
+  try {
+    event = JSON.parse(payload) as StripeEvent;
+  } catch {
+    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  }
   const supabase = createServiceRoleClient();
 
-  if (event.type === "checkout.session.completed") {
+  // A delayed payment method (bank debit and the like) completes checkout
+  // unpaid and only succeeds later; that later event carries the same
+  // session, now paid. Nothing below acts on a session that isn't paid.
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object;
     const metadata = session.metadata as Record<string, string> | undefined;
+    if (session.payment_status !== "paid") {
+      return NextResponse.json({ received: true });
+    }
 
     if (metadata?.type === "ad_campaign") {
       // Payment confirmed — moves the campaign into the admin review

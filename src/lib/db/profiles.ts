@@ -63,14 +63,22 @@ export async function getProfilesByIds(
 ): Promise<Profile[]> {
   if (userIds.length === 0) return [];
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .in("id", userIds);
-
-  if (error) throw error;
-  return data;
+  // Chunked: hundreds of ids in one `in` filter make the request URL too
+  // long and the whole read fails (big follower lists, long threads).
+  const unique = [...new Set(userIds)];
+  const out: Profile[] = [];
+  for (let i = 0; i < unique.length; i += ID_CHUNK) {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .in("id", unique.slice(i, i + ID_CHUNK));
+    if (error) throw error;
+    out.push(...data);
+  }
+  return out;
 }
+
+const ID_CHUNK = 150;
 
 /** Profile info for the sitemap — every profile is publicly readable,
  * but a banned user's profile shouldn't be actively promoted in search

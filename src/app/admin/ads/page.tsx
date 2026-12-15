@@ -3,6 +3,10 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 import { listPendingReviewCampaigns, listCampaignsByAdvertiser, AD_TIERS } from "@/lib/db/ad-campaigns";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { AdCampaignRow, type AdCampaignRowData } from "@/features/admin/ad-campaign-row";
+import { ReviewList } from "@/features/admin/review-ui";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { GemIcon } from "@/components/ui/icons";
 
 export default async function AdminAdsPage() {
   const supabase = await createClient();
@@ -59,23 +63,21 @@ export default async function AdminAdsPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="mb-2 text-2xl font-semibold tracking-tight">Ad review</h1>
-      <p className="mb-6 text-sm text-muted">
-        Paid and waiting on you — approving puts it live in the feed
-        immediately, labeled &ldquo;Sponsored,&rdquo; for its paid duration
-        starting now.
-      </p>
+    <PageShell width="2xl">
+      <PageHeader
+        title="Ads"
+        description="Paid and waiting on you. Approving puts it in the feed right away, labeled Sponsored, for its paid run starting now."
+      />
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">Nothing waiting on review.</p>
+        <EmptyState card icon={<GemIcon />} title="All caught up" body="No ads waiting on review." />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ReviewList>
           {rows.map((row) => (
             <AdCampaignRow key={row.campaignId} data={row} />
           ))}
-        </ul>
+        </ReviewList>
       )}
-    </div>
+    </PageShell>
   );
 }

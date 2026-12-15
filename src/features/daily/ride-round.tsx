@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { rateRideAction, type RideResult } from "@/features/daily/actions";
@@ -28,6 +28,8 @@ export function RideRound({ cars }: { cars: RideCar[] }) {
   const [error, setError] = useState<string | null>(null);
   const [hovered, setHovered] = useState(0);
   const [isPending, startTransition] = useTransition();
+  // One rating at a time, even for taps landing before the stars disable.
+  const inFlight = useRef(false);
 
   if (cars.length === 0) {
     return (
@@ -56,15 +58,23 @@ export function RideRound({ cars }: { cars: RideCar[] }) {
   const result = results[car.vehicleId];
 
   function rate(stars: number) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setError(null);
     startTransition(async () => {
-      const res = await rateRideAction(car.vehicleId, stars);
-      if (res.error) {
-        setError(res.error);
-        return;
+      try {
+        const res = await rateRideAction(car.vehicleId, stars);
+        if (res.error) {
+          setError(res.error);
+          return;
+        }
+        setResults((prev) => ({ ...prev, [car.vehicleId]: res }));
+        setHovered(0);
+      } catch {
+        setError("Couldn't save your rating. Try again.");
+      } finally {
+        inFlight.current = false;
       }
-      setResults((prev) => ({ ...prev, [car.vehicleId]: res }));
-      setHovered(0);
     });
   }
 
@@ -115,7 +125,11 @@ export function RideRound({ cars }: { cars: RideCar[] }) {
               </button>
             ))}
           </div>
-          {error && <p className="text-[0.8125rem] text-danger">{error}</p>}
+          {error && (
+            <p className="text-[0.8125rem] text-danger" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       ) : (
         <div className="glass-raised elev-1 flex flex-col gap-4 rounded-[22px] p-5 animate-section-rise">

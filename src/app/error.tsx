@@ -2,7 +2,7 @@
 
 import { ErrorState } from "@/components/ui/error-state";
 
-export default function GlobalError({
+export default function RouteError({
   retry,
 }: {
   error: Error & { digest?: string };

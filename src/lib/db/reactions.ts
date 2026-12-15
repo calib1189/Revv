@@ -36,10 +36,19 @@ export async function getReactionSummaries(
   const out = new Map<string, ReactionSummary>();
   if (ids.length === 0) return out;
   const untyped = supabase as unknown as SupabaseClient;
-  const { data, error } = await untyped.from(TABLE[target]).select(`${KEY[target]}, user_id, reaction`).in(KEY[target], ids);
-  if (error) throw error;
+  // Chunked so a long thread or comment list can't overflow the URL.
+  const unique = [...new Set(ids)];
+  const rowsAll: Record<string, string>[] = [];
+  for (let i = 0; i < unique.length; i += 150) {
+    const { data, error } = await untyped
+      .from(TABLE[target])
+      .select(`${KEY[target]}, user_id, reaction`)
+      .in(KEY[target], unique.slice(i, i + 150));
+    if (error) throw error;
+    rowsAll.push(...((data ?? []) as Record<string, string>[]));
+  }
   const byId = new Map<string, { userId: string; reaction: string }[]>();
-  for (const row of (data ?? []) as Record<string, string>[]) {
+  for (const row of rowsAll) {
     const key = row[KEY[target]];
     const list = byId.get(key) ?? [];
     list.push({ userId: row.user_id, reaction: row.reaction });

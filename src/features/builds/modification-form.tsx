@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useId, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Callout } from "@/components/ui/callout";
 import { PartPicker } from "@/features/builds/part-picker";
@@ -38,7 +39,13 @@ export function ModificationForm({
   onCancel,
 }: ModificationFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const [, startTransition] = useTransition();
   const wasPending = useRef(false);
+  // The add form and any number of edit forms can be open at once on the
+  // same page, so every field id is scoped to this form: fixed ids sent
+  // a tap on one form's label into another form's field.
+  const uid = useId();
+  const id = (name: string) => `${uid}-${name}`;
 
   useEffect(() => {
     if (wasPending.current && !isPending && !state.error) {
@@ -50,15 +57,22 @@ export function ModificationForm({
 
   return (
     <form
-      action={formAction}
+      onSubmit={(e) => {
+        // Submitted by hand rather than through <form action>: React
+        // clears a form's fields after every action, so a server error
+        // ("Couldn't save…") used to wipe everything just typed.
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
       className="flex flex-col gap-4"
     >
       {state.error && <Callout tone="danger">{state.error}</Callout>}
 
       <div>
-        <Label htmlFor="rawName">Name</Label>
+        <Label htmlFor={id("rawName")}>Name</Label>
         <Input
-          id="rawName"
+          id={id("rawName")}
           name="rawName"
           placeholder="Apex EC-7 18x9.5 +35"
           defaultValue={buildPart?.raw_name ?? ""}
@@ -68,21 +82,21 @@ export function ModificationForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="category">Category</Label>
+          <Label htmlFor={id("category")}>Category</Label>
           <Input
-            id="category"
+            id={id("category")}
             name="category"
             placeholder="Wheels"
             defaultValue={buildPart?.category ?? ""}
           />
         </div>
         <div>
-          <Label htmlFor="status">Status</Label>
+          <Label htmlFor={id("status")}>Status</Label>
           <select
-            id="status"
+            id={id("status")}
             name="status"
             defaultValue={buildPart?.status ?? "planned"}
-            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+            className="glass-inset h-12 w-full rounded-[14px] px-4 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
           >
             <option value="planned">Planned</option>
             <option value="ordered">Ordered</option>
@@ -90,18 +104,18 @@ export function ModificationForm({
           </select>
         </div>
         <div>
-          <Label htmlFor="price">Price ($)</Label>
+          <Label htmlFor={id("price")}>Price ($)</Label>
           <Input
-            id="price"
+            id={id("price")}
             name="price"
             inputMode="decimal"
             defaultValue={centsToDollarsInput(buildPart?.price_cents ?? null)}
           />
         </div>
         <div>
-          <Label htmlFor="installCost">Install cost ($)</Label>
+          <Label htmlFor={id("installCost")}>Install cost ($)</Label>
           <Input
-            id="installCost"
+            id={id("installCost")}
             name="installCost"
             inputMode="decimal"
             defaultValue={centsToDollarsInput(
@@ -110,9 +124,9 @@ export function ModificationForm({
           />
         </div>
         <div className="col-span-2">
-          <Label htmlFor="installedAt">Install date</Label>
+          <Label htmlFor={id("installedAt")}>Install date</Label>
           <Input
-            id="installedAt"
+            id={id("installedAt")}
             name="installedAt"
             type="date"
             defaultValue={buildPart?.installed_at?.slice(0, 10) ?? ""}
@@ -120,36 +134,29 @@ export function ModificationForm({
         </div>
       </div>
 
-      <PartPicker initialPart={initialPart} />
+      <PartPicker initialPart={initialPart} inputId={id("partQuery")} />
 
       <div>
-        <Label htmlFor="ownerAffiliateUrl">Your affiliate link (optional)</Label>
+        <Label htmlFor={id("ownerAffiliateUrl")}>Your affiliate link (optional)</Label>
         <Input
-          id="ownerAffiliateUrl"
+          id={id("ownerAffiliateUrl")}
           name="ownerAffiliateUrl"
           type="url"
           placeholder="https://amzn.to/yourlink"
           defaultValue={buildPart?.owner_affiliate_url ?? ""}
         />
         <p className="mt-1.5 text-xs text-muted">
-          Have your own affiliate link for this part? Add it here and it&apos;s what people see
-          instead of SORZA&apos;s — you get paid directly by the retailer, not through SORZA.
+          Shown instead of SORZA&apos;s link, so the retailer pays you directly.
         </p>
       </div>
 
       <div>
-        <Label htmlFor="notes">Notes</Label>
-        <textarea
-          id="notes"
-          name="notes"
-          rows={2}
-          defaultValue={buildPart?.notes ?? ""}
-          className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground placeholder:text-muted/60 transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
-        />
+        <Label htmlFor={id("notes")}>Notes</Label>
+        <Textarea id={id("notes")} name="notes" rows={2} defaultValue={buildPart?.notes ?? ""} />
       </div>
 
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending} className="self-start">
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={isPending} className="h-11 px-6 font-semibold">
           {isPending ? "Saving…" : submitLabel}
         </Button>
         {onCancel && (
@@ -157,7 +164,7 @@ export function ModificationForm({
             type="button"
             onClick={onCancel}
             disabled={isPending}
-            className="text-sm text-muted hover:text-foreground"
+            className="h-11 rounded-full px-4 text-[0.875rem] font-medium text-muted hover:text-foreground disabled:opacity-50"
           >
             Cancel
           </button>

@@ -32,7 +32,7 @@ export function ShopCard({
   category: ShopCategoryId;
   distanceMiles: number | null;
 }) {
-  const { icon: CategoryIcon, label: categoryLabel } = getShopCategory(category);
+  const { label: categoryLabel } = getShopCategory(category);
   const containerRef = useRef<HTMLDivElement>(null);
   const hasRecordedImpression = useRef(false);
   const promotionTier = shop.promotionTier;

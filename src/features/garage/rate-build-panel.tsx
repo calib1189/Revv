@@ -307,40 +307,44 @@ export function RateBuildPanel({
           <ScoreReasons strengths={currentStrengths} limitingFactors={currentLimitingFactors} />
           <MissingShotsPrompt limitingFactors={currentLimitingFactors} />
 
-          {crew !== undefined && currentScore != null && (
-            <Link
-              href={crew ? `/crews/${crew.id}` : "/crews"}
-              className="pressable mt-5 flex items-center gap-3 rounded-[18px] bg-foreground/[0.05] px-4 py-3"
-            >
-              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
-                <UsersIcon className="h-[18px] w-[18px]" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[0.875rem] font-semibold">{crew ? `Counts for ${crew.name}` : "Count this for a crew"}</p>
-                <p className="mt-0.5 text-[0.8125rem] text-muted">
-                  {crew ? "Your best build adds to its crew score." : "Join a crew and your best build raises its score."}
-                </p>
-              </div>
-              <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
-            </Link>
-          )}
-
-          {rankPosition && (
-            <Link
-              href={rankBoard?.href ?? "/leaderboard"}
-              className="pressable mt-5 flex items-center gap-3 rounded-[18px] bg-accent/10 px-4 py-3"
-            >
-              <span className="numeral text-[1.375rem] leading-none text-accent">#{rankPosition.rank}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[0.875rem] font-semibold">{rankBoard?.label ?? "On the leaderboard"}</p>
-                <p className="mt-0.5 text-[0.8125rem] text-muted">
-                  {rankPosition.gapToNext != null
-                    ? `${rankPosition.gapToNext.toFixed(2)} points to pass #${rankPosition.rank - 1}`
-                    : "Nobody's ahead of you"}
-                </p>
-              </div>
-              <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted" />
-            </Link>
+          {(rankPosition || crew !== undefined) && (
+            // Where the score counts: the board first, then the crew.
+            <div className="mt-5 flex flex-col gap-2">
+              {rankPosition && (
+                <Link
+                  href={rankBoard?.href ?? "/leaderboard"}
+                  className="pressable flex items-center gap-3 rounded-[18px] bg-accent/10 px-4 py-3"
+                >
+                  <span className="numeral text-[1.375rem] leading-none text-accent">#{rankPosition.rank}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[0.875rem] font-semibold">{rankBoard?.label ?? "On the leaderboard"}</p>
+                    <p className="mt-0.5 text-[0.8125rem] text-muted">
+                      {rankPosition.gapToNext != null
+                        ? `${rankPosition.gapToNext.toFixed(2)} points to pass #${rankPosition.rank - 1}`
+                        : "Nobody's ahead of you"}
+                    </p>
+                  </div>
+                  <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
+                </Link>
+              )}
+              {crew !== undefined && (
+                <Link
+                  href={crew ? `/crews/${crew.id}` : "/crews"}
+                  className="pressable flex items-center gap-3 rounded-[18px] bg-foreground/[0.05] px-4 py-3"
+                >
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
+                    <UsersIcon className="h-[18px] w-[18px]" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[0.875rem] font-semibold">{crew ? `Counts for ${crew.name}` : "Count this for a crew"}</p>
+                    <p className="mt-0.5 text-[0.8125rem] text-muted">
+                      {crew ? "Your best build adds to its crew score." : "Join a crew and your best build raises its score."}
+                    </p>
+                  </div>
+                  <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted/60" />
+                </Link>
+              )}
+            </div>
           )}
 
           {error && (
@@ -358,13 +362,17 @@ export function RateBuildPanel({
           <div className="mt-2.5 flex gap-2.5">
             {/* Never narrower than its label: min-w-0 here let a phone
                 squeeze "How tiers work" onto two lines in a one-line pill. */}
-            <Link href="/leaderboard" className="flex-1">
-              <Button variant="secondary" className="h-11 w-full whitespace-nowrap px-3 text-[0.9375rem] font-semibold">
-                How tiers work
-              </Button>
+            <Link
+              href="/leaderboard"
+              className="glass pressable inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full px-3 text-[0.9375rem] font-semibold"
+            >
+              How tiers work
             </Link>
+            {/* Secondary on purpose: sharing is this card's one red
+                action, and a re-rate costs Coins. */}
             <Button
               type="button"
+              variant="secondary"
               disabled={isGenerating}
               onClick={handleRerate}
               className="h-11 flex-1 text-[0.9375rem] font-semibold"
@@ -402,10 +410,11 @@ export function RateBuildPanel({
           </Button>
         ) : (
           <>
-            <a href="#manage" className="mt-6 block w-full max-w-xs">
-              <Button type="button" tabIndex={-1} className="h-12 w-full text-[1rem] font-semibold">
-                Add a photo to get rated
-              </Button>
+            <a
+              href="#manage"
+              className="pressable mt-6 flex h-12 w-full max-w-xs items-center justify-center rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground"
+            >
+              Add a photo to get rated
             </a>
             <p className="mt-2 max-w-xs text-[0.8125rem] text-muted">The AI rates your ride from its photos.</p>
           </>
@@ -473,7 +482,7 @@ function RerateSheet({
           </>
         )}
         <button type="button" onClick={onClose} className="h-10 text-[0.875rem] font-medium text-muted">
-          {wait ? `Wait ${wait} for the ${RERATE_POINTS}-point re-rate` : "Not now"}
+          {wait ? `Wait ${wait} for the ${RERATE_POINTS}-Coin re-rate` : "Not now"}
         </button>
       </div>
     </Sheet>

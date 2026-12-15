@@ -80,13 +80,20 @@ export default async function PostPage({
   ]);
   if (!post) notFound();
 
-  const [author, vehicle, postMedia, likeCount, comments, sound] = await Promise.all([
+  // Everything that only needs the post loads at once. The view is
+  // recorded before it's counted, so your own visit shows in the number.
+  const [author, vehicle, postMedia, likeCount, comments, sound, viewCount, likedIds, savedIds] = await Promise.all([
     getProfileByUserId(supabase, post.author_id),
     post.vehicle_id ? getVehicleById(supabase, post.vehicle_id) : null,
     listPostMediaForPosts(supabase, [post.id]),
     getLikeCount(supabase, post.id),
     listCommentsByPost(supabase, post.id),
     post.sound_id ? getSoundById(supabase, post.sound_id) : null,
+    (user ? recordPostView(supabase, post.id, user.id).catch(() => {}) : Promise.resolve()).then(() =>
+      getViewCount(supabase, post.id),
+    ),
+    user ? getLikedPostIds(supabase, user.id, [post.id]) : Promise.resolve(new Set<string>()),
+    user ? getSavedPostIds(supabase, user.id, [post.id]) : Promise.resolve(new Set<string>()),
   ]);
   // Only a photo post actually needs the audio played here — a video's
   // own native track plays unchanged (same split as swipe-slide.tsx).
@@ -94,40 +101,41 @@ export default async function PostPage({
   const soundUrl = sound && post.post_type === "photo" ? publicSoundUrl(supabase, sound.storage_path) : null;
   const soundStartMs = sound ? clampSoundStartMs(post.sound_start_ms, sound.duration_ms) : 0;
 
-  if (user) {
-    try {
-      await recordPostView(supabase, post.id, user.id);
-    } catch {
-      // best-effort only
-    }
-  }
-  const viewCount = await getViewCount(supabase, post.id);
-
   const commentAuthorIds = [...new Set(comments.map((c) => c.author_id))];
+  const mediaIds = postMedia.map((pm) => pm.media_id);
 
-  const [likedIds, savedIds, commentAuthors, commentAuthorScores] = await Promise.all([
-    user ? getLikedPostIds(supabase, user.id, [post.id]) : Promise.resolve(new Set<string>()),
-    user ? getSavedPostIds(supabase, user.id, [post.id]) : Promise.resolve(new Set<string>()),
-    getProfilesByIds(supabase, commentAuthorIds),
-    getBestRatingScoresByOwnerIds(supabase, commentAuthorIds),
-  ]);
+  const [commentAuthors, commentAuthorScores, commentReactions, commentPhotos, hotspots, buildParts] =
+    await Promise.all([
+      getProfilesByIds(supabase, commentAuthorIds),
+      getBestRatingScoresByOwnerIds(supabase, commentAuthorIds),
+      // Best-effort: comments still show if reactions can't load.
+      getReactionSummaries(supabase, "comment", comments.map((c) => c.id), user?.id ?? null).catch(
+        () => new Map<string, ReactionSummary>(),
+      ),
+      getCommentPhotos(supabase, comments).catch(() => new Map<string, CommentPhoto>()),
+      post.post_type === "photo" ? listHotspotsForMedia(supabase, mediaIds) : Promise.resolve([]),
+      vehicle
+        ? getActiveBuild(supabase, vehicle.id).then((build) => (build ? listBuildParts(supabase, build.id) : []))
+        : Promise.resolve([]),
+    ]);
 
   const commentAuthorById = new Map(commentAuthors.map((p) => [p.id, p]));
-  const commentAuthorAvatarIds = commentAuthors
-    .map((p) => p.avatar_media_id)
-    .filter((id): id is string => Boolean(id));
-  const commentAuthorAvatarMedia = await getMediaByIds(supabase, commentAuthorAvatarIds);
-  const commentAvatarUrlByMediaId = new Map(
-    commentAuthorAvatarMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]),
-  );
-
-  // Best-effort: comments still show if reactions can't load.
-  const [commentReactions, commentPhotos] = await Promise.all([
-    getReactionSummaries(supabase, "comment", comments.map((c) => c.id), user?.id ?? null).catch(
-      () => new Map<string, ReactionSummary>(),
+  // Every avatar on the page in one query: the commenters' and the author's.
+  const avatarIds = [
+    ...new Set(
+      [...commentAuthors.map((p) => p.avatar_media_id), author?.avatar_media_id].filter((id): id is string =>
+        Boolean(id),
+      ),
     ),
-    getCommentPhotos(supabase, comments).catch(() => new Map<string, CommentPhoto>()),
+  ];
+  const [avatarMedia, linkedParts] = await Promise.all([
+    getMediaByIds(supabase, avatarIds).catch(() => []),
+    getPartsByIds(
+      supabase,
+      buildParts.map((bp) => bp.part_id).filter((id): id is string => Boolean(id)),
+    ),
   ]);
+  const avatarUrlByMediaId = new Map(avatarMedia.map((m) => [m.id, publicMediaUrl(supabase, m.storage_path)]));
   const commentsWithAuthor = comments.map((c) => {
     const authorProfile = commentAuthorById.get(c.author_id);
     return {
@@ -135,7 +143,7 @@ export default async function PostPage({
       authorUsername: authorProfile?.username ?? "unknown",
       authorDisplayName: authorProfile?.display_name ?? null,
       authorAvatarUrl: authorProfile?.avatar_media_id
-        ? (commentAvatarUrlByMediaId.get(authorProfile.avatar_media_id) ?? null)
+        ? (avatarUrlByMediaId.get(authorProfile.avatar_media_id) ?? null)
         : null,
       authorIsVerified: authorProfile?.is_verified ?? false,
       authorRatingScore: commentAuthorScores.get(c.author_id) ?? null,
@@ -149,22 +157,7 @@ export default async function PostPage({
     ? vehicle.nickname || `${vehicle.make} ${vehicle.model}`
     : null;
 
-  const mediaIds = postMedia.map((pm) => pm.media_id);
-  const [hotspots, activeBuild] = await Promise.all([
-    post.post_type === "photo"
-      ? listHotspotsForMedia(supabase, mediaIds)
-      : Promise.resolve([]),
-    vehicle ? getActiveBuild(supabase, vehicle.id) : Promise.resolve(null),
-  ]);
-
-  const buildParts = activeBuild
-    ? await listBuildParts(supabase, activeBuild.id)
-    : [];
   const buildPartById = new Map(buildParts.map((bp) => [bp.id, bp]));
-  const linkedParts = await getPartsByIds(
-    supabase,
-    buildParts.map((bp) => bp.part_id).filter((id): id is string => Boolean(id)),
-  );
   const partById = new Map(linkedParts.map((p) => [p.id, p]));
 
   const photosWithHotspots = postMedia.map((pm) => ({
@@ -188,11 +181,8 @@ export default async function PostPage({
       .filter((h): h is NonNullable<typeof h> => h !== null),
   }));
 
-  const authorAvatarMedia = author?.avatar_media_id
-    ? await getMediaByIds(supabase, [author.avatar_media_id]).catch(() => [])
-    : [];
-  const authorAvatarUrl = authorAvatarMedia[0]
-    ? publicMediaUrl(supabase, authorAvatarMedia[0].storage_path)
+  const authorAvatarUrl = author?.avatar_media_id
+    ? (avatarUrlByMediaId.get(author.avatar_media_id) ?? null)
     : null;
 
   return (

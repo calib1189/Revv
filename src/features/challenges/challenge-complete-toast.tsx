@@ -31,21 +31,20 @@ export function ChallengeCompleteToast({ challenges }: { challenges: ChallengeDe
     // tabs), then offset further down from that so both toasts can fire
     // on the same page load without overlapping.
     <div
+      role="status"
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
       style={{ top: "calc(3.5rem + env(safe-area-inset-top) + 4.5rem)" }}
     >
       <div
         key={current.id}
-        className="animate-achievement-toast glass-raised pointer-events-none flex items-center gap-3 rounded-2xl px-4 py-3 shadow-lg"
+        className="animate-achievement-toast glass-raised elev-2 pointer-events-none flex items-center gap-3 rounded-[18px] px-4 py-3"
       >
         <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
           <CheckIcon className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Challenge complete
-          </p>
-          <p className="truncate text-sm font-bold">{current.name}</p>
+          <p className="micro-label text-muted">Challenge complete</p>
+          <p className="truncate text-[0.9375rem] font-bold">{current.name}</p>
         </div>
       </div>
     </div>

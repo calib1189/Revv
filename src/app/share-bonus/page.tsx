@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +58,7 @@ export default async function ShareBonusPage() {
           </Status>
         ) : (
           <>
-            {proof?.status === "rejected" && (
+            {live && proof?.status === "rejected" && (
               <Status icon={<ClockIcon className="h-5 w-5" />} tone="danger" title="We couldn't confirm that one">
                 Make sure the screenshot shows a post about SORZA and your account name, then send it again.
               </Status>
@@ -76,7 +77,14 @@ export default async function ShareBonusPage() {
                 </ol>
                 <ShareProofForm userId={user.id} />
               </>
-            ) : null}
+            ) : (
+              <Link
+                href="/store"
+                className="pressable flex h-12 items-center justify-center rounded-full bg-foreground/[0.08] text-[0.9375rem] font-semibold"
+              >
+                Back to the Shop
+              </Link>
+            )}
           </>
         )}
       </div>

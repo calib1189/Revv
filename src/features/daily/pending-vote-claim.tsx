@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { claimPendingVoteAction } from "@/features/daily/actions";
 import { Sheet } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { CheckIcon } from "@/components/ui/icons";
 
 /** Rendered by the root layout only when a signed-in member still has a
@@ -37,8 +37,12 @@ export function PendingVoteClaim() {
               ? `Now put your own car in. Most votes by ${claimed.deadline} takes ${claimed.prize}.`
               : "Now put your own car in today's Sorza Daily."}
           </p>
-          <Link href="/daily" onClick={() => setClaimed(null)} className="mt-2 w-full">
-            <Button className="h-12 w-full text-[1rem] font-semibold">Enter my car</Button>
+          <Link
+            href="/daily"
+            onClick={() => setClaimed(null)}
+            className={buttonClassName("primary", "mt-2 h-12 w-full text-[1rem] font-semibold")}
+          >
+            Enter my car
           </Link>
           <Button variant="ghost" onClick={() => setClaimed(null)} className="h-11 w-full text-[0.9375rem] text-muted">
             Later

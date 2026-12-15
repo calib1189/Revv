@@ -33,7 +33,9 @@ export async function moderateMediaAction(formData: FormData): Promise<Moderatio
   await requireUser();
 
   const file = formData.get("file");
-  if (!(file instanceof File)) {
+  // Some phones send a photo with no type at all, so only a type that
+  // says it's something else is turned away.
+  if (!(file instanceof File) || (file.type !== "" && !file.type.startsWith("image/"))) {
     return { allowed: false, reason: "Couldn't read that file." };
   }
 

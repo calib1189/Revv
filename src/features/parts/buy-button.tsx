@@ -26,6 +26,7 @@ export function BuyButton({
     null,
   );
   const [isPending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
 
   if (link) {
     return (
@@ -34,7 +35,7 @@ export function BuyButton({
           href={link.url}
           target="_blank"
           rel="noopener noreferrer sponsored"
-          className="text-sm font-medium text-accent hover:underline"
+          className="inline-flex h-9 items-center text-sm font-medium text-accent hover:underline"
         >
           Open link
         </a>
@@ -54,7 +55,7 @@ export function BuyButton({
     <Button
       type="button"
       variant="secondary"
-      className="px-3 py-1.5 text-sm"
+      className="h-9 px-4 text-sm"
       disabled={isPending}
       onClick={() => {
         if (buildPartId) void recordPartClickAction(buildPartId);
@@ -63,13 +64,19 @@ export function BuyButton({
           setLink({ url: ownerAffiliateUrl, isOwnerLink: true, isMock: false });
           return;
         }
+        setFailed(false);
         startTransition(async () => {
-          const result = await getAffiliateLinkAction(partId);
-          if (result?.url) setLink({ url: result.url, isOwnerLink: false, isMock: result.isMock });
+          try {
+            const result = await getAffiliateLinkAction(partId);
+            if (result?.url) setLink({ url: result.url, isOwnerLink: false, isMock: result.isMock });
+            else setFailed(true);
+          } catch {
+            setFailed(true);
+          }
         });
       }}
     >
-      {isPending ? "…" : "Buy"}
+      {isPending ? "…" : failed ? "Try again" : "Buy"}
     </Button>
   );
 }

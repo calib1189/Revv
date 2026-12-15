@@ -67,9 +67,9 @@ function PlaceNumeral({
   );
 }
 
-/** First place: the page's photograph. Sits in a soft shadow of its own
- * tier colour, so the board looks different the day someone new takes
- * the top spot. */
+/** First place: the page's photograph. Its numeral, tier and edge carry
+ * the tier colour, so the board looks different the day someone new
+ * takes the top spot. */
 export function LeaderboardHeroCard({
   entry,
   priority = true,
@@ -86,11 +86,7 @@ export function LeaderboardHeroCard({
   const tierColor = RANK_TEXT_COLORS[tier];
 
   return (
-    <div
-      id={isViewer ? MY_ROW_ID : undefined}
-      className="relative scroll-mt-24 rounded-[28px]"
-      style={{ boxShadow: `0 24px 60px -30px ${tierColor}73` }}
-    >
+    <div id={isViewer ? MY_ROW_ID : undefined} className="relative scroll-mt-24 rounded-[28px]">
       <Link
         href={`/garage/${entry.vehicleId}`}
         className="pressable group relative block overflow-hidden rounded-[28px] bg-neutral-950 elev-3"

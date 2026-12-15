@@ -33,7 +33,8 @@ function readVehicleFields(formData: FormData) {
     engine: String(formData.get("engine") ?? ""),
     drivetrain: String(formData.get("drivetrain") ?? ""),
     color: String(formData.get("color") ?? ""),
-    mileage: String(formData.get("mileage") ?? ""),
+    // "45,000" is how people type mileage; the validator wants digits.
+    mileage: String(formData.get("mileage") ?? "").replace(/[,\s]/g, ""),
     nickname: String(formData.get("nickname") ?? ""),
     description: String(formData.get("description") ?? ""),
   };
@@ -88,11 +89,17 @@ export async function createVehicleAction(
     heroMediaId = heroMedia?.id ?? null;
   }
 
-  const vehicle = await createVehicle(supabase, {
-    ...toVehicleInput(fields),
-    owner_id: user.id,
-    hero_media_id: heroMediaId,
-  });
+  let vehicle: Awaited<ReturnType<typeof createVehicle>>;
+  try {
+    vehicle = await createVehicle(supabase, {
+      ...toVehicleInput(fields),
+      owner_id: user.id,
+      hero_media_id: heroMediaId,
+    });
+  } catch (err) {
+    console.error("createVehicle failed:", err);
+    return { error: "Couldn't add that vehicle. Check your connection and try again." };
+  }
   await trackEvent(supabase, user.id, "vehicle_created", {
     vehicle_id: vehicle.id,
   });
@@ -149,7 +156,14 @@ export async function updateVehicleAction(
   if (firstError) return { error: firstError };
 
   const supabase = await createClient();
-  await updateVehicle(supabase, vehicleId, toVehicleInput(fields));
+  try {
+    await updateVehicle(supabase, vehicleId, toVehicleInput(fields));
+  } catch (err) {
+    // RLS refuses a car that isn't theirs; a dropped connection lands here
+    // too. The form keeps what they typed either way.
+    console.error("updateVehicle failed:", err);
+    return { error: "Couldn't save those changes. Check your connection and try again." };
+  }
 
   revalidatePath(`/garage/${vehicleId}`);
   redirect(`/garage/${vehicleId}`);
@@ -202,9 +216,14 @@ export async function identifyVehicleAction(
   }
 }
 
-export async function deleteVehicleAction(vehicleId: string): Promise<void> {
+export async function deleteVehicleAction(vehicleId: string): Promise<{ error: string | null }> {
   const supabase = await createClient();
-  await deleteVehicle(supabase, vehicleId);
+  try {
+    await deleteVehicle(supabase, vehicleId);
+  } catch (err) {
+    console.error("deleteVehicle failed:", err);
+    return { error: "Couldn't delete this vehicle. Try again." };
+  }
   revalidatePath("/garage");
   redirect("/garage");
 }

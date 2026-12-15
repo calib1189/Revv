@@ -235,6 +235,27 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
 }
+
+@layer base {
+  /* No grey flash box on tap (iOS, Android WebView): every control here
+     has its own press state (.pressable, active:), and the system box
+     drawn over it is what reads as "web page" inside the app. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* One focus ring for the whole app, for keyboard and switch-control
+     users: a quiet foreground outline instead of each browser's own
+     (Chrome's blue, Safari's default ring). Only on keyboard focus, never
+     on a tap. In the base layer so any component that draws its own
+     focus state (focus:outline-none plus a ring) still wins. Text fields
+     are left to their own styling: they always count as focus-visible,
+     so this would outline every caption box on a tap. */
+  :focus-visible:not(input, textarea, select, [contenteditable="true"]) {
+    outline: 2px solid color-mix(in srgb, var(--foreground) 65%, transparent);
+    outline-offset: 2px;
+  }
+}
 /* The page's soft glow, on its own fixed, GPU-composited layer. It used
    to be a background-attachment: fixed gradient on <body>, which makes
    Android repaint the whole screen on every scroll frame. (html has no
@@ -729,6 +750,12 @@ html[data-hide-bottom-nav] [data-bottom-nav] {
 .pressable:active {
   transform: scale(0.975);
 }
+@media (prefers-reduced-motion: reduce) {
+  .pressable:active {
+    transform: none;
+    opacity: 0.7;
+  }
+}
 
 /* Staggered rise for page sections — each child section settles in a
    beat after the one above it, once, on mount. */
@@ -1195,6 +1222,13 @@ a.place-flash.pressable {
 
 .animate-sheet-up {
   animation: sheet-up 420ms var(--ease-ios) both;
+}
+/* With reduced motion a sheet fades in place instead of travelling up the
+   screen. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up {
+    animation: fade-in 200ms ease-out both;
+  }
 }
 
 @keyframes fade-in {
@@ -3060,21 +3094,6 @@ a.place-flash.pressable {
   animation: tour-in 560ms var(--ease-ios) both;
   animation-delay: var(--delay, 0ms);
 }
-/* The welcome screen's light: a slow breath behind the logo. */
-@keyframes tour-breathe {
-  0%,
-  100% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.08);
-  }
-}
-.animate-tour-breathe {
-  animation: tour-breathe 5.5s ease-in-out infinite;
-}
 /* A red light sweeping across the logo, masked to the logo itself. */
 @keyframes tour-shine {
   0% {
@@ -3142,7 +3161,6 @@ a.place-flash.pressable {
   .animate-tour-rise-bar {
     animation-duration: 1ms;
   }
-  .animate-tour-breathe,
   .tour-logo-shine,
   .animate-tour-nudge {
     animation: none;
@@ -3219,6 +3237,13 @@ a.place-flash.pressable {
 @keyframes sl-shine {
   from { transform: translateX(-60px); }
   to { transform: translateX(700px); }
+}
+/* The pull-to-refresh mark is mounted on every screen, hidden until a
+   pull: held still while hidden, so it isn't redrawing its beam (a
+   stroke-dashoffset animation, which repaints) on every frame of every
+   screen for nothing. */
+[data-loader-idle] :is(.sl-beam, .sl-shine, .sl-ghost, .sl-ghost-slash) {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .sl-beam, .sl-shine { display: none; }

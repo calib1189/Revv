@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { voteInBattleAction } from "@/features/battles/actions";
 import { hapticLanding, hapticTierUp } from "@/lib/haptics";
 import type { BattleView } from "@/lib/battles/load";
@@ -15,6 +15,9 @@ export function useBattleVote(view: BattleView, isAuthenticated: boolean) {
   const [points, setPoints] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Set the moment a vote starts, before React re-renders: a second tap
+  // landing in the same frame can't send a second vote.
+  const inFlight = useRef(false);
 
   const canVote = isAuthenticated && !view.isOwner && !view.ended && myVote === null;
   /** Scores show once you've voted, the battle is over, or it's your car. */
@@ -23,19 +26,28 @@ export function useBattleVote(view: BattleView, isAuthenticated: boolean) {
   const justVoted = myVote !== null && view.myVote === null;
 
   function vote(vehicleId: string) {
-    if (!canVote || isPending) return;
+    if (!canVote || isPending || inFlight.current) return;
+    inFlight.current = true;
     setError(null);
     setPendingPick(vehicleId);
     hapticTierUp();
     startTransition(async () => {
-      const result = await voteInBattleAction(view.id, vehicleId);
-      setPendingPick(null);
-      if (result.error) setError(result.error);
-      else {
-        setMyVote(vehicleId);
-        setPoints(result.points);
-        markBattleVoted(view.id);
-        hapticLanding();
+      try {
+        const result = await voteInBattleAction(view.id, vehicleId);
+        if (result.error) setError(result.error);
+        else {
+          // Already voted elsewhere: show that pick, not this tap.
+          setMyVote(result.votedFor ?? vehicleId);
+          setPoints(result.points);
+          markBattleVoted(view.id);
+          if (!result.votedFor) hapticLanding();
+        }
+      } catch {
+        // The request itself failed (offline, or the server went away).
+        setError("Your vote didn't go through. Try again.");
+      } finally {
+        setPendingPick(null);
+        inFlight.current = false;
       }
     });
   }

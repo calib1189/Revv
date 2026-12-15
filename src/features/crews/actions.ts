@@ -68,10 +68,18 @@ export async function createCrewAction(
 
   const { supabase, user } = await requireConfirmedUser();
 
-  const crew = await createCrew(supabase, { ...toCrewInput(fields), owner_id: user.id });
-  await trackEvent(supabase, user.id, "crew_created", { crew_id: crew.id });
+  // A failed insert used to throw into the error screen and lose the form.
+  let crewId: string;
+  try {
+    const crew = await createCrew(supabase, { ...toCrewInput(fields), owner_id: user.id });
+    crewId = crew.id;
+  } catch (err) {
+    console.error("createCrewAction failed:", err);
+    return { error: "Couldn't create the crew. Try again." };
+  }
+  await trackEvent(supabase, user.id, "crew_created", { crew_id: crewId }).catch(() => {});
 
-  redirect(`/crews/${crew.id}`);
+  redirect(`/crews/${crewId}`);
 }
 
 export async function updateCrewAction(
@@ -85,7 +93,12 @@ export async function updateCrewAction(
   if (firstError) return { error: firstError };
 
   const { supabase } = await requireConfirmedUser();
-  await updateCrew(supabase, crewId, toCrewInput(fields));
+  try {
+    await updateCrew(supabase, crewId, toCrewInput(fields));
+  } catch (err) {
+    console.error("updateCrewAction failed:", err);
+    return { error: "Couldn't save your changes. Try again." };
+  }
 
   revalidatePath(`/crews/${crewId}`);
   redirect(`/crews/${crewId}`);

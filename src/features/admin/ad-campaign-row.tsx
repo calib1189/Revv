@@ -2,9 +2,17 @@
 
 import { useState, useTransition } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { approveAdCampaignAction, rejectAdCampaignAction } from "@/features/ads/actions";
-import { formatDateTime } from "@/lib/format/date";
+import {
+  AdminButton,
+  ErrorText,
+  InfoBlock,
+  ReviewActions,
+  ReviewCard,
+  SubmittedLine,
+  SubmitterLine,
+  safeHttpUrl,
+} from "@/features/admin/review-ui";
 
 export interface AdCampaignRowData {
   campaignId: string;
@@ -29,106 +37,79 @@ export interface AdCampaignRowData {
   photoUrl: string | null;
 }
 
-function destinationHostname(url: string): string | null {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return null;
-  }
-}
-
 export function AdCampaignRow({ data }: { data: AdCampaignRowData }) {
   const [isPending, startTransition] = useTransition();
   const [resolved, setResolved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (resolved) return null;
 
   function handle(action: "approve" | "reject") {
+    setError(null);
     startTransition(async () => {
-      if (action === "approve") await approveAdCampaignAction(data.campaignId);
-      else await rejectAdCampaignAction(data.campaignId);
-      setResolved(true);
+      try {
+        if (action === "approve") await approveAdCampaignAction(data.campaignId);
+        else await rejectAdCampaignAction(data.campaignId);
+        setResolved(true);
+      } catch {
+        setError("Couldn't save that. Try again.");
+      }
     });
   }
 
-  const hostname = destinationHostname(data.destinationUrl);
+  const link = safeHttpUrl(data.destinationUrl);
+  const hostname = link ? new URL(link).hostname : null;
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border p-4">
-      {/* Full-bleed, uncropped-feeling preview — the size an ad actually
-          renders in the feed (sponsored-slide.tsx is full-width too) —
-          rather than a small cropped thumbnail a reviewer can't really
-          judge content from. */}
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-fill">
+    <ReviewCard>
+      {/* Full width, the size an ad actually renders in the feed, rather
+          than a small crop a reviewer can't judge content from. */}
+      <div className="relative aspect-video overflow-hidden rounded-[16px] bg-fill">
         {data.photoUrl && (
           <Image src={data.photoUrl} alt="" fill sizes="(min-width: 640px) 600px, 100vw" className="object-cover" />
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted">
-        <span>Submitted {formatDateTime(data.submittedAt)}</span>
-        <span className="font-mono text-[0.65rem] text-muted/70">{data.campaignId}</span>
+      <div className="flex flex-col gap-1.5">
+        <SubmittedLine at={data.submittedAt} id={data.campaignId} />
+        <p className="text-[1.0625rem] font-semibold leading-snug">{data.headline}</p>
+        {data.caption && <p className="whitespace-pre-wrap text-[0.9375rem] text-muted">{data.caption}</p>}
       </div>
 
-      <div>
-        <p className="text-sm font-medium">{data.headline}</p>
-        {data.caption && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{data.caption}</p>}
-      </div>
+      <InfoBlock label="Links to">
+        <p className="truncate font-semibold">{hostname ?? "Not a web link"}</p>
+        {link ? (
+          <a href={link} target="_blank" rel="noreferrer noopener" className="block truncate text-[0.8125rem] text-accent">
+            {data.destinationUrl}
+          </a>
+        ) : (
+          <p className="break-all text-[0.8125rem] text-danger">{data.destinationUrl}</p>
+        )}
+      </InfoBlock>
 
-      <div className="rounded-xl bg-fill px-3 py-2.5 text-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">Links to</p>
-        <p className="mt-0.5 truncate font-medium">{hostname ?? "Invalid URL"}</p>
-        <a
-          href={data.destinationUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="mt-0.5 block truncate text-xs text-accent hover:underline"
-        >
-          {data.destinationUrl}
-        </a>
-      </div>
+      <SubmitterLine
+        username={data.advertiserUsername}
+        memberSince={data.advertiserMemberSince}
+        history={
+          data.priorCampaignCount === 0
+            ? "First ad"
+            : `${data.priorCampaignCount} earlier ad${data.priorCampaignCount === 1 ? "" : "s"}`
+        }
+        rejectedBefore={data.priorRejectedCount}
+      />
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-        <Link href={`/u/${data.advertiserUsername}`} target="_blank" className="text-accent hover:underline">
-          @{data.advertiserUsername}
-        </Link>
-        <span>
-          Member since{" "}
-          {data.advertiserMemberSince ? formatDateTime(data.advertiserMemberSince) : "unknown"}
-        </span>
-        <span>
-          {data.priorCampaignCount === 0
-            ? "First campaign"
-            : `${data.priorCampaignCount} prior campaign${data.priorCampaignCount === 1 ? "" : "s"}`}
-          {data.priorRejectedCount > 0 && (
-            <span className="text-danger"> · {data.priorRejectedCount} rejected before</span>
-          )}
-        </span>
-      </div>
+      {error && <ErrorText>{error}</ErrorText>}
 
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-        <p className="text-xs text-muted">
-          {data.tierLabel} · {data.durationDays} days · ${(data.priceCents / 100).toFixed(0)}
-        </p>
-        <div className="flex flex-shrink-0 gap-3">
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handle("approve")}
-            className="text-sm font-medium text-success hover:underline disabled:opacity-60"
-          >
-            Approve
-          </button>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handle("reject")}
-            className="text-sm text-danger hover:underline disabled:opacity-60"
-          >
-            Reject
-          </button>
-        </div>
-      </div>
-    </li>
+      <ReviewActions
+        note={`${data.tierLabel} · ${data.durationDays} days · $${(data.priceCents / 100).toFixed(0)}`}
+      >
+        <AdminButton tone="danger" disabled={isPending} onClick={() => handle("reject")}>
+          Reject
+        </AdminButton>
+        <AdminButton tone="approve" disabled={isPending} onClick={() => handle("approve")}>
+          {isPending ? "Saving…" : "Approve"}
+        </AdminButton>
+      </ReviewActions>
+    </ReviewCard>
   );
 }

@@ -103,6 +103,8 @@ export function PointsWallet({
   async function buy(pack: PointPack) {
     setMessage(null);
     setBusy(pack.id);
+    // Leaving for Stripe: the packs stay disabled until the page goes.
+    let leaving = false;
     try {
       if (env === "android-app") {
         const result = await buyWithGoogle(pack.id);
@@ -138,12 +140,13 @@ export function PointsWallet({
           setMessage({ tone: "error", text: result.error });
           return;
         }
+        leaving = true;
         window.location.assign(result.url);
       }
     } catch (err) {
       setMessage({ tone: "error", text: err instanceof Error ? err.message : "That didn't go through. Try again." });
     } finally {
-      setBusy(null);
+      if (!leaving) setBusy(null);
     }
   }
 

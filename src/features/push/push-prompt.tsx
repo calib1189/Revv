@@ -167,7 +167,6 @@ export function PushPrompt({ accountCreatedAt }: { accountCreatedAt: string }) {
       >
         <span className="mx-auto block h-1 w-9 rounded-full bg-foreground/15" />
 
-        {/* What they'd be getting, as it would look on the lock screen. */}
         {/* What they'd be getting, as it would look on the lock screen:
             one notification, with another stacked under it the way iOS
             groups them. */}
@@ -203,7 +202,7 @@ export function PushPrompt({ accountCreatedAt }: { accountCreatedAt: string }) {
             onClick={() => void enable()}
             disabled={phase !== "idle"}
             className={`pressable flex h-14 w-full items-center justify-center gap-2 rounded-full text-[1.0625rem] font-semibold text-white transition-colors duration-300 ${
-              phase === "on" ? "bg-success" : "bg-accent shadow-[0_10px_30px_-12px_rgb(255_68_51/0.7)]"
+              phase === "on" ? "bg-success" : "bg-accent"
             }`}
           >
             {phase === "busy" ? (

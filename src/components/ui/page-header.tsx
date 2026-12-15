@@ -30,7 +30,9 @@ export function PageHeader({
           // Marks the page as having its own way back: the shell's back
           // bar steps aside (globals.css, [data-own-nav]).
           data-own-nav=""
-          className="-ml-1.5 mb-2 inline-flex items-center gap-0.5 rounded-full py-1 pl-0.5 pr-2 text-[0.9375rem] font-medium text-accent"
+          // 44px tall to tap; the negative top margin keeps it taking the
+          // same room as before.
+          className="-ml-1.5 -mt-1.5 mb-0.5 inline-flex items-center gap-0.5 rounded-full py-2.5 pl-0.5 pr-2 text-[0.9375rem] font-medium text-accent transition-opacity duration-150 active:opacity-55"
         >
           <BackIcon className="h-5 w-5" />
           {back.label}

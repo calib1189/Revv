@@ -6,6 +6,10 @@ import {
   BusinessVerificationRow,
   type BusinessVerificationRowData,
 } from "@/features/admin/business-verification-row";
+import { ReviewList } from "@/features/admin/review-ui";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ShoppingBagIcon } from "@/components/ui/icons";
 
 export default async function AdminBusinessVerificationsPage() {
   const supabase = await createClient();
@@ -58,22 +62,21 @@ export default async function AdminBusinessVerificationsPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="mb-2 text-2xl font-semibold tracking-tight">Business verifications</h1>
-      <p className="mb-6 text-sm text-muted">
-        A business license, a utility bill, or a storefront photo with the owner&apos;s username
-        clearly visible — approve only if it plausibly ties this person to this business.
-      </p>
+    <PageShell width="2xl">
+      <PageHeader
+        title="Business claims"
+        description="A business license, a utility bill, or a storefront photo with their username in it. Approve only if it ties this person to this business."
+      />
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">No pending verifications.</p>
+        <EmptyState card icon={<ShoppingBagIcon />} title="All caught up" body="No business claims waiting." />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ReviewList>
           {rows.map((row) => (
             <BusinessVerificationRow key={row.businessProfileId} data={row} />
           ))}
-        </ul>
+        </ReviewList>
       )}
-    </div>
+    </PageShell>
   );
 }

@@ -22,6 +22,8 @@ import { gifFromRow } from "@/lib/gifs";
 import { getReactionSummaries } from "@/lib/db/reactions";
 import { NO_REACTIONS, type ReactionSummary } from "@/lib/reactions";
 
+const REACTION_CHUNK = 150;
+
 export default async function ConversationPage({
   params,
 }: {
@@ -58,10 +60,21 @@ export default async function ConversationPage({
     ? await getMediaById(supabase, otherProfile.avatar_media_id).catch(() => null)
     : null;
   const avatarUrl = avatarMedia ? publicMediaUrl(supabase, avatarMedia.storage_path) : null;
-  // Best-effort: messages still show if reactions can't load.
-  const reactions = await getReactionSummaries(supabase, "message", messages.map((m) => m.id), user.id).catch(
-    () => new Map<string, ReactionSummary>(),
+  // Best-effort: messages still show if reactions can't load. Read in
+  // chunks: one request naming hundreds of message ids is too long a URL.
+  const reactions = new Map<string, ReactionSummary>();
+  const messageIds = messages.map((m) => m.id);
+  const reactionChunks = await Promise.all(
+    Array.from({ length: Math.ceil(messageIds.length / REACTION_CHUNK) }, (_, i) =>
+      getReactionSummaries(supabase, "message", messageIds.slice(i * REACTION_CHUNK, (i + 1) * REACTION_CHUNK), user.id).catch(
+        () => new Map<string, ReactionSummary>(),
+      ),
+    ),
   );
+  for (const chunk of reactionChunks) for (const [id, summary] of chunk) reactions.set(id, summary);
+  // Only an unread message from them needs marking read; an already-read
+  // thread opens without the extra write and re-render.
+  const latestUnreadFromThem = [...messages].reverse().find((m) => m.sender_id !== user.id && !m.read_at)?.id ?? null;
   const username = otherProfile?.username ?? "unknown";
   // Photos and voice notes sit in a private bucket; signed with this
   // viewer's session, which storage only allows for their own chats.
@@ -102,7 +115,7 @@ export default async function ConversationPage({
         </div>
       }
     >
-      <MarkReadOnView conversationId={conversationId} />
+      {latestUnreadFromThem && <MarkReadOnView conversationId={conversationId} latestMessageId={latestUnreadFromThem} />}
         {messages.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
             <Avatar username={username} avatarUrl={avatarUrl} className="h-20 w-20 text-3xl" />

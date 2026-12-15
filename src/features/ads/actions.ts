@@ -18,6 +18,8 @@ import { createAuditLog } from "@/lib/db/audit-logs";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { getMediaById } from "@/lib/db/media";
+import { SITE_URL } from "@/lib/site-url";
 
 export interface CreateAdResult {
   error?: string;
@@ -59,6 +61,13 @@ export async function createAdCampaignAction({
   const { supabase, user } = await requireUser();
   if (!user.email) return { error: "Your account needs a confirmed email." };
 
+  // The ad's photo must be one this advertiser just uploaded, never
+  // someone else's media picked by id.
+  const media = await getMediaById(supabase, mediaId).catch(() => null);
+  if (!media || media.owner_id !== user.id || media.kind !== "image") {
+    return { error: "Couldn't use that photo. Choose it again." };
+  }
+
   // Price/duration come from AD_TIERS (server-side, keyed by the tier
   // name) — never from anything the client sent, so a tampered request
   // can't submit its own cheaper price.
@@ -84,7 +93,7 @@ export async function createAdCampaignAction({
   // Native never reaches this action at all anymore — ad creation on
   // the app is a NativeCheckoutGate handoff to the web, so this only
   // ever needs plain web URLs.
-  const origin = (await headers()).get("origin");
+  const origin = (await headers()).get("origin") ?? SITE_URL;
   const successUrl = `${origin}/advertise?success=1`;
   const cancelUrl = `${origin}/advertise`;
 
@@ -115,7 +124,9 @@ export async function approveAdCampaignAction(campaignId: string): Promise<void>
   const { supabase, userId } = await requireAdmin();
   const now = new Date();
   const campaign = await getAdCampaignById(supabase, campaignId);
-  if (!campaign) return;
+  // Only a paid campaign waiting for review can go live: a stale card or a
+  // second tap must not re-activate an ended, rejected or unpaid one.
+  if (!campaign || campaign.status !== "pending_review") return;
 
   const endsAt = new Date(now.getTime() + campaign.duration_days * 24 * 60 * 60 * 1000);
   await updateAdCampaignStatus(supabase, campaignId, {
@@ -130,6 +141,7 @@ export async function approveAdCampaignAction(campaignId: string): Promise<void>
     targetId: campaignId,
   });
   revalidatePath("/admin/ads");
+  revalidatePath("/feed");
   // No dedicated "my ads" page exists yet for the advertiser to check
   // on this themselves — /feed is at least where the now-live ad could
   // plausibly turn up, unlike routing to an admin-only page they can't
@@ -143,6 +155,8 @@ export async function approveAdCampaignAction(campaignId: string): Promise<void>
 
 export async function rejectAdCampaignAction(campaignId: string): Promise<void> {
   const { supabase, userId } = await requireAdmin();
+  const campaign = await getAdCampaignById(supabase, campaignId);
+  if (!campaign || campaign.status !== "pending_review") return;
   await updateAdCampaignStatus(supabase, campaignId, { status: "rejected" });
   await createAuditLog(supabase, {
     actorId: userId,

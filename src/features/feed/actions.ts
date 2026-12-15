@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -190,8 +189,10 @@ export async function toggleSaveAction(
   } else {
     await savePost(supabase, user.id, postId);
   }
-  revalidatePath(`/p/${postId}`);
-  revalidatePath("/saved");
+  // No revalidatePath, for the same reason as toggleLikeAction: saving
+  // from the feed re-rendered the whole feed and sent it back, and an
+  // untouched feed then swapped to that freshly ranked list. The bookmark
+  // updates in place (SaveButton); /saved is rendered fresh when opened.
 }
 
 export interface CommentSheetData {
@@ -357,20 +358,38 @@ async function notifyParentCommentAuthor(
   }
 }
 
+/** No revalidatePath: the feed's comment sheet reloads its own list, and
+ * the post page refreshes itself (DeleteCommentButton). Revalidating here
+ * re-rendered the whole feed behind the sheet. RLS is what limits this to
+ * your own comments. */
 export async function deleteCommentAction(
   commentId: string,
-  postId: string,
-): Promise<void> {
+  _postId: string,
+): Promise<{ error: string | null }> {
   const { supabase } = await requireUser();
-  await deleteComment(supabase, commentId);
-  revalidatePath(`/p/${postId}`);
+  try {
+    await deleteComment(supabase, commentId);
+  } catch {
+    return { error: "Couldn't delete that comment." };
+  }
+  return { error: null };
 }
 
-export async function deletePostAction(postId: string): Promise<void> {
+/** The caller decides where you land afterwards (PostContextMenu): the
+ * feed just drops the slide, the post page leaves for the feed. A
+ * redirect here sent the feed to itself and left the deleted post on
+ * screen with the sheet still open. */
+export async function deletePostAction(postId: string): Promise<{ error: string | null }> {
   const { supabase } = await requireUser();
-  await deletePost(supabase, postId);
+  try {
+    await deletePost(supabase, postId);
+  } catch {
+    return { error: "Couldn't delete that post. Try again." };
+  }
+  // Clears every cached page (staleTimes keeps them 10 minutes), so the
+  // post doesn't linger on a profile grid you go back to.
   revalidatePath("/feed");
-  redirect("/feed");
+  return { error: null };
 }
 
 export interface UpdateCaptionResult {

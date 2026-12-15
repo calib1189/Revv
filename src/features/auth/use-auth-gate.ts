@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { startTransition, useState, type FormEvent } from "react";
 
 export const TERMS_CHECKBOX_ID = "accept-terms";
 
@@ -10,7 +10,7 @@ export type AuthNudge = "terms" | "captcha" | null;
  * until the terms box is ticked (App Store guideline 1.2), but the
  * buttons stay tappable: a greyed-out button that silently ignores taps
  * reads as a frozen app, so a tap instead points at what's missing. */
-export function useAuthGate() {
+export function useAuthGate(dispatch: (formData: FormData) => void) {
   const [acceptedTerms, setAcceptedTermsState] = useState(false);
   const [captchaVerified, setCaptchaVerifiedState] = useState(false);
   const [nudge, setNudge] = useState<AuthNudge>(null);
@@ -41,18 +41,22 @@ export function useAuthGate() {
     return !blockedOnTerms();
   }
 
-  /** For the email form: stops the submit (and its server action) when
-   * something is missing. React skips a form action whose submit event
-   * was prevented, so what they typed stays in the fields. */
+  /** For the email form: stops the submit when something is missing, and
+   * otherwise runs the server action itself. The native submit is always
+   * prevented (React then skips the form's own action): a form action
+   * that React runs resets every field when it finishes, so a mistyped
+   * password used to wipe the email and visually untick the controlled
+   * terms box while its state stayed ticked. Dispatching by hand keeps
+   * what they typed. */
   function guardSubmit(event: FormEvent<HTMLFormElement>) {
-    if (blockedOnTerms()) {
-      event.preventDefault();
+    event.preventDefault();
+    if (blockedOnTerms()) return;
+    if (!captchaVerified) {
+      setNudge("captcha");
       return;
     }
-    if (!captchaVerified) {
-      event.preventDefault();
-      setNudge("captcha");
-    }
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => dispatch(formData));
   }
 
   return { acceptedTerms, setAcceptedTerms, setCaptchaVerified, nudge, allowOAuth, guardSubmit };

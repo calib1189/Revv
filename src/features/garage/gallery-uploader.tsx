@@ -27,6 +27,7 @@ export function GalleryUploader({
   async function handleFiles(files: FileList) {
     setError(null);
     setIsUploading(true);
+    let added = 0;
     try {
       const supabase = createClient();
       let position = nextPosition;
@@ -48,13 +49,14 @@ export function GalleryUploader({
         });
         await addVehicleMedia(supabase, vehicleId, media.id, position);
         position += 1;
+        added += 1;
       }
-
-      router.refresh();
     } catch (err) {
       setError(uploadErrorMessage(err, "Couldn't upload one of those photos. Try again."));
     } finally {
       setIsUploading(false);
+      // Whatever made it up shows, even when a later photo failed.
+      if (added > 0) router.refresh();
     }
   }
 
@@ -76,11 +78,15 @@ export function GalleryUploader({
         variant="secondary"
         disabled={isUploading}
         onClick={() => inputRef.current?.click()}
-        className="h-8 px-3.5 py-0 text-[0.8125rem] font-semibold"
+        className="h-9 px-4 py-0 text-[0.8125rem] font-semibold"
       >
         {isUploading ? "Uploading…" : "Add"}
       </Button>
-      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 max-w-[14rem] text-right text-[0.8125rem] leading-snug text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

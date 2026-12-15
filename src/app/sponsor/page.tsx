@@ -75,7 +75,7 @@ export default function SponsorPage() {
           stats={[
             { label: "Entries", value: "—" },
             { label: "Votes", value: "—" },
-            { label: "Winner", value: `+${DAILY_POINTS.place[1]} pts`, accent: true },
+            { label: "Winner", value: `+${DAILY_POINTS.place[1]} Coins`, accent: true },
           ]}
         />
       </section>

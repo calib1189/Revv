@@ -466,6 +466,7 @@ export default async function ProfilePage({
                         followeeUsername={profile.username}
                         initialIsFollowing={following}
                         className={actionButtonClass}
+                        refreshOnChange
                       />
                     </div>
                     <MessageButton
@@ -496,7 +497,9 @@ export default async function ProfilePage({
                     initialIsBlocking={amBlocking}
                   />
                   <div className="h-px w-full bg-border" />
-                  <ReportButton targetType="profile" targetId={profile.id} />
+                  <div className="flex min-h-11 w-full items-center py-1.5">
+                    <ReportButton targetType="profile" targetId={profile.id} />
+                  </div>
                 </>
               }
             />

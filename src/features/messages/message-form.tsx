@@ -29,11 +29,15 @@ export function MessageForm({ conversationId, userId }: { conversationId: string
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
   const wasPending = useRef(false);
+  // Only a sent text clears the field: a photo or GIF sent while
+  // something is typed mustn't wipe the draft.
+  const resetAfterSend = useRef(false);
   const recorder = useVoiceRecorder(() => void sendVoiceNote());
 
   useEffect(() => {
-    if (wasPending.current && !isPending && !state.error) {
-      formRef.current?.reset();
+    if (wasPending.current && !isPending) {
+      if (resetAfterSend.current && !state.error) formRef.current?.reset();
+      resetAfterSend.current = false;
     }
     wasPending.current = isPending;
   }, [isPending, state.error]);
@@ -103,7 +107,16 @@ export function MessageForm({ conversationId, userId }: { conversationId: string
       ref={formRef}
       action={formAction}
       onReset={() => setHasText(false)}
-      onSubmit={() => setLocalError(null)}
+      onSubmit={(e) => {
+        // Enter pressed again while the first send is in flight would
+        // queue the same text twice.
+        if (isPending || busy) {
+          e.preventDefault();
+          return;
+        }
+        resetAfterSend.current = true;
+        setLocalError(null);
+      }}
       className="flex flex-col gap-1.5"
     >
       {error && <p className="px-2 text-[0.8125rem] text-danger">{error}</p>}

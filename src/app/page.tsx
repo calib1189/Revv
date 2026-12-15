@@ -10,7 +10,7 @@ import { LeaderboardRow } from "@/features/leaderboard/leaderboard-row";
 import { LeaderboardHeroCard } from "@/features/leaderboard/leaderboard-hero-card";
 import { TierLadder } from "@/features/leaderboard/tier-ladder";
 import { GetAppActions } from "@/features/landing/get-app-actions";
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
 import { SupabaseNotConfigured } from "@/components/ui/supabase-not-configured";
 import { JsonLd } from "@/components/seo/json-ld";
 import { faqJsonLd, siteJsonLd, SITE_TITLE, type Faq } from "@/lib/seo/site";
@@ -159,10 +159,8 @@ export default async function LandingPage() {
           </div>
 
           <div className="mt-8">
-            <Link href="/leaderboard">
-              <Button variant="secondary" className="px-5 py-2.5">
-                See the full leaderboard
-              </Button>
+            <Link href="/leaderboard" className={buttonClassName("secondary", "h-11 px-5 font-semibold")}>
+              See the full leaderboard
             </Link>
           </div>
         </section>

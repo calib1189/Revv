@@ -12,6 +12,7 @@ import { UserRow, type UserRowData } from "@/features/admin/user-row";
 import { FilterChips } from "@/components/ui/segmented-links";
 import { SearchIcon, UsersIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 
 const FILTERS: { value: AdminUserFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -82,15 +83,17 @@ export default async function AdminUsersPage({
   const lastShown = Math.min(total, page * ADMIN_USERS_PAGE_SIZE);
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
-      <div className="mb-5">
-        <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Users</h1>
-        <p className="mt-0.5 text-[0.875rem] text-muted">
-          <span className="numeral">{total.toLocaleString("en-US")}</span>{" "}
-          {filter === "all" && !q ? (total === 1 ? "account" : "accounts") : total === 1 ? "match" : "matches"}
-          {" · "}Grant or remove the Verified badge and Founder title, or ban an account.
-        </p>
-      </div>
+    <PageShell width="2xl">
+      <PageHeader
+        className="mb-5"
+        title="Users"
+        description={
+          <>
+            <span className="numeral">{total.toLocaleString("en-US")}</span>{" "}
+            {filter === "all" && !q ? (total === 1 ? "account" : "accounts") : total === 1 ? "match" : "matches"}
+          </>
+        }
+      />
 
       <form action="/admin/users" className="mb-3">
         {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
@@ -142,7 +145,7 @@ export default async function AdminUsersPage({
                 {page > 1 ? (
                   <Link
                     href={usersHref({ q, filter, page: page - 1 })}
-                    className="pressable rounded-full bg-foreground/[0.08] px-3.5 py-1.5 font-semibold text-foreground"
+                    className="pressable inline-flex min-h-11 items-center rounded-full bg-foreground/[0.08] px-4 font-semibold text-foreground"
                   >
                     Previous
                   </Link>
@@ -150,7 +153,7 @@ export default async function AdminUsersPage({
                 {page < pageCount ? (
                   <Link
                     href={usersHref({ q, filter, page: page + 1 })}
-                    className="pressable rounded-full bg-foreground/[0.08] px-3.5 py-1.5 font-semibold text-foreground"
+                    className="pressable inline-flex min-h-11 items-center rounded-full bg-foreground/[0.08] px-4 font-semibold text-foreground"
                   >
                     Next
                   </Link>
@@ -160,6 +163,6 @@ export default async function AdminUsersPage({
           </div>
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

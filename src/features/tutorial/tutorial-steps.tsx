@@ -98,7 +98,6 @@ function Photo({ src, sizes, className = "" }: { src: string | null; sizes: stri
 export function WelcomeStep() {
   return (
     <div className="relative flex flex-1 flex-col items-center justify-center text-center">
-      <div aria-hidden className="animate-tour-breathe pointer-events-none absolute left-1/2 top-[38%] h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_68_51/0.32),transparent)]" />
       <div className="animate-tour-in relative h-44 w-44" style={{ "--tour-dir": 0 } as React.CSSProperties}>
         <Image src="/logo-full-v2.png" alt="SORZA" fill priority sizes="176px" className="object-contain" />
         <span aria-hidden className="tour-logo-shine absolute inset-0" />

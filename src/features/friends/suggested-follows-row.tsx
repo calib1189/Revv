@@ -42,7 +42,7 @@ export function SuggestedFollowsRow({ suggestions }: { suggestions: SuggestedFol
                   followeeId={profile.id}
                   followeeUsername={profile.username}
                   initialIsFollowing={false}
-                  className="h-8 w-full py-0 text-[0.8125rem] font-semibold"
+                  className="h-9 w-full py-0 text-[0.8125rem] font-semibold"
                 />
               </div>
             </div>

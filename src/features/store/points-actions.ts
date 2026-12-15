@@ -24,7 +24,7 @@ type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
 /** Web: a Stripe Checkout for a points pack. The webhook credits it. */
 export async function startPointsCheckoutAction(packId: string): Promise<Result<{ url: string }>> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Log in to buy points." };
+  if (!user) return { ok: false, error: "Log in to buy SORZA Coins." };
   if (!pointsPacksEnabled(await isAdmin(user.id))) return { ok: false, error: "Buying SORZA Coins isn't switched on yet." };
   const pack = packById(packId);
   if (!pack) return { ok: false, error: "That pack isn't available." };
@@ -51,7 +51,7 @@ export async function startPointsCheckoutAction(packId: string): Promise<Result<
  * Safe to call again for the same transaction (it credits once). */
 export async function confirmApplePurchaseAction(transactionId: string): Promise<Result<{ points: number }>> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Log in to buy points." };
+  if (!user) return { ok: false, error: "Log in to buy SORZA Coins." };
   const config = appleIapConfig();
   if (!config || !pointsPacksEnabled(await isAdmin(user.id))) return { ok: false, error: "In-app purchases aren't switched on yet." };
   try {
@@ -98,7 +98,7 @@ export async function confirmGooglePurchaseAction(
   purchaseToken: string,
 ): Promise<Result<{ points: number }>> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Log in to buy points." };
+  if (!user) return { ok: false, error: "Log in to buy SORZA Coins." };
   if (!googlePlayConfig() || !pointsPacksEnabled(await isAdmin(user.id))) {
     return { ok: false, error: "In-app purchases aren't switched on yet." };
   }

@@ -195,7 +195,7 @@ export function CommentSheet({
               type="button"
               onClick={onClose}
               aria-label="Close comments"
-              className="absolute right-3 top-3.5 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-foreground"
+              className="absolute right-2 top-2.5 flex h-10 w-10 items-center justify-center rounded-full text-muted hover:text-foreground"
             >
               <CloseIcon className="h-[18px] w-[18px]" />
             </button>

@@ -17,7 +17,7 @@ export function Callout({
   return (
     <div
       role={tone === "danger" ? "alert" : undefined}
-      className={`rounded-lg border px-3.5 py-2.5 text-sm ${TONE_CLASSES[tone]}`}
+      className={`rounded-[14px] border px-4 py-3 text-sm leading-snug ${TONE_CLASSES[tone]}`}
     >
       {children}
     </div>

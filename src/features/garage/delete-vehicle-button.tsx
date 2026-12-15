@@ -11,6 +11,7 @@ import { TrashIcon } from "@/components/ui/icons";
 export function DeleteVehicleButton({ vehicleId }: { vehicleId: string }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="relative" style={{ "--row-inset": "3.625rem" } as CSSProperties}>
@@ -19,20 +20,31 @@ export function DeleteVehicleButton({ vehicleId }: { vehicleId: string }) {
           <RowIcon color="var(--danger)">
             <TrashIcon />
           </RowIcon>
-          <p className="min-w-0 flex-1 text-[0.9375rem] text-danger">Delete this vehicle?</p>
+          <p className="min-w-0 flex-1 text-[0.9375rem] text-danger">{error ?? "Delete this vehicle?"}</p>
           <button
             type="button"
             disabled={isPending}
-            onClick={() => setIsConfirming(false)}
-            className="px-2 py-1 text-[0.875rem] font-medium text-muted"
+            onClick={() => {
+              setIsConfirming(false);
+              setError(null);
+            }}
+            className="h-10 px-2 text-[0.875rem] font-medium text-muted"
           >
             Cancel
           </button>
           <button
             type="button"
             disabled={isPending}
-            onClick={() => startTransition(() => deleteVehicleAction(vehicleId))}
-            className="rounded-full bg-danger px-3.5 py-1.5 text-[0.875rem] font-semibold text-white disabled:opacity-60"
+            onClick={() =>
+              startTransition(async () => {
+                setError(null);
+                // Success navigates away (the action redirects to the
+                // garage); only a failure comes back here.
+                const result = await deleteVehicleAction(vehicleId);
+                if (result?.error) setError(result.error);
+              })
+            }
+            className="h-9 rounded-full bg-danger px-4 text-[0.875rem] font-semibold text-white disabled:opacity-60"
           >
             {isPending ? "Deleting…" : "Delete"}
           </button>

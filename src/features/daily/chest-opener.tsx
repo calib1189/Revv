@@ -263,7 +263,9 @@ export function GarageOverlay({
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void openChest(chestDate).then((result) => {
+    // A dropped connection is a refusal too, not a door that never opens.
+    const request = openChest(chestDate).catch((): OpenChestResult => ({ error: "Couldn't open your garage. Try again." }));
+    void request.then((result) => {
       if (result.error !== null) {
         failed.current = true;
         setError(result.error);
@@ -411,9 +413,13 @@ export function GarageOverlay({
 
   function wear(item: StoreItem) {
     startTransition(async () => {
-      const result = await equipItemAction(item.category, item.id);
-      if (!result.error) setWearing(true);
-      else setError(result.error);
+      try {
+        const result = await equipItemAction(item.category, item.id);
+        if (!result.error) setWearing(true);
+        else setError(result.error);
+      } catch {
+        setError("Couldn't put that on. Try again from your profile.");
+      }
     });
   }
 

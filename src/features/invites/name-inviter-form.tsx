@@ -1,7 +1,7 @@
 "use client";
 
 import { REFERRAL_POINTS } from "@/lib/invites/rewards";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { nameInviterAction, type NameInviterState } from "@/features/invites/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,15 @@ export function NameInviterForm({ defaultValue = "", promoOnly = false }: { defa
   if (state.inviterUsername) return <InvitedBy username={state.inviterUsername} />;
 
   return (
-    <form action={formAction} className="glass-raised elev-1 rounded-[22px] p-4">
+    <form
+      // Dispatched by hand: a plain form action resets the fields after every
+      // submit, which wiped a mistyped code before the person could fix it.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className="glass-raised elev-1 rounded-[22px] p-4">
       {promoOnly && <input type="hidden" name="mode" value="promo" />}
       <label htmlFor="inviter" className="block text-[0.9375rem] font-semibold">
         {promoOnly ? "Got a promo code?" : "Got an invite or promo code?"}
@@ -47,7 +55,7 @@ export function NameInviterForm({ defaultValue = "", promoOnly = false }: { defa
           required
           className="min-w-0 flex-1"
         />
-        <Button type="submit" disabled={isPending} className="h-12 flex-shrink-0 px-5 font-semibold">
+        <Button type="submit" variant="secondary" disabled={isPending} className="h-12 flex-shrink-0 px-5 font-semibold">
           {isPending ? "Adding…" : "Add"}
         </Button>
       </div>

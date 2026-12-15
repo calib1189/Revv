@@ -111,8 +111,6 @@ export async function getMyBattleVote(
   return data?.vehicle_id ?? null;
 }
 
-/** Casts a vote as the signed-in user; RLS checks the battle is open,
- * the car is in it, and it isn't the voter's own battle. */
 /** When someone voted in battles, newest first: one vote per battle, and
  * a battle runs one Sorza day, so each is a day they showed up (the
  * streak, lib/daily/streak-days.ts). RLS returns only your own votes. */
@@ -131,6 +129,8 @@ export async function listMyBattleVoteTimes(
   return data.map((row) => row.created_at);
 }
 
+/** Casts a vote as the signed-in user; RLS checks the battle is open,
+ * the car is in it, and it isn't the voter's own battle. */
 export async function insertBattleVote(
   supabase: SupabaseClient<Database>,
   vote: { battleId: string; voterId: string; vehicleId: string },

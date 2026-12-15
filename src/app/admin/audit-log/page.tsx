@@ -1,43 +1,44 @@
 import { createClient } from "@/lib/supabase/server";
-import { getProfileByUserId } from "@/lib/db/profiles";
+import { getProfilesByIds } from "@/lib/db/profiles";
 import { listAuditLogs } from "@/lib/db/audit-logs";
 import { relativeTime } from "@/lib/format/relative-time";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LockIcon } from "@/components/ui/icons";
 
 export default async function AuditLogPage() {
   const supabase = await createClient();
   const logs = await listAuditLogs(supabase);
   const actorIds = [...new Set(logs.map((l) => l.actor_id).filter((id): id is string => Boolean(id)))];
-  const actors = await Promise.all(
-    actorIds.map((id) => getProfileByUserId(supabase, id)),
-  );
-  const usernameById = new Map(
-    actors.filter(Boolean).map((p) => [p!.id, p!.username]),
-  );
+  const actors = actorIds.length > 0 ? await getProfilesByIds(supabase, actorIds) : [];
+  const usernameById = new Map(actors.map((p) => [p.id, p.username]));
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Audit log</h1>
+    <PageShell width="2xl">
+      <PageHeader title="Audit log" description="Every admin action, newest first." />
 
       {logs.length === 0 ? (
-        <p className="text-sm text-muted">No admin actions recorded yet.</p>
+        <EmptyState card icon={<LockIcon />} title="Nothing yet" body="Admin actions are recorded here as they happen." />
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border">
+        <GroupedList>
           {logs.map((log) => (
-            <li key={log.id} className="px-4 py-3 text-sm">
-              <span className="font-medium">
-                @{log.actor_id ? (usernameById.get(log.actor_id) ?? "unknown") : "system"}
-              </span>{" "}
-              <span className="text-muted">{log.action}</span>
-              {log.target_type && (
-                <span className="text-muted"> · {log.target_type}</span>
-              )}
-              <span className="ml-2 text-xs text-muted" suppressHydrationWarning>
-                {relativeTime(log.created_at)}
-              </span>
-            </li>
+            <GroupedRow
+              key={log.id}
+              label={
+                <>
+                  <span className="font-medium">
+                    @{log.actor_id ? (usernameById.get(log.actor_id) ?? "unknown") : "system"}
+                  </span>{" "}
+                  <span className="text-muted">{log.action}</span>
+                </>
+              }
+              detail={log.target_type ?? undefined}
+              value={<span suppressHydrationWarning>{relativeTime(log.created_at)}</span>}
+            />
           ))}
-        </ul>
+        </GroupedList>
       )}
-    </div>
+    </PageShell>
   );
 }

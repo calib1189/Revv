@@ -2,9 +2,18 @@
 
 import { useState, useTransition } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { approveMeetupAction, rejectMeetupAction } from "@/features/meetups/actions";
 import { formatDateTime } from "@/lib/format/date";
+import {
+  AdminButton,
+  ErrorText,
+  InfoBlock,
+  ReviewActions,
+  ReviewCard,
+  SubmittedLine,
+  SubmitterLine,
+  safeHttpUrl,
+} from "@/features/admin/review-ui";
 
 export interface MeetupReviewRowData {
   meetupId: string;
@@ -29,107 +38,83 @@ export interface MeetupReviewRowData {
 export function MeetupReviewRow({ data }: { data: MeetupReviewRowData }) {
   const [isPending, startTransition] = useTransition();
   const [resolved, setResolved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (resolved) return null;
 
   function handle(action: "approve" | "reject") {
+    setError(null);
     startTransition(async () => {
-      if (action === "approve") await approveMeetupAction(data.meetupId);
-      else await rejectMeetupAction(data.meetupId);
-      setResolved(true);
+      try {
+        if (action === "approve") await approveMeetupAction(data.meetupId);
+        else await rejectMeetupAction(data.meetupId);
+        setResolved(true);
+      } catch {
+        setError("Couldn't save that. Try again.");
+      }
     });
   }
 
+  const source = safeHttpUrl(data.sharedSourceUrl);
+
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border p-4">
+    <ReviewCard>
       {data.photoUrls.length > 0 && (
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
           {data.photoUrls.map((url) => (
-            <div
-              key={url}
-              className="relative h-28 w-28 flex-shrink-0 overflow-hidden rounded-xl bg-fill"
-            >
-              <Image src={url} alt="" fill sizes="112px" className="object-cover" />
+            <div key={url} className="relative h-32 w-32 flex-shrink-0 overflow-hidden rounded-[14px] bg-fill">
+              <Image src={url} alt="" fill sizes="128px" className="object-cover" />
             </div>
           ))}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted">
-        <span>Submitted {formatDateTime(data.submittedAt)}</span>
-        <span className="font-mono text-[0.65rem] text-muted/70">{data.meetupId}</span>
+      <div className="flex flex-col gap-1.5">
+        <SubmittedLine at={data.submittedAt} id={data.meetupId} />
+        <p className="text-[1.0625rem] font-semibold leading-snug">{data.title}</p>
+        {data.description && <p className="whitespace-pre-wrap text-[0.9375rem] text-muted">{data.description}</p>}
       </div>
 
-      <div>
-        <p className="text-sm font-medium">{data.title}</p>
-        {data.description && (
-          <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{data.description}</p>
-        )}
-      </div>
-
-      <div className="rounded-xl bg-fill px-3 py-2.5 text-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">When &amp; where</p>
-        <p className="mt-0.5 font-medium">{formatDateTime(data.startsAt)}</p>
-        {data.repeatText && <p className="mt-0.5 text-accent">{data.repeatText}</p>}
-        <p className="mt-0.5 truncate text-muted">{data.locationName}</p>
-      </div>
+      <InfoBlock label="When and where">
+        <p className="font-semibold">{formatDateTime(data.startsAt)}</p>
+        {data.repeatText && <p className="text-accent">{data.repeatText}</p>}
+        <p className="truncate text-muted">{data.locationName}</p>
+      </InfoBlock>
 
       {data.sharedSourceUrl && (
-        <div className="rounded-xl bg-fill px-3 py-2.5 text-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Shared by a member, not the host</p>
-          <a
-            href={data.sharedSourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-0.5 block truncate text-accent hover:underline"
-          >
-            {data.sharedSourceUrl}
-          </a>
-          <p className="mt-1 text-xs text-muted">Check the post matches the date, time and place before approving.</p>
-        </div>
+        <InfoBlock label="Shared by a member, not the host">
+          {source ? (
+            <a href={source} target="_blank" rel="noopener noreferrer" className="block truncate text-accent">
+              {data.sharedSourceUrl}
+            </a>
+          ) : (
+            <p className="break-all text-danger">{data.sharedSourceUrl}</p>
+          )}
+          <p className="mt-1 text-[0.8125rem] text-muted">Check the post matches the date, time and place.</p>
+        </InfoBlock>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-        <Link href={`/u/${data.hostUsername}`} target="_blank" className="text-accent hover:underline">
-          @{data.hostUsername}
-        </Link>
-        <span>
-          Member since{" "}
-          {data.hostMemberSince ? formatDateTime(data.hostMemberSince) : "unknown"}
-        </span>
-        <span>
-          {data.priorMeetupCount === 0
-            ? "First meetup"
-            : `${data.priorMeetupCount} prior meetup${data.priorMeetupCount === 1 ? "" : "s"}`}
-          {data.priorRejectedCount > 0 && (
-            <span className="text-danger"> · {data.priorRejectedCount} rejected before</span>
-          )}
-        </span>
-      </div>
+      <SubmitterLine
+        username={data.hostUsername}
+        memberSince={data.hostMemberSince}
+        history={
+          data.priorMeetupCount === 0
+            ? "First meet"
+            : `${data.priorMeetupCount} earlier meet${data.priorMeetupCount === 1 ? "" : "s"}`
+        }
+        rejectedBefore={data.priorRejectedCount}
+      />
 
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-        <p className="text-xs text-muted">
-          {data.tierLabel} · ${(data.priceCents / 100).toFixed(0)}
-        </p>
-        <div className="flex flex-shrink-0 gap-3">
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handle("approve")}
-            className="text-sm font-medium text-success hover:underline disabled:opacity-60"
-          >
-            Approve
-          </button>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handle("reject")}
-            className="text-sm text-danger hover:underline disabled:opacity-60"
-          >
-            Reject
-          </button>
-        </div>
-      </div>
-    </li>
+      {error && <ErrorText>{error}</ErrorText>}
+
+      <ReviewActions note={`${data.tierLabel} · $${(data.priceCents / 100).toFixed(0)}`}>
+        <AdminButton tone="danger" disabled={isPending} onClick={() => handle("reject")}>
+          Reject
+        </AdminButton>
+        <AdminButton tone="approve" disabled={isPending} onClick={() => handle("approve")}>
+          {isPending ? "Saving…" : "Approve"}
+        </AdminButton>
+      </ReviewActions>
+    </ReviewCard>
   );
 }

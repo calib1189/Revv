@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonClassName } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Back to SORZA",
@@ -19,11 +20,11 @@ export default function TikTokReturnPage() {
       <p className="text-[0.9375rem] text-muted">Your score card went to TikTok. Open SORZA to keep going.</p>
       <a
         href="sorza://tiktok"
-        className="pressable inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 text-[1rem] font-semibold text-white"
+        className={buttonClassName("primary", "h-12 px-7 text-[1rem] font-semibold")}
       >
         Open SORZA
       </a>
-      <Link href="/get" className="text-[0.875rem] font-semibold text-accent">
+      <Link href="/get" className="py-2 text-[0.875rem] font-semibold text-accent">
         Don&apos;t have the app? Get SORZA
       </Link>
     </div>

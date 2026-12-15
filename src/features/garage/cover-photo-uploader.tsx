@@ -26,16 +26,17 @@ export function CoverPhotoUploader({
   const router = useRouter();
 
   async function handleFile(rawFile: File) {
-    const file = await compressImageIfNeeded(rawFile, MAX_IMAGE_BYTES);
-    const validationError = validateImageFile(file);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-
+    // Locked from the first moment (compressing a big photo takes a
+    // while), so a second tap can't start a second upload.
     setError(null);
     setIsUploading(true);
     try {
+      const file = await compressImageIfNeeded(rawFile, MAX_IMAGE_BYTES);
+      const validationError = validateImageFile(file);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
       const supabase = createClient();
       const uploaded = await uploadImage(supabase, userId, file, { moderate: true });
       const media = await createMedia(supabase, {

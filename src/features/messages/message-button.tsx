@@ -23,16 +23,22 @@ export function MessageButton({
         variant="secondary"
         className={className}
         disabled={isPending}
+        aria-busy={isPending}
         onClick={() =>
           startTransition(async () => {
+            setError(null);
             const result = await startConversationAction(userId);
             if (result?.error) setError(result.error);
           })
         }
       >
-        {isPending ? "…" : "Message"}
+        Message
       </Button>
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-1.5 text-center text-[0.8125rem] text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

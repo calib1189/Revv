@@ -11,8 +11,9 @@ import { Avatar } from "@/features/feed/avatar";
 import { GroupedList, GroupedRow, SectionTitle } from "@/components/ui/grouped-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ClockIcon } from "@/components/ui/icons";
+import { PageShell } from "@/components/ui/page-header";
+import { isUuid } from "@/lib/validation/uuid";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STRIP_DAYS = 30;
 const TIMELINE_LIMIT = 60;
 
@@ -56,7 +57,7 @@ function describeItem(item: TimelineItem): { label: string; detail: string } {
  * someone in Users or Activity opens. */
 export default async function AdminUserActivityPage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;
-  if (!UUID.test(userId)) notFound();
+  if (!isUuid(userId)) notFound();
 
   const supabase = await createClient();
   const [profile, events] = await Promise.all([
@@ -87,7 +88,7 @@ export default async function AdminUserActivityPage({ params }: { params: Promis
   ];
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
+    <PageShell width="2xl">
       <div className="mb-6 flex items-center gap-4">
         <Avatar username={profile.username} avatarUrl={avatarUrl} className="h-16 w-16 flex-shrink-0 text-xl" />
         <div className="min-w-0">
@@ -122,7 +123,7 @@ export default async function AdminUserActivityPage({ params }: { params: Promis
         </div>
       </div>
 
-      <div className="mb-8 grid grid-cols-4 gap-2">
+      <div className="mb-8 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {stats.map(({ label, value }) => (
           <div key={label} className="glass-raised elev-1 rounded-[18px] px-3 py-3.5">
             <p className="numeral text-[1.375rem] leading-none">{value.toLocaleString("en-US")}</p>
@@ -180,6 +181,6 @@ export default async function AdminUserActivityPage({ params }: { params: Promis
           Messages are private, so time spent only in DMs doesn&apos;t show here.
         </p>
       </section>
-    </div>
+    </PageShell>
   );
 }

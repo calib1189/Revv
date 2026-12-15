@@ -69,6 +69,9 @@ export function MemberRow({
 }) {
   const [role, setRole] = useState(member.role);
   const [removed, setRemoved] = useState(false);
+  // Remove takes two taps: one stray tap shouldn't drop someone from the crew.
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   if (removed) return null;
@@ -78,22 +81,31 @@ export function MemberRow({
   function handleRoleChange(next: CrewMemberRole) {
     const previous = role;
     setRole(next);
+    setError(null);
     startTransition(async () => {
       try {
         await updateMemberRoleAction(member.id, crewId, next, previous);
       } catch {
         setRole(previous);
+        setError("Couldn't change their role.");
       }
     });
   }
 
   function handleRemove() {
+    if (!confirmingRemove) {
+      setConfirmingRemove(true);
+      return;
+    }
+    setConfirmingRemove(false);
     setRemoved(true);
+    setError(null);
     startTransition(async () => {
       try {
         await removeMemberAction(member.id, crewId, member.user_id);
       } catch {
         setRemoved(false);
+        setError("Couldn't remove them.");
       }
     });
   }
@@ -134,6 +146,11 @@ export function MemberRow({
             </span>
           )}
         </div>
+        {error && (
+          <p role="alert" className="mt-0.5 text-[0.75rem] text-danger">
+            {error}
+          </p>
+        )}
       </div>
 
       {canManage && !isCrewOwner && (
@@ -143,7 +160,7 @@ export function MemberRow({
               value={role}
               onChange={(e) => handleRoleChange(e.target.value as CrewMemberRole)}
               aria-label={`Role for ${username}`}
-              className="glass-inset rounded-[10px] px-2 py-1 text-foreground focus:outline-none"
+              className="glass-inset h-9 rounded-[10px] px-2 text-[0.8125rem] text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               <option value="member">Member</option>
               <option value="admin">Admin</option>
@@ -152,10 +169,12 @@ export function MemberRow({
           ) : null}
           <button
             type="button"
-            className="px-1.5 py-1 text-[0.8125rem] font-medium text-danger"
+            className="-mr-1.5 flex h-11 items-center px-1.5 text-[0.8125rem] font-medium text-danger"
             onClick={handleRemove}
+            onBlur={() => setConfirmingRemove(false)}
+            aria-label={confirmingRemove ? `Confirm removing ${username}` : `Remove ${username}`}
           >
-            Remove
+            {confirmingRemove ? "Confirm" : "Remove"}
           </button>
         </div>
       )}

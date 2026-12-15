@@ -20,9 +20,26 @@ import { insertAdminGrant } from "@/lib/db/points";
 import { GIFT_MAX, giftSourceId, parseGiftAmount } from "@/lib/points/gift";
 import { reviewShareProof } from "@/lib/db/share-proofs";
 import { SHARE_BONUS, SHARE_BONUS_PATH } from "@/lib/promo/share-bonus";
+import { isUuid } from "@/lib/validation/uuid";
+
+/* Every action here is admin-only (requireAdmin), but its arguments still
+ * arrive from the browser: ids have to be ids and statuses one of the
+ * known ones before anything is written or logged. */
+const REVIEW_STATUSES = ["approved", "rejected"] as const;
+type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+const REMOVABLE_TARGETS = ["post", "comment", "vehicle", "shop_review", "daily_submission", "rating_reason", "profile"] as const;
+
+function assertId(value: unknown): asserts value is string {
+  if (!isUuid(value)) throw new Error("Invalid id.");
+}
+
+function assertReviewStatus(value: unknown): asserts value is ReviewStatus {
+  if (!REVIEW_STATUSES.includes(value as ReviewStatus)) throw new Error("Invalid status.");
+}
 
 export async function dismissReportAction(reportId: string): Promise<void> {
   const { supabase, userId } = await requireAdmin();
+  assertId(reportId);
   await updateReportStatus(supabase, reportId, "dismissed");
   await createAuditLog(supabase, {
     actorId: userId,
@@ -39,6 +56,9 @@ export async function removeReportedContentAction(
   targetId: string,
 ): Promise<void> {
   const { supabase, userId } = await requireAdmin();
+  assertId(reportId);
+  assertId(targetId);
+  if (!(REMOVABLE_TARGETS as readonly string[]).includes(targetType)) throw new Error("Invalid report target.");
 
   if (targetType === "post") {
     await deletePost(supabase, targetId);
@@ -75,6 +95,7 @@ export async function removeReportedContentAction(
  * replacement for it. */
 export async function banUserAction(userId: string): Promise<void> {
   const { supabase, userId: actorId } = await requireAdmin();
+  assertId(userId);
   await setUserBanned(supabase, userId, true);
   await createAuditLog(supabase, {
     actorId,
@@ -83,10 +104,12 @@ export async function banUserAction(userId: string): Promise<void> {
     targetId: userId,
   });
   revalidatePath("/admin/reports");
+  revalidatePath("/admin/users");
 }
 
 export async function unbanUserAction(userId: string): Promise<void> {
   const { supabase, userId: actorId } = await requireAdmin();
+  assertId(userId);
   await setUserBanned(supabase, userId, false);
   await createAuditLog(supabase, {
     actorId,
@@ -95,6 +118,7 @@ export async function unbanUserAction(userId: string): Promise<void> {
     targetId: userId,
   });
   revalidatePath("/admin/reports");
+  revalidatePath("/admin/users");
 }
 
 /** Grants/revokes the "Verified" checkmark — the account-level SORZA
@@ -103,6 +127,8 @@ export async function unbanUserAction(userId: string): Promise<void> {
  * ever reachable through this admin action. */
 export async function setUserVerifiedAction(userId: string, verified: boolean): Promise<void> {
   const { supabase, userId: actorId } = await requireAdmin();
+  assertId(userId);
+  if (typeof verified !== "boolean") throw new Error("Invalid value.");
   await setUserVerified(supabase, userId, verified);
   await createAuditLog(supabase, {
     actorId,
@@ -118,6 +144,8 @@ export async function setUserVerifiedAction(userId: string, verified: boolean): 
  * UI is what does. */
 export async function setUserFounderAction(userId: string, isFounder: boolean): Promise<void> {
   const { supabase, userId: actorId } = await requireAdmin();
+  assertId(userId);
+  if (typeof isFounder !== "boolean") throw new Error("Invalid value.");
   await setUserFounder(supabase, userId, isFounder);
   await createAuditLog(supabase, {
     actorId,
@@ -138,6 +166,8 @@ export async function setOwnershipVerificationStatusAction(
   rawReason?: string | null,
 ): Promise<{ error: string | null }> {
   const { supabase, userId } = await requireAdmin();
+  if (!isUuid(vehicleId) || !REVIEW_STATUSES.includes(status)) return { error: "That car couldn't be found." };
+  if (rawReason != null && typeof rawReason !== "string") return { error: "Invalid message." };
   const { reason, error: reasonError } = normalizeRejectionReason(status === "rejected" ? rawReason : null);
   if (reasonError) return { error: reasonError };
 
@@ -198,6 +228,8 @@ export async function setBusinessVerificationStatusAction(
   status: "approved" | "rejected",
 ): Promise<void> {
   const { supabase, userId } = await requireAdmin();
+  assertId(businessProfileId);
+  assertReviewStatus(status);
   await updateBusinessProfile(supabase, businessProfileId, { verification_status: status });
   await createAuditLog(supabase, {
     actorId: userId,
@@ -214,6 +246,8 @@ export async function setBusinessVerificationStatusAction(
  * unique key) and tells them; turning it down tells them to try again. */
 export async function reviewShareProofAction(proofId: string, status: "approved" | "rejected"): Promise<void> {
   const { supabase, userId } = await requireAdmin();
+  assertId(proofId);
+  assertReviewStatus(status);
   const proof = await reviewShareProof(supabase, proofId, { status, reviewerId: userId });
   if (!proof) return revalidatePath("/admin/share-proofs");
 
@@ -250,6 +284,7 @@ export async function reviewShareProofAction(proofId: string, status: "approved"
  * own source id, so each send pays. Returns the amount sent. */
 export async function sendCoinsAction(recipientId: string, amountInput: number): Promise<number> {
   const { supabase, userId } = await requireAdmin();
+  assertId(recipientId);
   const amount = parseGiftAmount(amountInput);
   if (amount === null) throw new Error(`Send between 1 and ${GIFT_MAX.toLocaleString("en-US")} Coins.`);
 

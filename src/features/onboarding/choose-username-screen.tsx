@@ -160,7 +160,7 @@ export function ChooseUsernameScreen({ suggestion }: { suggestion: string | null
 
         <form action={signOut} className="mt-auto pt-10 text-center">
           <PushTokenField />
-          <button type="submit" className="px-3 py-2 text-[0.875rem] font-medium text-muted">
+          <button type="submit" className="min-h-11 px-4 text-[0.875rem] font-medium text-muted">
             Wrong account? Sign out
           </button>
         </form>

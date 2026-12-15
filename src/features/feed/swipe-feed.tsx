@@ -99,6 +99,10 @@ export function SwipeFeed({
   // "load more" still in flight when the viewer refreshed would append
   // the old list's next page onto the fresh one.
   const generationRef = useRef(0);
+  // Bumped a few seconds after a page fails to load, which re-arms the
+  // observer below: without it a failed page left the sentinel on screen
+  // with nothing to fire it again, and the feed just ended there.
+  const [loadRetry, setLoadRetry] = useState(0);
 
   // Today's battle leads the feed until you've voted. Voting in this open
   // feed (or on the battle page) doesn't rebuild it, so once you have, the
@@ -179,6 +183,8 @@ export function SwipeFeed({
         setRefreshedOnce(true);
         scrollContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
       })
+      // Offline or a server hiccup: the posts already loaded stay.
+      .catch(() => {})
       .finally(() => {
         if (generation === generationRef.current) {
           setIsLoading(false);
@@ -230,6 +236,10 @@ export function SwipeFeed({
               });
               setHasMore(next.length > 0);
             })
+            .catch(() => {
+              if (generation !== generationRef.current) return;
+              window.setTimeout(() => setLoadRetry((n) => n + 1), 3000);
+            })
             .finally(() => {
               if (generation === generationRef.current) setIsLoading(false);
             });
@@ -240,7 +250,7 @@ export function SwipeFeed({
     observer.observe(sentinel);
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts, hasMore, category]);
+  }, [posts, hasMore, category, loadRetry]);
 
   function justRatedAt(index: number): JustRatedSlideData | null {
     // Already shown before the refresh, so they'd be repeats.
@@ -256,8 +266,13 @@ export function SwipeFeed({
     setPosts((prev) => prev.filter((p) => p.authorId !== authorId));
   }
 
+  function handleDeleted(postId: string) {
+    setPosts((prev) => prev.filter((p) => p.post.id !== postId));
+  }
+
   function handleCategoryChange(next: VehicleCategory | null) {
     if (next === category) return;
+    const previous = category;
     const generation = ++generationRef.current;
     setCategory(next);
     setIsLoading(true);
@@ -266,6 +281,10 @@ export function SwipeFeed({
         if (generation !== generationRef.current) return;
         setPosts(fresh);
         setHasMore(fresh.length > 0);
+      })
+      // Didn't load: the chip goes back to what's actually showing.
+      .catch(() => {
+        if (generation === generationRef.current) setCategory(previous);
       })
       .finally(() => {
         if (generation === generationRef.current) setIsLoading(false);
@@ -367,7 +386,7 @@ export function SwipeFeed({
               {category === null && justRatedAt(index) && (
                 <JustRatedSlide data={justRatedAt(index)!} slideHeight={feedHeight} />
               )}
-              <SwipeSlide data={post} slideHeight={feedHeight} onBlocked={handleBlocked} />
+              <SwipeSlide data={post} slideHeight={feedHeight} onBlocked={handleBlocked} onDeleted={handleDeleted} />
             </div>
           ))}
           {/* A short feed that's run out still shows the rest at the end,

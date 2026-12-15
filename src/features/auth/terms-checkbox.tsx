@@ -39,7 +39,7 @@ export function TermsCheckbox({
         <span className="text-[0.8125rem] leading-relaxed text-muted">
           I agree to SORZA&apos;s{" "}
           <Link href="/legal/terms" className="font-medium text-accent">
-            Terms of Use
+            Terms of Service
           </Link>
           , including the zero-tolerance policy for objectionable content and abusive users, and the{" "}
           <Link href="/legal/privacy" className="font-medium text-accent">

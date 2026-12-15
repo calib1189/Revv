@@ -6,10 +6,11 @@ import { listVehiclesByOwner } from "@/lib/db/vehicles";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { listActiveBuildsByVehicleIds } from "@/lib/db/builds";
 import { listBuildPartsForBuilds } from "@/lib/db/build-parts";
+import { calculateBudgetSummary } from "@/lib/builds/budget";
 import { VehicleBay } from "@/features/garage/vehicle-bay";
 import { GarageStatPanel } from "@/features/garage/garage-stat-panel";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { BrushIcon, PlusIcon, WheelIcon, StarIcon, GemIcon, WrenchIcon, StorefrontIcon } from "@/components/ui/icons";
 import { GarageShowroom } from "@/features/garage/garage-showroom";
 import { formatCompactNumber } from "@/lib/format/compact-number";
@@ -46,15 +47,20 @@ export async function GaragePageContent({
         <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em] sm:text-[2.75rem]">
           Garage
         </h1>
-        <div className="glass-raised elev-2 mt-6 flex flex-col items-center justify-center gap-4 rounded-[28px] px-6 py-20 text-center">
-          <p className="text-lg font-medium">Log in to see your garage</p>
-          <p className="max-w-xs text-sm text-muted">
-            Track every mod, photo, and build on your own vehicles.
-          </p>
-          <Link href="/login?next=/garage">
-            <Button>Log in</Button>
-          </Link>
-        </div>
+        <EmptyState
+          card
+          className="mt-6"
+          title="Log in to see your garage"
+          body="Track every mod, photo, and build on your own vehicles."
+          action={
+            <Link
+              href="/login?next=/garage"
+              className="pressable inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-[0.9375rem] font-semibold text-accent-foreground"
+            >
+              Log in
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -87,10 +93,10 @@ export async function GaragePageContent({
       const buildIds = [...activeBuildByVehicle.values()].map((b) => b.id);
       const parts = await listBuildPartsForBuilds(supabase, buildIds);
       modCount = parts.length;
-      investedCents = parts.reduce(
-        (sum, p) => sum + (p.price_cents ?? 0) + (p.install_cost_cents ?? 0),
-        0,
-      );
+      // Money actually put in: ordered and installed parts, the same
+      // figure each car's budget card calls "Total invested". Planned
+      // parts haven't been bought yet, so they don't count.
+      investedCents = calculateBudgetSummary(parts, null).spentCents;
     } catch (err) {
       console.error("Garage parts aggregate failed:", err);
     }

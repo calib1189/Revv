@@ -50,8 +50,12 @@ export function ShareBonusPromo() {
       </ul>
 
       <div className="mt-6 flex flex-col gap-2">
-        <Link href={SHARE_BONUS_PATH} onClick={() => setOpen(false)}>
-          <Button className="h-12 w-full text-[1rem] font-semibold">Send my proof</Button>
+        <Link
+          href={SHARE_BONUS_PATH}
+          onClick={() => setOpen(false)}
+          className="pressable flex h-12 w-full items-center justify-center rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground"
+        >
+          Send my proof
         </Link>
         <Button variant="ghost" onClick={() => setOpen(false)} className="h-11 w-full text-[0.9375rem] text-muted">
           I&apos;ll post first

@@ -40,6 +40,11 @@ export function EditBioForm({ initialBio }: { initialBio: string | null }) {
       <Button type="submit" disabled={isPending} className="h-12 w-full font-semibold">
         {isPending ? "Saving…" : "Save Bio"}
       </Button>
+      {state.saved && !isPending && (
+        <p role="status" className="text-center text-[0.8125rem] text-muted">
+          Bio saved.
+        </p>
+      )}
     </form>
   );
 }

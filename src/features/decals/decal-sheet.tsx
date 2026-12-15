@@ -28,9 +28,9 @@ export function useDecalOrder(vehicleId: string) {
   async function order() {
     setBusy(true);
     setError(null);
-    const result = await startDecalOrderAction(vehicleId);
-    if (!result.ok) {
-      setError(result.error);
+    const result = await startDecalOrderAction(vehicleId).catch(() => null);
+    if (!result?.ok) {
+      setError(result?.error ?? "Couldn't start checkout. Check your connection and try again.");
       setBusy(false);
       return;
     }

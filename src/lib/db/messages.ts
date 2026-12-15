@@ -5,6 +5,11 @@ import { DM_MEDIA_BUCKET, type MessageAttachment } from "@/lib/messages/attachme
 
 export type Message = Database["public"]["Tables"]["messages"]["Row"];
 
+/** A thread's newest messages, oldest first. Read newest-first and
+ * capped: PostgREST stops at 1000 rows, so an ascending read of a long
+ * thread returned its oldest 1000 and silently dropped the latest ones. */
+export const THREAD_MESSAGE_LIMIT = 500;
+
 export async function listMessages(
   supabase: SupabaseClient<Database>,
   conversationId: string,
@@ -13,10 +18,11 @@ export async function listMessages(
     .from("messages")
     .select("*")
     .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: false })
+    .limit(THREAD_MESSAGE_LIMIT);
 
   if (error) throw error;
-  return data;
+  return data.reverse();
 }
 
 export async function sendMessage(
@@ -80,20 +86,51 @@ export async function getLastMessageForConversations(
   const result = new Map<string, Message>();
   if (conversationIds.length === 0) return result;
 
-  const { data, error } = await supabase
-    .from("messages")
-    .select("*")
-    .in("conversation_id", conversationIds)
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  for (const message of data) {
-    if (!result.has(message.conversation_id)) {
-      result.set(message.conversation_id, message);
+  // This used to read every message of every conversation to pick out
+  // the newest of each: all of a user's DM history on every inbox load,
+  // and past 1000 rows the cut-off left older chats with no last message.
+  // Now one capped read covers the active chats, and any chat it missed
+  // gets its own newest message. Ids go in chunks so the URL stays short.
+  for (let i = 0; i < conversationIds.length; i += ID_CHUNK) {
+    const chunk = conversationIds.slice(i, i + ID_CHUNK);
+    const { data, error } = await supabase
+      .from("messages")
+      .select("*")
+      .in("conversation_id", chunk)
+      .order("created_at", { ascending: false })
+      .limit(RECENT_MESSAGES);
+    if (error) throw error;
+    for (const message of data) {
+      if (!result.has(message.conversation_id)) result.set(message.conversation_id, message);
     }
+  }
+
+  const missing = conversationIds.filter((id) => !result.has(id));
+  for (let i = 0; i < missing.length; i += PARALLEL_LOOKUPS) {
+    const found = await Promise.all(
+      missing.slice(i, i + PARALLEL_LOOKUPS).map(async (id) => {
+        const { data, error } = await supabase
+          .from("messages")
+          .select("*")
+          .eq("conversation_id", id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        return data;
+      }),
+    );
+    for (const message of found) if (message) result.set(message.conversation_id, message);
   }
   return result;
 }
+
+/** Conversation ids per request: ~37 characters each in the URL. */
+const ID_CHUNK = 150;
+/** Newest messages read across a chunk of chats before falling back to
+ * one read per remaining chat. */
+const RECENT_MESSAGES = 300;
+const PARALLEL_LOOKUPS = 12;
 
 /** Unread messages across all of a user's conversations, in one query.
  * RLS only lets a user read messages in conversations they're part of,

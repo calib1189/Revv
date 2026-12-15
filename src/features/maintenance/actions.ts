@@ -19,8 +19,10 @@ function readFields(formData: FormData) {
   return {
     kind: String(formData.get("kind") ?? ""),
     performedAt: String(formData.get("performedAt") ?? ""),
-    mileage: String(formData.get("mileage") ?? ""),
-    cost: String(formData.get("cost") ?? ""),
+    // "45,000" and "$1,200" are how people type these; the validator
+    // wants plain numbers (the mod form's money fields already allow both).
+    mileage: String(formData.get("mileage") ?? "").replace(/[,\s]/g, ""),
+    cost: String(formData.get("cost") ?? "").replace(/[$,\s]/g, ""),
     notes: String(formData.get("notes") ?? ""),
   };
 }
@@ -40,14 +42,19 @@ export async function createMaintenanceAction(
   if (error) return { error };
 
   const supabase = await createClient();
-  await createMaintenanceRecord(supabase, {
-    vehicle_id: vehicleId,
-    kind: fields.kind.trim(),
-    performed_at: fields.performedAt,
-    mileage: fields.mileage.trim() ? Number(fields.mileage) : null,
-    cost_cents: dollarsToCents(fields.cost),
-    notes: fields.notes.trim() || null,
-  });
+  try {
+    await createMaintenanceRecord(supabase, {
+      vehicle_id: vehicleId,
+      kind: fields.kind.trim(),
+      performed_at: fields.performedAt,
+      mileage: fields.mileage.trim() ? Number(fields.mileage) : null,
+      cost_cents: dollarsToCents(fields.cost),
+      notes: fields.notes.trim() || null,
+    });
+  } catch (err) {
+    console.error("createMaintenanceRecord failed:", err);
+    return { error: "Couldn't add that record. Check your connection and try again." };
+  }
 
   revalidatePath(`/garage/${vehicleId}`);
   return { error: null };
@@ -65,13 +72,18 @@ export async function updateMaintenanceAction(
   if (error) return { error };
 
   const supabase = await createClient();
-  await updateMaintenanceRecord(supabase, recordId, {
-    kind: fields.kind.trim(),
-    performed_at: fields.performedAt,
-    mileage: fields.mileage.trim() ? Number(fields.mileage) : null,
-    cost_cents: dollarsToCents(fields.cost),
-    notes: fields.notes.trim() || null,
-  });
+  try {
+    await updateMaintenanceRecord(supabase, recordId, {
+      kind: fields.kind.trim(),
+      performed_at: fields.performedAt,
+      mileage: fields.mileage.trim() ? Number(fields.mileage) : null,
+      cost_cents: dollarsToCents(fields.cost),
+      notes: fields.notes.trim() || null,
+    });
+  } catch (err) {
+    console.error("updateMaintenanceRecord failed:", err);
+    return { error: "Couldn't save that record. Check your connection and try again." };
+  }
 
   revalidatePath(`/garage/${vehicleId}`);
   return { error: null };

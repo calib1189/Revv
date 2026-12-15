@@ -31,11 +31,22 @@ import { isMeetupRepeat, isValidTimeZone } from "@/lib/meetups/recurrence";
 import { rollRepeatingMeetup } from "@/lib/db/meetups";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sendPushToUser } from "@/lib/push/send";
+import { SITE_URL } from "@/lib/site-url";
 
-export async function deleteMeetupAction(meetupId: string): Promise<void> {
-  const { supabase } = await requireUser();
-  await deleteMeetup(supabase, meetupId);
+/** The host takes their own meet down. RLS (0043) only lets the host
+ * delete it; the check here turns anyone else's attempt (which RLS would
+ * silently skip) into a real refusal instead of a fake success. */
+export async function deleteMeetupAction(meetupId: string): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  try {
+    const meetup = await getMeetupById(supabase, meetupId);
+    if (!meetup || meetup.host_id !== user.id) return { error: "Only the host can delete this meet." };
+    await deleteMeetup(supabase, meetupId);
+  } catch {
+    return { error: "Couldn't delete it. Try again." };
+  }
   revalidatePath("/discover");
+  return {};
 }
 
 export interface CreateMeetupDraftResult {
@@ -174,7 +185,7 @@ export async function createMeetupCheckoutAction({
   // Native never reaches this action at all anymore — meetup creation
   // on the app is a NativeCheckoutGate handoff to the web, so this only
   // ever needs plain web URLs.
-  const origin = (await headers()).get("origin");
+  const origin = (await headers()).get("origin") ?? SITE_URL;
   const successUrl = `${origin}/discover?success=1`;
   const cancelUrl = `${origin}/discover`;
 
@@ -233,6 +244,9 @@ export async function approveMeetupAction(meetupId: string): Promise<void> {
   // Fetched before the update so the push below has the host and title
   // to work with — updateMeetupStatus itself returns nothing.
   const meetup = await getMeetupById(supabase, meetupId);
+  // Only a meet waiting for review can go live: never an unpaid, rejected
+  // or already-handled one (stale card, double tap).
+  if (!meetup || meetup.status !== "pending_review") return;
   await updateMeetupStatus(supabase, meetupId, "active");
   await createAuditLog(supabase, {
     actorId: userId,
@@ -242,18 +256,17 @@ export async function approveMeetupAction(meetupId: string): Promise<void> {
   });
   revalidatePath("/admin/meetups");
   revalidatePath("/discover");
-  if (meetup) {
-    await sendPushToUser(meetup.host_id, {
-      title: "SORZA",
-      body: `Your meet "${meetup.title}" was approved — it's live in Discover`,
-      url: `/discover/${meetupId}`,
-    }, "updates");
-  }
+  await sendPushToUser(meetup.host_id, {
+    title: "SORZA",
+    body: `Your meet "${meetup.title}" was approved — it's live in Discover`,
+    url: `/discover/${meetupId}`,
+  }, "updates");
 }
 
 export async function rejectMeetupAction(meetupId: string): Promise<void> {
   const { supabase, userId } = await requireAdmin();
   const meetup = await getMeetupById(supabase, meetupId);
+  if (!meetup || meetup.status !== "pending_review") return;
   await updateMeetupStatus(supabase, meetupId, "rejected");
   await createAuditLog(supabase, {
     actorId: userId,

@@ -12,7 +12,8 @@ import { loadStoryTray, type TrayPerson } from "@/lib/stories/load";
 import { NOTIFICATION_VERBS } from "@/lib/notifications/verbs";
 import { byLatestActivity, conversationStatus, summarizeNotifications } from "@/lib/inbox/summary";
 import { StoryTray } from "@/features/stories/story-tray";
-import { BellIcon, BoltIcon, SearchIcon } from "@/components/ui/icons";
+import { BellIcon, BoltIcon, ChatBubbleIcon, SearchIcon } from "@/components/ui/icons";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Chip, ConversationRow, PinnedRow } from "@/features/inbox/inbox-rows";
 
 type Filter = "all" | "unread";
@@ -133,11 +134,17 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
         ))}
       </ul>
 
-      {shown.length === 0 && (
-        <p className="px-6 pt-8 text-center text-[0.9375rem] text-muted">
-          {filter === "unread" ? "You're all caught up." : "No messages yet. Start one from anyone's profile."}
-        </p>
-      )}
+      {shown.length === 0 &&
+        (filter === "unread" ? (
+          <EmptyState className="pt-12" title="You're all caught up" body="No unread messages." />
+        ) : (
+          <EmptyState
+            className="pt-12"
+            icon={<ChatBubbleIcon />}
+            title="No messages yet"
+            body="Start one from anyone's profile."
+          />
+        ))}
     </div>
   );
 }

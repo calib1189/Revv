@@ -135,9 +135,14 @@ export function PushOptIn() {
         setStatus("denied");
         return;
       }
-      const registration = await navigator.serviceWorker.register("/sw.js");
-      const existing = await registration.pushManager.getSubscription();
-      setStatus(existing ? "on" : "off");
+      try {
+        const registration = await navigator.serviceWorker.register("/sw.js");
+        const existing = await registration.pushManager.getSubscription();
+        setStatus(existing ? "on" : "off");
+      } catch {
+        // A failed registration used to leave the spinner up for good.
+        setStatus("off");
+      }
     })();
   }, []);
 
@@ -162,6 +167,8 @@ export function PushOptIn() {
       if (result.ok) setStatus("on");
       else if (result.reason === "denied") setStatus("denied");
       else setError(result.detail && result.detail !== "not supported" ? result.detail : "Couldn't enable notifications. Try again.");
+    } catch {
+      setError("Couldn't enable notifications. Try again.");
     } finally {
       setIsPending(false);
     }
@@ -234,7 +241,7 @@ export function PushOptIn() {
   return (
     <div>
       <div className="glass-raised elev-1 flex min-h-[52px] items-center gap-3 rounded-[22px] px-4 py-2.5">
-        <span className="min-w-0 flex-1 text-[0.9375rem]">Push Notifications</span>
+        <span className="min-w-0 flex-1 text-[0.9375rem]">Push notifications</span>
         {status === "loading" ? (
           <Spinner className="h-5 w-5 text-muted" />
         ) : (

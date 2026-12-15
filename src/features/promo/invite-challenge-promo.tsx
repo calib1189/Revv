@@ -67,10 +67,12 @@ export function InviteChallengePromo({ url, username, lastDay }: { url: string; 
           <ShareIcon className="h-4.5 w-4.5" />
           {copied ? "Link copied" : "Share my invite link"}
         </Button>
-        <Link href={INVITE_CHALLENGE_PATH} onClick={() => setOpen(false)}>
-          <Button variant="ghost" className="h-11 w-full text-[0.9375rem] text-muted">
-            See the details
-          </Button>
+        <Link
+          href={INVITE_CHALLENGE_PATH}
+          onClick={() => setOpen(false)}
+          className="pressable flex h-11 w-full items-center justify-center rounded-full text-[0.9375rem] font-medium text-muted"
+        >
+          See the details
         </Link>
       </div>
     </Sheet>

@@ -106,10 +106,11 @@ export async function updateBusinessDetailsAction(input: BusinessDetailsInput): 
       website_url: website.value,
       instagram: instagram.value,
     });
-  } catch {
-    return {
-      error: "Couldn't save. If this keeps happening, migration 0101 may not be applied yet.",
-    };
+  } catch (err) {
+    // 0101 not applied yet is the usual cause; that's for the logs, not
+    // the shop owner.
+    console.error("updateBusinessDetailsAction failed:", err);
+    return { error: "Couldn't save your details. Try again." };
   }
 
   revalidatePath(`/settings/business/${profile.id}`);

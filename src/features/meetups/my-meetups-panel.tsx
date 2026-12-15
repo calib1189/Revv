@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CloseIcon, EyeIcon, GemIcon } from "@/components/ui/icons";
+import { EyeIcon, GemIcon } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
 import { getMyMeetupsAction, type MeetupWithViewCount } from "@/features/meetups/actions";
 import { MEETUP_TIERS, type MeetupTier } from "@/lib/db/meetups";
 import { RANK_TEXT_COLORS } from "@/lib/rating/rank";
@@ -67,68 +69,67 @@ function MeetupRow({ item }: { item: MeetupWithViewCount }) {
 export function MyMeetupsPanel({ onClose }: { onClose: () => void }) {
   const [state, setState] = useState<
     | { status: "loading" }
+    | { status: "error" }
     | { status: "requires-auth" }
     | { status: "ready"; meetups: MeetupWithViewCount[] }
   >({ status: "loading" });
 
   useEffect(() => {
     let cancelled = false;
-    getMyMeetupsAction().then((response) => {
-      if (cancelled) return;
-      setState(
-        response.requiresAuth
-          ? { status: "requires-auth" }
-          : { status: "ready", meetups: response.meetups },
-      );
-    });
+    getMyMeetupsAction()
+      .then((response) => {
+        if (cancelled) return;
+        setState(
+          response.requiresAuth
+            ? { status: "requires-auth" }
+            : { status: "ready", meetups: response.meetups },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setState({ status: "error" });
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/80 backdrop-blur-sm sm:items-center sm:justify-center sm:p-4">
-      <div className="glass-raised flex w-full flex-1 flex-col overflow-hidden sm:max-h-[70vh] sm:max-w-lg sm:flex-none sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:pt-4">
-          <h2 className="text-base font-semibold">My meetups</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-foreground"
+    <Sheet open onClose={onClose} title="My meets">
+      {state.status === "loading" && (
+        <div className="flex justify-center py-12" aria-busy="true" aria-label="Loading">
+          <Spinner className="h-5 w-5 text-muted" />
+        </div>
+      )}
+
+      {state.status === "error" && (
+        <p role="alert" className="py-12 text-center text-[0.875rem] text-muted">
+          Couldn&apos;t load your meets. Close this and try again.
+        </p>
+      )}
+
+      {state.status === "requires-auth" && (
+        <div className="flex flex-col items-center gap-4 py-10 text-center">
+          <p className="max-w-xs text-[0.875rem] text-muted">Log in to see how your meetups are performing.</p>
+          <Link
+            href="/login?next=/discover"
+            className="pressable inline-flex h-11 items-center rounded-full bg-accent px-6 text-[0.9375rem] font-semibold text-accent-foreground"
           >
-            <CloseIcon className="h-4 w-4" />
-          </button>
+            Log in
+          </Link>
         </div>
+      )}
 
-        <div className="flex-1 overflow-y-auto p-4">
-          {state.status === "loading" && <p className="text-sm text-muted">Loading…</p>}
+      {state.status === "ready" && state.meetups.length === 0 && (
+        <p className="py-12 text-center text-[0.875rem] text-muted">You haven&apos;t posted a meetup yet.</p>
+      )}
 
-          {state.status === "requires-auth" && (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <p className="text-sm text-muted">Log in to see how your meetups are performing.</p>
-              <Link
-                href="/login"
-                className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
-              >
-                Log in
-              </Link>
-            </div>
-          )}
-
-          {state.status === "ready" && state.meetups.length === 0 && (
-            <p className="py-10 text-center text-sm text-muted">You haven&apos;t posted a meetup yet.</p>
-          )}
-
-          {state.status === "ready" && state.meetups.length > 0 && (
-            <div className="flex flex-col gap-3">
-              {state.meetups.map((item) => (
-                <MeetupRow key={item.meetup.id} item={item} />
-              ))}
-            </div>
-          )}
+      {state.status === "ready" && state.meetups.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {state.meetups.map((item) => (
+            <MeetupRow key={item.meetup.id} item={item} />
+          ))}
         </div>
-      </div>
-    </div>
+      )}
+    </Sheet>
   );
 }

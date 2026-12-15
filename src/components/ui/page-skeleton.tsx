@@ -13,10 +13,17 @@ export function PageSkeleton({
   rows?: number;
 }) {
   const max = { lg: "max-w-lg", "2xl": "max-w-2xl", "3xl": "max-w-3xl", "5xl": "max-w-5xl" }[width];
-  const block = "animate-pulse bg-surface";
+  // One pulse for the whole placeholder rather than one per block, so the
+  // blocks breathe together. --fill reads on the page and on the list
+  // card in both themes (--surface vanished on the card it sat in).
+  const block = "bg-fill";
 
   return (
-    <div className={`mx-auto w-full ${max} flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12`} aria-busy="true" aria-label="Loading">
+    <div
+      className={`animate-skeleton mx-auto w-full ${max} flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12`}
+      aria-busy="true"
+      aria-label="Loading"
+    >
       <div className={`mb-6 h-9 w-44 rounded-xl ${block}`} />
       {control && <div className={`mb-6 h-9 w-full rounded-[12px] ${block}`} />}
 

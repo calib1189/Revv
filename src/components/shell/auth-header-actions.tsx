@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
 
 /** Log in / Sign up in the signed-out header, minus the one for the
  * page you're already on. */
@@ -13,15 +13,13 @@ export function AuthHeaderActions() {
   return (
     <div className="flex items-center gap-2">
       {!onLogin && (
-        <Link href="/login">
-          <Button variant="ghost" className="px-3 py-1.5 text-sm">
-            Log in
-          </Button>
+        <Link href="/login" className={buttonClassName("ghost", "h-9 px-3.5 py-0 text-sm")}>
+          Log in
         </Link>
       )}
       {!onSignup && (
-        <Link href="/signup">
-          <Button className="px-3 py-1.5 text-sm">Sign up</Button>
+        <Link href="/signup" className={buttonClassName("primary", "h-9 px-3.5 py-0 text-sm font-semibold")}>
+          Sign up
         </Link>
       )}
     </div>

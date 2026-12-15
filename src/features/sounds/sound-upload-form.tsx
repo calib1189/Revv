@@ -139,7 +139,7 @@ export function SoundUploadForm({
             id="sound-genre"
             value={genre}
             onChange={(e) => setGenre(isSoundGenre(e.target.value) ? e.target.value : "")}
-            className="glass-inset h-12 w-full appearance-none rounded-[14px] px-4 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+            className="glass-inset h-12 w-full appearance-none rounded-[14px] px-4 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
           >
             <option value="">No genre</option>
             {SOUND_GENRES.map((g) => (

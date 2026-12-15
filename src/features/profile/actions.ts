@@ -25,6 +25,7 @@ export async function toggleFollowAction(
   isFollowing: boolean,
 ): Promise<void> {
   const { supabase, user } = await requireUser();
+  if (user.id === followeeId) throw new Error("You can't follow yourself.");
   if (isFollowing) {
     await unfollowUser(supabase, user.id, followeeId);
   } else {
@@ -38,7 +39,11 @@ export async function toggleFollowAction(
       }, "follows");
     });
   }
-  revalidatePath(`/u/${followeeUsername}`);
+  // No revalidatePath: every caller updates optimistically, and a
+  // revalidation re-rendered whichever page the tap came from (the feed's
+  // follow badge swapped an unscrolled feed for a re-ranked one). The
+  // profile page's button refreshes that page itself for the new count.
+  void followeeUsername;
 }
 
 export async function toggleBlockAction(
@@ -58,6 +63,8 @@ export async function toggleBlockAction(
 
 export interface UpdateBioState {
   error: string | null;
+  /** Set once the bio is saved, so the form can say so. */
+  saved?: boolean;
 }
 
 export async function updateBioAction(
@@ -69,10 +76,15 @@ export async function updateBioAction(
   if (error) return { error };
 
   const { supabase, user } = await requireUser();
-  const profile = await updateProfileBio(supabase, user.id, bio.trim() || null);
-  revalidatePath(`/u/${profile.username}`);
-  revalidatePath("/settings/profile");
-  return { error: null };
+  try {
+    const profile = await updateProfileBio(supabase, user.id, bio.trim() || null);
+    revalidatePath(`/u/${profile.username}`);
+    revalidatePath("/settings/profile");
+  } catch (err) {
+    console.error("updateBioAction failed:", err);
+    return { error: "Couldn't save your bio. Try again." };
+  }
+  return { error: null, saved: true };
 }
 
 export interface UpdateLinksState {
@@ -216,6 +228,7 @@ export async function changeUsernameAction(
 
 export interface UpdateDisplayNameState {
   error: string | null;
+  saved?: boolean;
 }
 
 export async function updateDisplayNameAction(
@@ -227,8 +240,13 @@ export async function updateDisplayNameAction(
   if (error) return { error };
 
   const { supabase, user } = await requireUser();
-  const profile = await updateProfileDisplayName(supabase, user.id, displayName.trim() || null);
-  revalidatePath(`/u/${profile.username}`);
-  revalidatePath("/settings/profile");
-  return { error: null };
+  try {
+    const profile = await updateProfileDisplayName(supabase, user.id, displayName.trim() || null);
+    revalidatePath(`/u/${profile.username}`);
+    revalidatePath("/settings/profile");
+  } catch (err) {
+    console.error("updateDisplayNameAction failed:", err);
+    return { error: "Couldn't save your name. Try again." };
+  }
+  return { error: null, saved: true };
 }

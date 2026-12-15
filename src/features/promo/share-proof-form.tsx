@@ -37,7 +37,7 @@ export function ShareProofForm({ userId }: { userId: string }) {
   }
 
   async function pick(raw: File) {
-    const compressed = await compressImageIfNeeded(raw, MAX_IMAGE_BYTES);
+    const compressed = await compressImageIfNeeded(raw, MAX_IMAGE_BYTES).catch(() => raw);
     const fileError = validateImageFile(compressed);
     if (fileError) return setError(fileError);
     setError(null);
@@ -95,7 +95,7 @@ export function ShareProofForm({ userId }: { userId: string }) {
               onClick={() => choose(null)}
               disabled={sending}
               aria-label="Remove screenshot"
-              className="pressable absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/15"
+              className="pressable absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/15"
             >
               <CloseIcon className="h-4 w-4" />
             </button>

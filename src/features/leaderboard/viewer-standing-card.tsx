@@ -20,7 +20,9 @@ export function ViewerStandingCard({
 }: {
   rank: number;
   entry: LeaderboardEntry;
-  total: number;
+  /** How many builds are on the board, or null when it was cut off at
+   * the page's limit (the real count is larger). */
+  total: number | null;
   /** Score of the build one place above, or null when the viewer leads. */
   aheadScore: number | null;
   /** Your place on your car's own category board. */
@@ -33,7 +35,7 @@ export function ViewerStandingCard({
   return (
     <div className="glass-raised elev-1 overflow-hidden rounded-[18px]">
       <JumpToMeButton className="pressable flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
-      <Icon className="h-9 w-9 flex-shrink-0" />
+        <Icon className="h-9 w-9 flex-shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="micro-label block text-muted">Your position</span>
         <span className="mt-0.5 block truncate text-[0.9375rem] font-semibold">{entry.vehicleTitle}</span>
@@ -54,7 +56,7 @@ export function ViewerStandingCard({
           <span className="text-[0.75rem] text-muted">No.&nbsp;</span>
           {rank}
         </span>
-        <span className="numeral mt-1 block text-[0.6875rem] text-muted">of {total}</span>
+        <span className="numeral mt-1 block text-[0.6875rem] text-muted">{total === null ? "Top 50" : `of ${total}`}</span>
       </span>
       </JumpToMeButton>
       {inCategory && (

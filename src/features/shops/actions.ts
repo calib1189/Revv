@@ -9,6 +9,7 @@ import { isUnderShopsSearchRateLimit, recordShopsSearchAttempt } from "@/lib/sho
 import { getPlacesProvider } from "@/lib/providers/get-places-provider";
 import { isShopCategoryId } from "@/lib/shops/categories";
 import { isShopPromotionBillingConfigured } from "@/lib/billing/config";
+import { SITE_URL } from "@/lib/site-url";
 import { createShopPromotionCheckoutSession } from "@/lib/billing/stripe";
 import {
   createShopPromotion,
@@ -148,25 +149,45 @@ async function injectMissingPromotedShops(
   const missingIds = [...new Set(promotions.map((p) => p.place_id))].filter((id) => !existingIds.has(id));
   if (missingIds.length === 0) return shops;
 
-  const injected = await Promise.all(
-    missingIds.map(async (placeId): Promise<ShopDetails | null> => {
-      const cacheKey = buildShopDetailsCacheKey(placeId);
+  // One lookup at a time: OpenStreetMap's servers (Nominatim's usage
+  // policy) don't allow parallel requests from one app.
+  const injected: ShopDetails[] = [];
+  for (const placeId of missingIds) {
+    const cacheKey = buildShopDetailsCacheKey(placeId);
+    try {
       const cached = await getCachedShopDetails(supabase, cacheKey);
-      if (cached) return cached.shop;
-      try {
-        const response = await getPlacesProvider().getShopDetails(placeId);
-        if (!response.isMock && response.shop) await setCachedShopDetails(cacheKey, response);
-        return response.isMock ? null : response.shop;
-      } catch {
-        // A promotion whose place can't be looked up (the business
-        // closed, was removed from the map, or the lookup is down) just
-        // doesn't get injected this time.
-        return null;
+      if (cached) {
+        if (cached.shop) injected.push(cached.shop);
+        continue;
       }
-    }),
-  );
+      const response = await getPlacesProvider().getShopDetails(placeId);
+      if (!response.isMock && response.shop) await setCachedShopDetails(cacheKey, response);
+      if (!response.isMock && response.shop) injected.push(response.shop);
+    } catch {
+      // A promotion whose place can't be looked up (the business
+      // closed, was removed from the map, or the lookup is down) just
+      // doesn't get injected this time.
+    }
+  }
 
-  return [...shops, ...injected.filter((shop): shop is ShopDetails => shop !== null)];
+  return [...shops, ...injected];
+}
+
+/** A cached category search, with today's promotions added and badged.
+ * Errors come back as a failed search (the browser says shops can't
+ * load) rather than a thrown action the page can't explain. */
+async function fromCache(
+  supabase: SupabaseClient<Database>,
+  category: string,
+  cached: ShopSearchResponse,
+): Promise<ShopSearchActionResponse> {
+  try {
+    const shops = await injectMissingPromotedShops(supabase, category, cached.shops).catch(() => cached.shops);
+    return await withPromotionStatus(supabase, { shops, isMock: cached.isMock });
+  } catch (err) {
+    console.error("Cached shop search failed:", err);
+    return { shops: [], isMock: false, rateLimited: false, failed: true };
+  }
 }
 
 /**
@@ -197,11 +218,8 @@ export async function searchNearbyShopsAction({
   // no reason to burn someone's limited quota (or make them wait) for a
   // search someone else already ran for the same category/area today.
   const cacheKey = buildPlacesCacheKey("category", category, lat, lng);
-  const cached = await getCachedPlacesSearch(supabase, cacheKey);
-  if (cached) {
-    const shops = await injectMissingPromotedShops(supabase, category, cached.shops);
-    return await withPromotionStatus(supabase, { shops, isMock: cached.isMock });
-  }
+  const cached = await getCachedPlacesSearch(supabase, cacheKey).catch(() => null);
+  if (cached) return await fromCache(supabase, category, cached);
 
   const ip = await getClientIp();
   if (!(await isUnderShopsSearchRateLimit(supabase, ip))) {
@@ -252,11 +270,8 @@ export async function searchShopsInLocationTextAction({
   const supabase = await createClient();
 
   const cacheKey = buildPlacesTextLocationCacheKey(category, trimmed);
-  const cached = await getCachedPlacesSearch(supabase, cacheKey);
-  if (cached) {
-    const shops = await injectMissingPromotedShops(supabase, category, cached.shops);
-    return await withPromotionStatus(supabase, { shops, isMock: cached.isMock });
-  }
+  const cached = await getCachedPlacesSearch(supabase, cacheKey).catch(() => null);
+  if (cached) return await fromCache(supabase, category, cached);
 
   const ip = await getClientIp();
   if (!(await isUnderShopsSearchRateLimit(supabase, ip))) {
@@ -323,7 +338,7 @@ export async function searchShopsByQueryAction({
     return await withPromotionStatus(supabase, response);
   } catch (err) {
     console.error("searchShopsByQueryAction failed:", err);
-    return { shops: [], isMock: false, rateLimited: false };
+    return { shops: [], isMock: false, rateLimited: false, failed: true };
   }
 }
 
@@ -404,7 +419,7 @@ export async function createShopPromotionAction({
   // createWebHandoffAction's doc comment) — checkout only ever runs on
   // the web, so these are always plain web URLs. Both come back to the
   // shop's own page: that's where its picture and analytics live.
-  const origin = (await headers()).get("origin");
+  const origin = (await headers()).get("origin") ?? SITE_URL;
   const shopPath = `/discover/shop/${encodeURIComponent(placeId)}`;
   const categoryQuery = category ? `category=${encodeURIComponent(category)}&` : "";
   const successUrl = `${origin}${shopPath}?${categoryQuery}promoted=1`;

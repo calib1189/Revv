@@ -36,10 +36,13 @@ export function ShopAnalyticsSection({ placeId }: { placeId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    getShopAnalyticsAction(placeId).then((data) => {
-      if (cancelled) return;
-      setState(data.hasAccess ? { status: "ready", data } : { status: "hidden" });
-    });
+    getShopAnalyticsAction(placeId)
+      .then((data) => {
+        if (cancelled) return;
+        setState(data.hasAccess ? { status: "ready", data } : { status: "hidden" });
+      })
+      // Private numbers: on a failed read, show nothing rather than zeros.
+      .catch(() => !cancelled && setState({ status: "hidden" }));
     return () => {
       cancelled = true;
     };

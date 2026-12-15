@@ -51,7 +51,9 @@ function BackspacingCalculator() {
 
   const w = Number(width);
   const o = Number(offset);
-  const valid = width.trim() !== "" && offset.trim() !== "" && !Number.isNaN(w) && !Number.isNaN(o);
+  // Offset can be negative; a wheel can't be 0 or less wide. Anything else
+  // is insufficient data, not a number to compute with.
+  const valid = width.trim() !== "" && offset.trim() !== "" && Number.isFinite(w) && w > 0 && Number.isFinite(o);
   const result = valid ? calculateBackspacingInches(w, o) : null;
 
   return (
@@ -99,14 +101,10 @@ function TireDiameterCalculator() {
     const widthMm = Number(size.width);
     const aspectRatio = Number(size.ar);
     const rimDiameterInches = Number(size.rim);
-    if (
-      size.width.trim() === "" ||
-      size.ar.trim() === "" ||
-      size.rim.trim() === "" ||
-      Number.isNaN(widthMm) ||
-      Number.isNaN(aspectRatio) ||
-      Number.isNaN(rimDiameterInches)
-    ) {
+    // Every part of a tire size is a positive number: a 0 rim or width
+    // used to divide by zero and print "NaN%".
+    const positive = (raw: string, n: number) => raw.trim() !== "" && Number.isFinite(n) && n > 0;
+    if (!positive(size.width, widthMm) || !positive(size.ar, aspectRatio) || !positive(size.rim, rimDiameterInches)) {
       return null;
     }
     return { widthMm, aspectRatio, rimDiameterInches };
@@ -124,18 +122,21 @@ function TireDiameterCalculator() {
             <Input
               placeholder="Width (mm)"
               inputMode="decimal"
+              aria-label="Current tire width in millimetres"
               value={currentSize.width}
               onChange={(e) => setCurrentSize({ ...currentSize, width: e.target.value })}
             />
             <Input
               placeholder="Aspect ratio"
               inputMode="decimal"
+              aria-label="Current tire aspect ratio"
               value={currentSize.ar}
               onChange={(e) => setCurrentSize({ ...currentSize, ar: e.target.value })}
             />
             <Input
               placeholder="Rim (in)"
               inputMode="decimal"
+              aria-label="Current rim diameter in inches"
               value={currentSize.rim}
               onChange={(e) => setCurrentSize({ ...currentSize, rim: e.target.value })}
             />
@@ -147,18 +148,21 @@ function TireDiameterCalculator() {
             <Input
               placeholder="Width (mm)"
               inputMode="decimal"
+              aria-label="Proposed tire width in millimetres"
               value={proposedSize.width}
               onChange={(e) => setProposedSize({ ...proposedSize, width: e.target.value })}
             />
             <Input
               placeholder="Aspect ratio"
               inputMode="decimal"
+              aria-label="Proposed tire aspect ratio"
               value={proposedSize.ar}
               onChange={(e) => setProposedSize({ ...proposedSize, ar: e.target.value })}
             />
             <Input
               placeholder="Rim (in)"
               inputMode="decimal"
+              aria-label="Proposed rim diameter in inches"
               value={proposedSize.rim}
               onChange={(e) => setProposedSize({ ...proposedSize, rim: e.target.value })}
             />

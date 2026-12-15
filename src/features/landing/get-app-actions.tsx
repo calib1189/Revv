@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
 import { useIsNative } from "@/lib/native/use-is-native";
 import { StoreBadges } from "@/features/landing/store-badges";
 
 /**
  * The landing page's calls to action. On the website the App Store and
  * Google Play badges are the main action, with web sign-up kept as the
- * secondary one. Inside
+ * secondary one (Log in lives in the header). Inside
  * the iPhone app (which loads this same site) nobody needs telling to
  * download it, so it falls back to plain sign-up and log-in.
  *
@@ -22,20 +22,19 @@ export function GetAppActions({ showLogin = true }: { showLogin?: boolean }) {
   if (isNative) {
     return (
       <div className="flex flex-wrap gap-3">
-        <Link href="/signup">
-          <Button className="px-7 py-3 text-base">Get started</Button>
+        <Link href="/signup" className={buttonClassName("primary", "h-12 px-7 text-base font-semibold")}>
+          Get started
         </Link>
         {showLogin && (
-          <Link href="/login">
-            <Button variant="secondary" className="px-7 py-3 text-base">
-              Log in
-            </Button>
+          <Link href="/login" className={buttonClassName("secondary", "h-12 px-7 text-base font-semibold")}>
+            Log in
           </Link>
         )}
       </div>
     );
   }
 
+  // `showLogin` only applies in the app, which has no signed-out header.
   // Read only once the shell is known (after mount), so the server and
   // the first client render agree on the order.
   const platform =
@@ -43,16 +42,9 @@ export function GetAppActions({ showLogin = true }: { showLogin?: boolean }) {
 
   return (
     <div className={`flex flex-col gap-4 ${isNative === null ? "invisible" : ""}`}>
-      <div className="flex flex-wrap items-center gap-3">
-        <StoreBadges platform={platform} height={46} />
-        {showLogin && (
-          <Link href="/login" className="self-center">
-            <Button variant="secondary" className="px-7 py-3 text-base">
-              Log in
-            </Button>
-          </Link>
-        )}
-      </div>
+      {/* Just the two badges: the header already carries Log in, and a
+          third button here wrapped onto its own line on a phone. */}
+      <StoreBadges platform={platform} height={46} />
       <p className="text-sm text-muted">
         On a computer?{" "}
         <Link href="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">

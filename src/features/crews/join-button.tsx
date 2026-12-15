@@ -34,13 +34,16 @@ export function JoinButton({
         ? "pending"
         : "none",
   );
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
   if (isOwner) {
     return null;
   }
 
   function handleClick() {
+    // A second tap while the first is in flight would undo it (join, then
+    // leave straight away).
+    if (isPending) return;
     const was = status;
     if (was === "none") {
       setStatus(visibility === "public" ? "approved" : "pending");
@@ -72,6 +75,7 @@ export function JoinButton({
       variant={status === "none" ? "primary" : "secondary"}
       className={className}
       onClick={handleClick}
+      aria-busy={isPending}
     >
       {label}
     </Button>

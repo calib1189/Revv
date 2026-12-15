@@ -6,6 +6,7 @@ import { setUserVerifiedAction, setUserFounderAction } from "@/features/admin/ac
 import { BanUserButton } from "@/features/admin/ban-user-button";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { Avatar } from "@/features/feed/avatar";
+import { AdminButton, ErrorText } from "@/features/admin/review-ui";
 
 export interface UserRowData {
   userId: string;
@@ -37,7 +38,7 @@ export function UserRow({ data }: { data: UserRowData }) {
   const [isVerified, setIsVerified] = useState(data.isVerified);
   const [isFounder, setIsFounder] = useState(data.isFounder);
   const [confirmingFounder, setConfirmingFounder] = useState(false);
-  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <li className="flex flex-col gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
@@ -64,69 +65,65 @@ export function UserRow({ data }: { data: UserRowData }) {
         </div>
       </Link>
 
-      <div className="flex flex-shrink-0 flex-wrap items-center gap-x-4 gap-y-2 pl-14 sm:pl-0">
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={() =>
-            startTransition(async () => {
-              setVerifyError(null);
-              try {
-                await setUserVerifiedAction(data.userId, !isVerified);
-                setIsVerified(!isVerified);
-              } catch {
-                setVerifyError("Didn't save. Try again.");
-              }
-            })
-          }
-          className="text-sm text-muted hover:text-foreground disabled:opacity-60"
-        >
-          {isVerified ? "Remove verified" : "Grant verified"}
-        </button>
-        {verifyError && <span className="text-sm text-danger">{verifyError}</span>}
-
-        {confirmingFounder ? (
-          <span className="flex items-center gap-2 text-sm">
-            <span className="text-danger">
-              {isFounder ? "Remove Founder & Owner?" : "Grant Founder & Owner?"}
-            </span>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() =>
-                startTransition(async () => {
-                  await setUserFounderAction(data.userId, !isFounder);
-                  setIsFounder(!isFounder);
-                  setConfirmingFounder(false);
-                })
-              }
-              className="font-medium text-danger underline underline-offset-2 disabled:opacity-60"
-            >
-              Confirm
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => setConfirmingFounder(false)}
-              className="text-muted underline underline-offset-2"
-            >
-              Cancel
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmingFounder(true)}
-            className="text-sm text-muted hover:text-foreground"
+      <div className="flex flex-shrink-0 flex-col items-start gap-1.5 pl-14 sm:items-end sm:pl-0">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <AdminButton
+            tone="neutral"
+            disabled={isPending}
+            onClick={() =>
+              startTransition(async () => {
+                setError(null);
+                try {
+                  await setUserVerifiedAction(data.userId, !isVerified);
+                  setIsVerified(!isVerified);
+                } catch {
+                  setError("Didn't save. Try again.");
+                }
+              })
+            }
           >
-            {isFounder ? "Remove founder" : "Grant founder"}
-          </button>
-        )}
+            {isVerified ? "Remove verified" : "Verify"}
+          </AdminButton>
 
-        {/* Not offered on admin accounts — that would include your own,
-            and admin access is only ever granted through the database, so
-            it's not something to undo with one tap here. */}
-        {!data.isBanned && !data.isAdmin && <BanUserButton userId={data.userId} />}
+          {confirmingFounder ? (
+            <>
+              <span className="text-[0.875rem] text-danger">
+                {isFounder ? "Remove Founder & Owner?" : "Grant Founder & Owner?"}
+              </span>
+              <AdminButton
+                tone="danger"
+                disabled={isPending}
+                onClick={() =>
+                  startTransition(async () => {
+                    setError(null);
+                    try {
+                      await setUserFounderAction(data.userId, !isFounder);
+                      setIsFounder(!isFounder);
+                      setConfirmingFounder(false);
+                    } catch {
+                      setError("Didn't save. Try again.");
+                    }
+                  })
+                }
+              >
+                Confirm
+              </AdminButton>
+              <AdminButton tone="quiet" disabled={isPending} onClick={() => setConfirmingFounder(false)}>
+                Cancel
+              </AdminButton>
+            </>
+          ) : (
+            <AdminButton tone="neutral" disabled={isPending} onClick={() => setConfirmingFounder(true)}>
+              {isFounder ? "Remove founder" : "Make founder"}
+            </AdminButton>
+          )}
+
+          {/* Not offered on admin accounts — that would include your own,
+              and admin access is only ever granted through the database, so
+              it's not something to undo with one tap here. */}
+          {!data.isBanned && !data.isAdmin && <BanUserButton userId={data.userId} />}
+        </div>
+        {error && <ErrorText>{error}</ErrorText>}
       </div>
     </li>
   );

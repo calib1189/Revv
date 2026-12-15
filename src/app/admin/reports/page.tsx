@@ -8,6 +8,10 @@ import { getShopReviewById } from "@/lib/db/shop-reviews";
 import { getDailySubmissionById } from "@/lib/db/daily";
 import { getPeerRatingById } from "@/lib/db/peer-ratings";
 import { ReportRow } from "@/features/admin/report-row";
+import { ReviewList } from "@/features/admin/review-ui";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FlagIcon } from "@/components/ui/icons";
 
 /** Resolves whoever actually authored/owns the reported thing — the
  * target_id itself for a 'profile' report, otherwise the author_id/
@@ -79,13 +83,13 @@ export default async function AdminReportsPage() {
   const contextByReportId = new Map(reports.map((r, i) => [r.id, contexts[i]]));
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Reports queue</h1>
+    <PageShell width="2xl">
+      <PageHeader title="Reports" description="Remove what breaks the rules, dismiss what doesn't. Banning stops an account from posting or commenting." />
 
       {reports.length === 0 ? (
-        <p className="text-sm text-muted">No open reports.</p>
+        <EmptyState card icon={<FlagIcon />} title="All caught up" body="No open reports." />
       ) : (
-        <ul>
+        <ReviewList>
           {reports.map((report) => (
             <ReportRow
               key={report.id}
@@ -96,8 +100,8 @@ export default async function AdminReportsPage() {
               preview={contextByReportId.get(report.id)?.preview}
             />
           ))}
-        </ul>
+        </ReviewList>
       )}
-    </div>
+    </PageShell>
   );
 }

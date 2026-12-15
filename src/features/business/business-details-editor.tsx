@@ -41,7 +41,7 @@ function defaultWeek(): BusinessHours {
 
 const card = "glass-raised elev-1 rounded-[22px] p-5";
 const timeInput =
-  "glass-inset h-11 min-w-0 flex-1 rounded-[12px] px-3 text-[0.9375rem] text-foreground focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15 disabled:opacity-40";
+  "glass-inset h-11 min-w-0 flex-1 rounded-[12px] px-3 text-[0.9375rem] text-foreground focus:border-accent/70 focus:outline-none disabled:opacity-40";
 
 /** The parts of a claimed listing that are typed rather than uploaded:
  * tagline, services, weekly hours, and contact details. One Save button,

@@ -6,7 +6,6 @@ import { listVehiclesByOwner } from "@/lib/db/vehicles";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { getPointsBalance, listOwnedItemIds } from "@/lib/db/points";
 import { GarageEditor, type EditorVehicle } from "@/features/garage/garage-editor";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BrushIcon } from "@/components/ui/icons";
 
@@ -27,8 +26,11 @@ export default async function GarageCustomizePage() {
           title="No cars to customize yet"
           body="Add a car to your garage, then come back to give it its own backdrop."
           action={
-            <Link href="/garage/new">
-              <Button className="px-5">Add vehicle</Button>
+            <Link
+              href="/garage/new"
+              className="pressable inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-[0.9375rem] font-semibold text-accent-foreground"
+            >
+              Add vehicle
             </Link>
           }
         />

@@ -36,7 +36,7 @@ export function ModificationActions({
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Options for ${name}`}
-        className="pressable -mr-1.5 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-foreground"
+        className="pressable -mr-2.5 -mt-2 flex h-10 w-10 items-center justify-center rounded-full text-muted hover:text-foreground"
       >
         <MoreIcon className="h-[18px] w-[18px]" />
       </button>

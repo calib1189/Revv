@@ -46,12 +46,12 @@ export function SendCoinsButton({ userId, username }: { userId: string; username
         <p className="text-sm">
           Send @{username} <span className="font-semibold">{coins(confirming)}</span>?
         </p>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-2 text-sm">
           <button
             type="button"
             disabled={isPending}
             onClick={() => send(confirming)}
-            className="font-semibold text-accent disabled:opacity-60"
+            className="min-h-11 px-2 font-semibold text-accent disabled:opacity-60"
           >
             {isPending ? "Sending…" : "Send"}
           </button>
@@ -62,7 +62,7 @@ export function SendCoinsButton({ userId, username }: { userId: string; username
               setConfirming(null);
               setError(null);
             }}
-            className="text-muted disabled:opacity-60"
+            className="min-h-11 px-2 text-muted disabled:opacity-60"
           >
             Back
           </button>
@@ -82,7 +82,7 @@ export function SendCoinsButton({ userId, username }: { userId: string; username
               key={n}
               type="button"
               onClick={() => setConfirming(n)}
-              className="pressable numeral rounded-full bg-foreground/[0.07] px-3 py-1.5 text-[0.8125rem] font-semibold"
+              className="pressable numeral min-h-11 rounded-full bg-foreground/[0.07] px-4 text-[0.8125rem] font-semibold"
             >
               {n.toLocaleString("en-US")}
             </button>
@@ -101,12 +101,12 @@ export function SendCoinsButton({ userId, username }: { userId: string; username
             onChange={(e) => setInput(e.target.value)}
             placeholder="Other amount"
             aria-label="Other amount of Coins"
-            className="numeral h-9 min-w-0 flex-1 rounded-full bg-foreground/[0.07] px-3.5 text-[0.875rem] outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="numeral h-11 min-w-0 flex-1 rounded-full bg-foreground/[0.07] px-3.5 text-[0.875rem] outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           <button
             type="submit"
             disabled={amount === null}
-            className="text-sm font-semibold text-accent disabled:opacity-40"
+            className="min-h-11 px-2 text-sm font-semibold text-accent disabled:opacity-40"
           >
             Next
           </button>
@@ -114,7 +114,7 @@ export function SendCoinsButton({ userId, username }: { userId: string; username
         {input.trim() !== "" && amount === null && (
           <p className="text-[0.8125rem] text-muted">A whole number from 1 to {GIFT_MAX.toLocaleString("en-US")}.</p>
         )}
-        <button type="button" onClick={reset} className="self-start text-sm text-muted">
+        <button type="button" onClick={reset} className="min-h-11 self-start text-sm text-muted">
           Cancel
         </button>
       </div>
@@ -129,7 +129,7 @@ export function SendCoinsButton({ userId, username }: { userId: string; username
           setSent(null);
           setOpen(true);
         }}
-        className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
+        className="flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-foreground"
       >
         <PointsIcon className="h-4 w-4" />
         Send Coins

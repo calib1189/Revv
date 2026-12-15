@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +33,8 @@ export function PartForm({
   onCancel?: () => void;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  // The add form and an edit form can be open together: ids stay unique.
+  const uid = useId();
   const wasPending = useRef(false);
   // Each row needs a stable id independent of its position — array-index
   // keys would make an uncontrolled input's on-screen value follow the
@@ -50,26 +52,26 @@ export function PartForm({
   }, [isPending, state.error]);
 
   return (
-    <form action={formAction} className="glass flex flex-col gap-4 rounded-2xl p-4">
+    <form action={formAction} className="glass-raised elev-1 flex flex-col gap-4 rounded-[22px] p-4">
       {state.error && <Callout tone="danger">{state.error}</Callout>}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="brand">Brand</Label>
-          <Input id="brand" name="brand" defaultValue={part?.brand ?? ""} required />
+          <Label htmlFor={`${uid}-brand`}>Brand</Label>
+          <Input id={`${uid}-brand`} name="brand" defaultValue={part?.brand ?? ""} required />
         </div>
         <div>
-          <Label htmlFor="product">Product</Label>
-          <Input id="product" name="product" defaultValue={part?.product ?? ""} required />
+          <Label htmlFor={`${uid}-product`}>Product</Label>
+          <Input id={`${uid}-product`} name="product" defaultValue={part?.product ?? ""} required />
         </div>
         <div>
-          <Label htmlFor="category">Category</Label>
+          <Label htmlFor={`${uid}-category`}>Category</Label>
           <select
-            id="category"
+            id={`${uid}-category`}
             name="category"
             defaultValue={part?.category ?? ""}
             required
-            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/60 focus:outline-none focus:ring-4 focus:ring-accent/15"
+            className="glass-inset w-full rounded-[14px] px-4 py-3 text-foreground transition-[box-shadow,border-color] focus:border-accent/70 focus:outline-none"
           >
             <option value="" disabled>
               Choose a category
@@ -82,13 +84,13 @@ export function PartForm({
           </select>
         </div>
         <div>
-          <Label htmlFor="partNumber">Part number</Label>
-          <Input id="partNumber" name="partNumber" defaultValue={part?.part_number ?? ""} />
+          <Label htmlFor={`${uid}-partNumber`}>Part number</Label>
+          <Input id={`${uid}-partNumber`} name="partNumber" defaultValue={part?.part_number ?? ""} />
         </div>
-        <div className="col-span-2">
-          <Label htmlFor="source">Source</Label>
+        <div className="sm:col-span-2">
+          <Label htmlFor={`${uid}-source`}>Source</Label>
           <Input
-            id="source"
+            id={`${uid}-source`}
             name="source"
             placeholder="Manufacturer spec sheet, product page URL…"
             defaultValue={part?.source ?? ""}
@@ -104,7 +106,7 @@ export function PartForm({
             onClick={() =>
               setRows((r) => [...r, { id: crypto.randomUUID(), key: "", value: "" }])
             }
-            className="flex items-center gap-1 text-xs text-accent hover:underline"
+            className="-my-2 flex min-h-11 items-center gap-1 text-[0.875rem] font-semibold text-accent"
           >
             <PlusIcon className="h-3.5 w-3.5" />
             Add spec
@@ -118,18 +120,25 @@ export function PartForm({
         <div className="flex flex-col gap-2">
           {rows.map((row) => (
             <div key={row.id} className="flex items-center gap-2">
-              <Input name="specKey" placeholder="Key (e.g. offset)" defaultValue={row.key} className="flex-1" />
+              <Input
+                name="specKey"
+                aria-label="Spec name"
+                placeholder="Key (e.g. offset)"
+                defaultValue={row.key}
+                className="min-w-0 flex-1"
+              />
               <Input
                 name="specValue"
+                aria-label="Spec value"
                 placeholder="Value (e.g. +35mm)"
                 defaultValue={row.value}
-                className="flex-1"
+                className="min-w-0 flex-1"
               />
               <button
                 type="button"
                 onClick={() => setRows((r) => r.filter((x) => x.id !== row.id))}
                 aria-label="Remove spec"
-                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/5 text-muted hover:text-danger"
+                className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-muted hover:text-danger"
               >
                 <TrashIcon className="h-4 w-4" />
               </button>
@@ -138,18 +147,18 @@ export function PartForm({
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-3 text-[0.9375rem]">
         <input
           type="checkbox"
           name="verified"
           defaultChecked={part?.verified ?? false}
-          className="h-4 w-4"
+          className="h-5 w-5 flex-shrink-0 accent-[var(--accent)]"
         />
         Verified — I&rsquo;ve confirmed this data is accurate
       </label>
 
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending} className="self-start">
+        <Button type="submit" disabled={isPending}>
           {isPending ? "Saving…" : submitLabel}
         </Button>
         {onCancel && (
@@ -157,7 +166,7 @@ export function PartForm({
             type="button"
             onClick={onCancel}
             disabled={isPending}
-            className="text-sm text-muted hover:text-foreground"
+            className="min-h-11 px-3 text-[0.875rem] text-muted hover:text-foreground"
           >
             Cancel
           </button>

@@ -2,6 +2,8 @@ import { FEATURE_INVITES, type InviteLeader } from "@/lib/invites/tiers";
 import { relativeTime } from "@/lib/format/relative-time";
 import { GroupedList, GroupedRow, RowIcon, SectionTitle } from "@/components/ui/grouped-list";
 import { PersonPlusIcon, StarIcon } from "@/components/ui/icons";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export interface RecentInvite {
   inviteeId: string;
@@ -37,13 +39,11 @@ export function InvitesView({
   const dueFeature = leaders.filter((l) => l.counted >= FEATURE_INVITES);
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <div className="mb-6">
-        <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Invites</h1>
-        <p className="mt-0.5 text-[0.875rem] text-muted">
-          Who brings people to SORZA. An invite counts once the new person adds a car.
-        </p>
-      </div>
+    <PageShell width="2xl">
+      <PageHeader
+        title="Invites"
+        description="Who brings people to SORZA. An invite counts once the new person adds a car."
+      />
 
       <section className="mb-8">
         <div className="grid grid-cols-3 gap-2.5">
@@ -80,7 +80,7 @@ export function InvitesView({
       <section className="mb-8">
         <SectionTitle>Top inviters</SectionTitle>
         {leaders.length === 0 ? (
-          <EmptyRow title="No invites yet" body="People who sign up with someone's invite show up here." />
+          <EmptyState card icon={<PersonPlusIcon />} title="No invites yet" body="People who sign up with someone's invite show up here." />
         ) : (
           <GroupedList>
             {leaders.slice(0, 50).map((l, i) => (
@@ -114,7 +114,7 @@ export function InvitesView({
           Signups from invites
         </SectionTitle>
         {recent.length === 0 ? (
-          <EmptyRow title="Nothing yet" body="Each signup that came from an invite shows up here." />
+          <EmptyState card icon={<PersonPlusIcon />} title="Nothing yet" body="Each signup that came from an invite shows up here." />
         ) : (
           <GroupedList>
             {recent.slice(0, 100).map((r) => (
@@ -143,20 +143,6 @@ export function InvitesView({
           </GroupedList>
         )}
       </section>
-    </div>
-  );
-}
-
-function EmptyRow({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="glass-raised elev-1 flex items-center gap-3.5 rounded-[22px] p-4">
-      <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface text-muted">
-        <PersonPlusIcon className="h-5 w-5" />
-      </span>
-      <div>
-        <p className="text-[0.9375rem] font-semibold">{title}</p>
-        <p className="text-[0.8125rem] text-muted">{body}</p>
-      </div>
-    </div>
+    </PageShell>
   );
 }

@@ -19,7 +19,7 @@ export function SignUpForm() {
     signUp,
     initialState,
   );
-  const { acceptedTerms, setAcceptedTerms, setCaptchaVerified, nudge, allowOAuth, guardSubmit } = useAuthGate();
+  const { acceptedTerms, setAcceptedTerms, setCaptchaVerified, nudge, allowOAuth, guardSubmit } = useAuthGate(formAction);
 
   return (
     <form action={formAction} onSubmit={guardSubmit} className="flex flex-col gap-4">
@@ -44,6 +44,12 @@ export function SignUpForm() {
           id="username"
           name="username"
           autoComplete="username"
+          // iOS capitalises the first letter by default, and usernames
+          // are lowercase only: that used to fail on the first try.
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={24}
           placeholder="turbo_dan"
           required
         />
@@ -56,6 +62,8 @@ export function SignUpForm() {
           name="email"
           type="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           required
         />
       </div>
@@ -72,7 +80,7 @@ export function SignUpForm() {
         />
       </div>
 
-      <Hcaptcha name="captchaToken" onVerifiedChange={setCaptchaVerified} />
+      <Hcaptcha name="captchaToken" onVerifiedChange={setCaptchaVerified} resetSignal={state} />
       {nudge === "captcha" && (
         <p role="alert" className="-mt-2 px-1 text-[0.8125rem] font-medium text-accent">
           Tick &ldquo;I am human&rdquo; above first.

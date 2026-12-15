@@ -27,8 +27,8 @@ export function AuthCard({
             {icon}
           </span>
         ) : (
-          <Link href="/" className="mb-6 flex justify-center">
-            <Image src="/logo-full-v2.png" alt="SORZA" width={140} height={140} quality={100} priority />
+          <Link href="/" aria-label="SORZA home" className="mx-auto mb-4 flex w-fit justify-center">
+            <Image src="/logo-full-v2.png" alt="SORZA" width={112} height={112} quality={100} priority />
           </Link>
         )}
         <h1 className="text-center text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">{title}</h1>

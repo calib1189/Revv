@@ -65,7 +65,7 @@ export async function purchaseItemAction(itemId: string): Promise<StoreActionSta
   if (owned.has(itemId)) return { error: "You already own this." };
 
   const balance = await getPointsBalance(supabase, user.id);
-  if (balance < item.price) return { error: "Not enough points." };
+  if (balance < item.price) return { error: "Not enough SORZA Coins." };
 
   try {
     // The price above always comes from the server-side catalog, never
@@ -79,6 +79,9 @@ export async function purchaseItemAction(itemId: string): Promise<StoreActionSta
     const { error: ownedError } = await privileged
       .from("store_items_owned")
       .insert({ user_id: user.id, item_id: itemId });
+    // unique (user_id, item_id): a second tap that raced the first one
+    // past the owned check above. Nothing was charged for it.
+    if (ownedError?.code === "23505") return { error: "You already own this." };
     if (ownedError) throw ownedError;
 
     const { error: ledgerError } = await privileged.from("points_ledger").insert({
@@ -87,7 +90,12 @@ export async function purchaseItemAction(itemId: string): Promise<StoreActionSta
       source_type: "purchase",
       source_id: itemId,
     });
-    if (ledgerError) throw ledgerError;
+    if (ledgerError) {
+      // Not charged, so not owned either: take the item back rather than
+      // leave it granted for free.
+      await privileged.from("store_items_owned").delete().eq("user_id", user.id).eq("item_id", itemId);
+      throw ledgerError;
+    }
   } catch (err) {
     console.error("purchaseItemAction failed:", err);
     return { error: "Couldn't complete that purchase. Try again." };

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { RANK_LABELS, rankForScore, tierColorVar } from "@/lib/rating/rank";
-import { CloseIcon } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/sheet";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { RatingSparkline } from "@/features/garage/rating-sparkline";
 import { formatDateOnly } from "@/lib/format/date";
@@ -65,96 +65,76 @@ export function RatingBreakdownTrigger({
 
   return (
     <>
-      <button type="button" onClick={() => setIsOpen(true)} className={className}>
+      <button type="button" onClick={() => setIsOpen(true)} aria-haspopup="dialog" className={className}>
         {children}
       </button>
 
-      {isOpen && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center">
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => setIsOpen(false)}
-            className="animate-fade-in absolute inset-0 bg-black/55"
-          />
-          <div className="animate-sheet-up glass-raised relative z-10 w-full max-w-lg rounded-t-[28px] px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2.5">
-            <div className="mx-auto mb-4 h-[5px] w-9 rounded-full bg-foreground/20" />
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-[1.25rem] font-bold tracking-[-0.02em]">Breakdown</h2>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setIsOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground/10 text-muted hover:text-foreground"
-              >
-                <CloseIcon className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mb-6 flex items-center gap-4">
-              <ProgressRing value={score / 100} size={72} stroke={7} color={tierColorVar(tier)}>
-                <span className="numeral text-[0.9375rem] leading-none">{score.toFixed(1)}</span>
-              </ProgressRing>
-              <div className="min-w-0">
-                <p className="text-[1.125rem] font-bold" style={{ color: tierColorVar(tier) }}>
-                  {RANK_LABELS[tier]} · <span className="numeral">{score.toFixed(2)}</span>
-                </p>
-                {topPercent != null && (
-                  <p className="mt-0.5 text-[0.875rem] text-muted">Top {topPercent}% of rated builds on SORZA</p>
-                )}
-              </div>
-            </div>
-
-            {style && (
-              <div className="mb-3 px-1">
-                <p className="micro-label text-muted">Judged as</p>
-                <p className="mt-0.5 text-[0.9375rem] font-semibold">{BUILD_STYLE_COPY[style].label}</p>
-                <p className="mt-0.5 text-[0.8125rem] text-muted">
-                  {lesser
-                    ? `On ${BUILD_STYLE_COPY[style].plural}, a low ${labels[lesser]} score costs less.`
-                    : "Every category counts the same."}
-                </p>
-              </div>
-            )}
-
-            {validSubscores ? (
-              <div className="glass-inset flex flex-col gap-4 rounded-[20px] p-4">
-                {SUBSCORE_KEYS.map((key) => (
-                  <div key={key}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[0.875rem] font-medium">
-                        {labels[key]}
-                        {key === lesser && <span className="font-normal text-muted"> · counts less</span>}
-                      </span>
-                      <span className="numeral text-[0.875rem]">{validSubscores[key].toFixed(0)}</span>
-                    </div>
-                    <div className="h-[6px] w-full overflow-hidden rounded-full bg-foreground/10">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${validSubscores[key]}%`, background: tierColorVar(tier) }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[0.9375rem] text-muted">
-                This build was rated before subscores existed. Re-rate it to see a full breakdown.
-              </p>
-            )}
-
-            {history.length >= 2 && (
-              <div className="mt-6 border-t border-border pt-5">
-                <p className="mb-2 text-[0.8125rem] font-semibold">Rating history</p>
-                <RatingSparkline scores={history.map((h) => h.score)} />
-                <p className="mt-2 text-xs text-muted">
-                  {history.length} ratings since {formatDateOnly(history[0].ratedAt)}
-                </p>
-              </div>
+      {/* The shared sheet: portaled to the body (a fixed overlay inside the
+          score card could be clipped by it), with Escape, focus and the
+          scroll lock handled. */}
+      <Sheet open={isOpen} onClose={() => setIsOpen(false)} title="Breakdown">
+        <div className="mb-6 flex items-center gap-4">
+          <ProgressRing value={score / 100} size={72} stroke={7} color={tierColorVar(tier)} label={`Build score ${score.toFixed(2)} out of 100`}>
+            <span className="numeral text-[0.9375rem] leading-none">{score.toFixed(1)}</span>
+          </ProgressRing>
+          <div className="min-w-0">
+            <p className="text-[1.125rem] font-bold" style={{ color: tierColorVar(tier) }}>
+              {RANK_LABELS[tier]} · <span className="numeral">{score.toFixed(2)}</span>
+            </p>
+            {topPercent != null && (
+              <p className="mt-0.5 text-[0.875rem] text-muted">Top {topPercent}% of rated builds on SORZA</p>
             )}
           </div>
         </div>
-      )}
+
+        {style && (
+          <div className="mb-3 px-1">
+            <p className="micro-label text-muted">Judged as</p>
+            <p className="mt-0.5 text-[0.9375rem] font-semibold">{BUILD_STYLE_COPY[style].label}</p>
+            <p className="mt-0.5 text-[0.8125rem] text-muted">
+              {lesser
+                ? `On ${BUILD_STYLE_COPY[style].plural}, a low ${labels[lesser]} score costs less.`
+                : "Every category counts the same."}
+            </p>
+          </div>
+        )}
+
+        {validSubscores ? (
+          <div className="glass-inset flex flex-col gap-4 rounded-[20px] p-4">
+            {SUBSCORE_KEYS.map((key) => (
+              <div key={key}>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-[0.875rem] font-medium">
+                    {labels[key]}
+                    {key === lesser && <span className="font-normal text-muted"> · counts less</span>}
+                  </span>
+                  <span className="numeral text-[0.875rem]">{validSubscores[key].toFixed(0)}</span>
+                </div>
+                <div className="h-[6px] w-full overflow-hidden rounded-full bg-foreground/10">
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${validSubscores[key]}%`, background: tierColorVar(tier) }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-[0.9375rem] text-muted">
+            This build was rated before subscores existed. Re-rate it to see a full breakdown.
+          </p>
+        )}
+
+        {history.length >= 2 && (
+          <div className="mt-6 border-t border-border pt-5">
+            <p className="mb-2 text-[0.8125rem] font-semibold">Rating history</p>
+            <RatingSparkline scores={history.map((h) => h.score)} />
+            <p className="mt-2 text-xs text-muted">
+              {history.length} ratings since {formatDateOnly(history[0].ratedAt)}
+            </p>
+          </div>
+        )}
+      </Sheet>
     </>
   );
 }

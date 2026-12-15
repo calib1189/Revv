@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { voteForDailyEntryAction } from "@/features/daily/actions";
@@ -37,6 +37,8 @@ export function EntryVotePanel({
   const [voted, setVoted] = useState(initialVoted);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // A vote toggles: a double tap must not cast it and take it back.
+  const inFlight = useRef(false);
   const router = useRouter();
   const shareText = prize
     ? `Vote for my car on SORZA. Most votes by ${deadline} wins ${prize}. Takes 5 seconds:`
@@ -72,6 +74,8 @@ export function EntryVotePanel({
       router.push("/signup");
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     const previous = voted;
     setVoted(!previous);
     setError(null);
@@ -82,9 +86,12 @@ export function EntryVotePanel({
           setVoted(previous);
           setError(result.error);
         }
-      } catch (err) {
+      } catch {
+        // Never a raw server message on screen.
         setVoted(previous);
-        setError(err instanceof Error ? err.message : "Couldn't save your vote. Try again.");
+        setError("Couldn't save your vote. Try again.");
+      } finally {
+        inFlight.current = false;
       }
     });
   }
@@ -103,7 +110,11 @@ export function EntryVotePanel({
         {voted && <CheckIcon className="h-4 w-4 text-accent" />}
         {voted ? `You voted for @${username}` : `Vote for @${username}`}
       </button>
-      {error && <p className="text-center text-[0.8125rem] text-danger">{error}</p>}
+      {error && (
+        <p className="text-center text-[0.8125rem] text-danger" role="alert">
+          {error}
+        </p>
+      )}
       {!viewer && (
         <p className="text-center text-[0.8125rem] text-muted">
           Free, about 10 seconds with Apple or Google. Already on SORZA?{" "}
@@ -123,7 +134,7 @@ export function EntryVotePanel({
           </p>
           <Link
             href="/daily"
-            className="pressable flex h-12 w-full items-center justify-center rounded-full bg-white text-[0.9375rem] font-semibold text-black"
+            className="pressable flex h-12 w-full items-center justify-center rounded-full bg-foreground text-[0.9375rem] font-semibold text-background"
           >
             Enter my car
           </Link>

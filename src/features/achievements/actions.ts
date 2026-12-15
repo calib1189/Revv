@@ -56,6 +56,9 @@ export async function updateShowcaseAction(achievementIds: string[]): Promise<Sh
 export interface ClaimState {
   error: string | null;
   amount: number | null;
+  /** Claimed already (another tab, or a stale page): the button should
+   * show it claimed, not an error to retry. */
+  alreadyClaimed?: boolean;
 }
 
 /** Claims the points for one already-unlocked achievement. Unlike
@@ -70,7 +73,7 @@ export async function claimAchievementPointsAction(achievementId: string): Promi
 
   const row = await getUserAchievement(supabase, user.id, achievementId);
   if (!row) return { error: "You haven't unlocked this yet.", amount: null };
-  if (row.claimed_at) return { error: "Already claimed.", amount: null };
+  if (row.claimed_at) return { error: "Already claimed.", amount: null, alreadyClaimed: true };
 
   const amount = pointsForAchievement(achievementId);
   try {

@@ -39,10 +39,15 @@ export function AchievementShowcaseEditor({
     setSelected(next);
     setError(null);
     startTransition(async () => {
-      const result = await updateShowcaseAction(next);
-      if (result.error) {
+      try {
+        const result = await updateShowcaseAction(next);
+        if (result.error) {
+          setSelected(previous);
+          setError(result.error);
+        }
+      } catch {
         setSelected(previous);
-        setError(result.error);
+        setError("Couldn't update your showcase. Try again.");
       }
     });
   }
@@ -79,7 +84,7 @@ export function AchievementShowcaseEditor({
                   onClick={() => removeAchievement(id)}
                   disabled={isPending}
                   aria-label={`Remove ${achievement?.name} from showcase`}
-                  className="flex-shrink-0 text-muted hover:text-foreground"
+                  className="-my-1 -mr-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-muted hover:text-foreground disabled:opacity-50"
                 >
                   <CloseIcon className="h-4 w-4" />
                 </button>
@@ -92,7 +97,7 @@ export function AchievementShowcaseEditor({
               type="button"
               onClick={() => setPickerOpen((open) => !open)}
               disabled={isPending || eligible.length === 0}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border p-2 text-xs text-muted transition-colors hover:border-foreground/30 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-[3.5rem] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border p-2 text-xs text-muted transition-colors hover:border-foreground/30 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <PlusIcon className="h-4 w-4" />
               Add
@@ -101,7 +106,11 @@ export function AchievementShowcaseEditor({
         })}
       </div>
 
-      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+      {error && (
+        <p className="mt-2 text-xs text-danger" role="alert">
+          {error}
+        </p>
+      )}
 
       {pickerOpen && (
         <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-border">
@@ -115,7 +124,7 @@ export function AchievementShowcaseEditor({
                 key={achievement.id}
                 type="button"
                 onClick={() => addAchievement(achievement.id)}
-                className="flex w-full items-center gap-2.5 border-b border-border p-2.5 text-left last:border-b-0 hover:bg-white/[0.04]"
+                className="flex w-full items-center gap-2.5 border-b border-border p-2.5 text-left last:border-b-0 hover:bg-foreground/[0.04]"
               >
                 <SlotIcon id={achievement.id} />
                 <div className="min-w-0">

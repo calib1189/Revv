@@ -32,6 +32,11 @@ export function EditDisplayNameForm({ initialDisplayName }: { initialDisplayName
             {isPending ? "Saving…" : "Save"}
           </Button>
         </div>
+        {state.saved && !isPending && (
+          <p role="status" className="mt-1.5 px-1 text-[0.8125rem] text-muted">
+            Name saved.
+          </p>
+        )}
       </div>
     </form>
   );

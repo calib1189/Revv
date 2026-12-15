@@ -11,6 +11,8 @@ import {
   StarIcon,
   TimerIcon,
 } from "@/components/ui/icons";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const SALES_DAYS = 90;
 
@@ -36,13 +38,8 @@ export function SalesView({ sales, usernames, now }: { sales: Sale[]; usernames:
   ];
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <div className="mb-6">
-        <h1 className="text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Sales</h1>
-        <p className="mt-0.5 text-[0.875rem] text-muted">
-          Everything bought with real money. You get a push for each one.
-        </p>
-      </div>
+    <PageShell width="2xl">
+      <PageHeader title="Sales" description="Everything bought with real money. You get a push for each one." />
 
       <section className="mb-8">
         <div className="grid grid-cols-3 gap-2.5">
@@ -59,15 +56,12 @@ export function SalesView({ sales, usernames, now }: { sales: Sale[]; usernames:
       <section>
         <SectionTitle action={sales.length > 0 ? `${sales.length} in ${SALES_DAYS} days` : undefined}>Recent sales</SectionTitle>
         {sales.length === 0 ? (
-          <div className="glass-raised elev-1 flex items-center gap-3.5 rounded-[22px] p-4">
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface text-muted">
-              <ReceiptIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-[0.9375rem] font-semibold">No sales yet</p>
-              <p className="text-[0.8125rem] text-muted">Purchases from the last {SALES_DAYS} days show up here.</p>
-            </div>
-          </div>
+          <EmptyState
+            card
+            icon={<ReceiptIcon />}
+            title="No sales yet"
+            body={`Purchases from the last ${SALES_DAYS} days show up here.`}
+          />
         ) : (
           <GroupedList>
             {sales.map((sale) => {
@@ -104,6 +98,6 @@ export function SalesView({ sales, usernames, now }: { sales: Sale[]; usernames:
           </GroupedList>
         )}
       </section>
-    </div>
+    </PageShell>
   );
 }

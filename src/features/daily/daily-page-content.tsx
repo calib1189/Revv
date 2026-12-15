@@ -33,6 +33,7 @@ import type { Streak } from "@/lib/daily/streak";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { SectionTitle } from "@/components/ui/grouped-list";
 import { CameraIcon, FlagIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { DailyEmpty } from "@/features/daily/daily-empty";
@@ -46,12 +47,15 @@ export async function DailyPageContent() {
     challenge = await ensureDailyChallenge(today);
   } catch {
     return (
-      <EmptyState
-        card
-        icon={<FlagIcon />}
-        title="Sorza Daily is almost ready"
-        body="Today's challenge will show up here soon."
-      />
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+        <PageHeader title="Sorza Daily" className="mb-5" />
+        <EmptyState
+          card
+          icon={<FlagIcon />}
+          title="Sorza Daily is almost ready"
+          body="Today's challenge will show up here soon."
+        />
+      </div>
     );
   }
 
@@ -102,11 +106,8 @@ export async function DailyPageContent() {
   const loginHref = `/login?next=${encodeURIComponent("/daily")}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-      <header className="mb-5">
-        <p className="micro-label text-muted">{formatDayLong(today)}</p>
-        <h1 className="mt-1 text-[2.125rem] font-bold leading-tight tracking-[-0.03em]">Sorza Daily</h1>
-      </header>
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+      <PageHeader eyebrow={formatDayLong(today)} title="Sorza Daily" className="mb-5" />
 
       {/* Today's challenge */}
       <div id="daily-challenge" className="scroll-mt-20">

@@ -4,6 +4,10 @@ import { listVehiclesAwaitingApproval, listVehiclesByOwner } from "@/lib/db/vehi
 import { listActiveBuildScores } from "@/lib/db/builds";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 import { VerificationRow, type VerificationRowData } from "@/features/admin/verification-row";
+import { ReviewList } from "@/features/admin/review-ui";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CheckIcon } from "@/components/ui/icons";
 
 export default async function AdminVerificationsPage() {
   const supabase = await createClient();
@@ -73,26 +77,21 @@ export default async function AdminVerificationsPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="mb-2 text-2xl font-semibold tracking-tight">
-        New cars
-      </h1>
-      <p className="mb-6 text-sm text-muted">
-        Approve a car if it looks like a real car this person owns, not a
-        photo pulled off the internet. Open the vehicle page to see all
-        their photos. Approved cars go on the leaderboard as soon as they
-        have a score.
-      </p>
+    <PageShell width="2xl">
+      <PageHeader
+        title="New cars"
+        description="Approve a car that looks real and theirs, not a photo pulled off the internet. Approved cars go on the leaderboard once they have a score."
+      />
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">No new cars to approve.</p>
+        <EmptyState card icon={<CheckIcon />} title="All caught up" body="No new cars to approve." />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ReviewList>
           {rows.map((row) => (
             <VerificationRow key={row.vehicleId} data={row} />
           ))}
-        </ul>
+        </ReviewList>
       )}
-    </div>
+    </PageShell>
   );
 }

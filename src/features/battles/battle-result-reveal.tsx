@@ -270,7 +270,7 @@ export function BattleResultReveal({
 
       {/* top: where this is in the day's results, what it is, and the way to the rest */}
       <div
-        className="absolute inset-x-0 z-[6] flex flex-col gap-3 px-5 transition-[opacity,transform] duration-500"
+        className={`absolute inset-x-0 z-[6] flex flex-col gap-3 px-5 transition-[opacity,transform] duration-500 ${reached("split") ? "" : "pointer-events-none"}`}
         style={{ top: `calc(${insetTop} + 0.75rem)`, opacity: reached("split") ? 1 : 0, transform: reached("split") ? "none" : "translateY(-6px)" }}
       >
         {progress && progress.total > 1 && (
@@ -345,7 +345,7 @@ export function BattleResultReveal({
             </div>
             <span
               aria-hidden
-              className="absolute -top-1 h-[18px] w-[3px] -translate-x-1/2 rounded-full bg-white shadow-[0_0_10px_rgb(255_255_255/0.7)] transition-[left] duration-300 ease-[var(--ease-ios)]"
+              className="absolute -top-1 h-[18px] w-[3px] -translate-x-1/2 rounded-full bg-white transition-[left] duration-300 ease-[var(--ease-ios)]"
               style={{ left: `${barA}%` }}
             />
           </div>
@@ -398,8 +398,10 @@ export function BattleResultReveal({
         </div>
 
         <div
-          className="transition-[opacity,transform] duration-[650ms] ease-[var(--ease-ios)]"
+          // Invisible until the verdict: no stray taps on its buttons meanwhile.
+          className={`transition-[opacity,transform] duration-[650ms] ease-[var(--ease-ios)] ${reached("verdict") ? "" : "pointer-events-none"}`}
           style={{ opacity: reached("verdict") ? 1 : 0, transform: reached("verdict") ? "none" : "translateY(18px)" }}
+          aria-hidden={reached("verdict") ? undefined : true}
         >
           <div className="rounded-[24px] border border-white/12 bg-white/[0.08] p-4 backdrop-blur-xl">
             <div className="flex items-center gap-3">

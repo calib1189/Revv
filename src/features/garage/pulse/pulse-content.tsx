@@ -195,7 +195,7 @@ function Cover({ hero, greeting, date }: { hero: PulseData["hero"]; greeting: st
   );
 }
 
-function Standing({ hero, userId }: { hero: PulseData["hero"]; userId: string }) {
+function Standing({ hero, userId, onNavigate }: { hero: PulseData["hero"]; userId: string; onNavigate: () => void }) {
   const previous = usePreviousScore(userId, hero.vehicleId, hero.score);
   const changing = useScoreChange(previous, previous === null ? null : hero.score);
   // While the score moves, the badge, tier name and distance to the next
@@ -210,6 +210,9 @@ function Standing({ hero, userId }: { hero: PulseData["hero"]; userId: string })
   return (
     <Link
       href={`/garage/${hero.vehicleId}`}
+      // Closes the sheet like every other row: it lives on the Garage
+      // panel, which stays mounted, so it used to stay up over the car.
+      onClick={onNavigate}
       className="pressable animate-section-rise flex items-center gap-5"
       style={{ animationDelay: "260ms" }}
     >
@@ -418,7 +421,7 @@ export function PulseContent({
     <div>
       <Cover hero={data.hero} greeting={`${greetingFor(now.getHours())}, ${data.firstName}`} date={date} />
       <div className="px-6 pb-12 pt-5">
-        <Standing hero={data.hero} userId={data.userId} />
+        <Standing hero={data.hero} userId={data.userId} onNavigate={onClose} />
         <GarageSection checkIn={checkIn} onOpened={onChestOpened} />
         <SectionTitle>Since yesterday</SectionTitle>
         {data.rows.length > 0 ? <RowGroup rows={data.rows} onNavigate={onClose} delay={340} /> : <QuietDay />}
