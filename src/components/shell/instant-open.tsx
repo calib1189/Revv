@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 /** Turns on instant open (public/sw.js): the service worker keeps a copy
  * of the main tabs and shows it the moment the app opens, then tells this
  * page what to do once the fresh one is in: refresh the content in place,
- * or reload (someone else signed in, or a new deploy). Signed out, it
+ * reload (someone else signed in), or move onto a new deploy the next
+ * time the app goes to the background. Signed out, it
  * clears any saved copy. Locally it only runs when asked to
  * (localStorage "sorza-sw" = "1"), so development pages aren't saved. */
 export function InstantOpen({ signedIn }: { signedIn: boolean }) {
@@ -28,8 +29,16 @@ export function InstantOpen({ signedIn }: { signedIn: boolean }) {
       if (data?.type !== "sorza-cache") return;
       if (data.action === "reload") window.location.reload();
       else if (data.action === "refresh") router.refresh();
+      // A new deploy: move onto it once the app is out of sight, so it
+      // never visibly reloads while someone's using it.
+      else if (data.action === "update") updateWhenHidden = true;
+    };
+    let updateWhenHidden = false;
+    const onVisibility = () => {
+      if (updateWhenHidden && document.visibilityState === "hidden") window.location.reload();
     };
     sw.addEventListener("message", onMessage);
+    document.addEventListener("visibilitychange", onVisibility);
 
     sw.register("/sw.js").catch(() => undefined);
     const controller = sw.controller;
@@ -38,7 +47,10 @@ export function InstantOpen({ signedIn }: { signedIn: boolean }) {
         signedIn ? { type: "sorza-check", path: window.location.pathname } : { type: "sorza-purge" },
       );
     }
-    return () => sw.removeEventListener("message", onMessage);
+    return () => {
+      sw.removeEventListener("message", onMessage);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [router, signedIn]);
 
   return null;

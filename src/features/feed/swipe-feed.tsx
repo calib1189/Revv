@@ -24,6 +24,7 @@ import { useTabPagerContext } from "@/components/shell/tab-pager-context";
 import { PULL_REFRESH_EVENT, type PullRefreshDetail } from "@/lib/shell/pull-refresh";
 import type { VehicleCategory } from "@/lib/vehicles/category";
 import type { PostCardData } from "@/features/feed/post-card";
+import { keepFirstPost } from "@/features/feed/keep-first-post";
 
 // Fixed position rather than one per N posts loaded — this app has one
 // ad slot's worth of inventory to fill at a time, not a real pacing
@@ -80,14 +81,17 @@ export function SwipeFeed({
   const [hasMore, setHasMore] = useState(initialPosts.length > 0);
   // Instant open (components/shell/instant-open.tsx) shows the feed saved
   // last time, then refreshes the page a moment later: the fresh posts
-  // take over, as long as you haven't started scrolling yet.
+  // take over, as long as you haven't started scrolling yet. The post on
+  // screen stays put (in its fresh form when it's still in the list), so
+  // the video you're watching doesn't swap for another one a second in;
+  // the fresh ones follow it.
   const [shownInitial, setShownInitial] = useState(initialPosts);
   const [scrolled, setScrolled] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   if (initialPosts !== shownInitial) {
     setShownInitial(initialPosts);
     if (!scrolled && category === null) {
-      setPosts(initialPosts);
+      setPosts(keepFirstPost(posts, initialPosts));
       setHasMore(initialPosts.length > 0);
     }
   }

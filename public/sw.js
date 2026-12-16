@@ -56,7 +56,8 @@ self.addEventListener("notificationclick", (event) => {
  *    via <meta name="sorza-user">.
  *  - Only when every file that copy needs is saved too, so an old copy
  *    after a deploy can't come up blank. If the fresh page is from a new
- *    deploy (<meta name="sorza-build">), the page reloads once onto it.
+ *    deploy (<meta name="sorza-build">), the page reloads onto it the
+ *    next time the app is in the background, never while it's in use.
  *  - Only for a few days; older than that just loads normally.
  * Everything else (other pages, data calls, images) goes to the
  * network exactly as before.
@@ -155,9 +156,14 @@ async function revalidate(path, savedHtml, response) {
     return "reload";
   }
   if (meta(freshHtml, "sorza-build") !== meta(savedHtml, "sorza-build")) {
-    await pruneAssets();
-    return "reload";
+    // A new deploy: the saved copy works (its files are all saved), so
+    // the page moves onto the new one the next time it's out of sight,
+    // not in front of the person. Old files stay until then.
+    return "update";
   }
+  // Same deploy as the copy shown: any files left from older deploys
+  // (kept until the page had moved off them) can go now.
+  await pruneAssets();
   return "refresh";
 }
 
