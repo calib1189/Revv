@@ -3,7 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { createPrintfulOrder } from "@/lib/decals/printful";
 import { recipientFromSession } from "@/lib/decals/fulfill";
 import { createPrintifyOrder } from "@/lib/merch/printify";
-import { teeById, teePrintFiles, teeVariant, TEE_BLANKS } from "@/lib/merch/products";
+import { teeById, teeFitSuffix, teePrintFiles, teeVariant, TEE_BLANKS } from "@/lib/merch/products";
 import { SITE_URL } from "@/lib/site-url";
 
 /** Marks the order paid and sends it to the printer. Stripe retries
@@ -48,8 +48,12 @@ export async function fulfillTeeOrder(session: Record<string, unknown>, orderId:
     // Every tee sold now prints through Printify (see products.ts); the
     // Printful path stays for a blank that names it.
     const printer = TEE_BLANKS[shirt.fit].printer;
-    const files = teePrintFiles(design.id, shirt.color, SITE_URL, shirt.fit);
-    const label = `SORZA tee: ${design.name} (${shirt.fit === "womens" ? "women's " : ""}${order.size})`;
+    const files = teePrintFiles(design.id, shirt.color, SITE_URL, shirt.fit).map((file) => ({
+      ...file,
+      // some blanks name their print areas differently (e.g. "front_dtf")
+      type: printer.kind === "printify" ? (printer.positions?.[file.type] ?? file.type) : file.type,
+    }));
+    const label = `SORZA tee: ${design.name}${teeFitSuffix(shirt.fit)} (${order.size})`;
     const printerOrderId =
       printer.kind === "printify"
         ? await createPrintifyOrder({

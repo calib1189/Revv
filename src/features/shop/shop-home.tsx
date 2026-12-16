@@ -111,7 +111,7 @@ type Product =
 
 const searchText = (p: Product): string =>
   p.kind === "tee"
-    ? `${p.design.name} tee shirt ${p.design.colors.map((c) => TEE_COLOR_INFO[c].label).join(" ")}${p.design.womens ? ` womens women's ladies ${p.design.womens.colors.map((c) => TEE_COLOR_INFO[c].label).join(" ")}` : ""}${p.design.endsAt ? " limited drop" : ""}`
+    ? `${p.design.name} tee shirt ${p.design.colors.map((c) => TEE_COLOR_INFO[c].label).join(" ")}${p.design.womens ? ` womens women's ladies ${p.design.womens.colors.map((c) => TEE_COLOR_INFO[c].label).join(" ")}` : ""}${p.design.crop ? ` crop top cropped boxy ${p.design.crop.colors.map((c) => TEE_COLOR_INFO[c].label).join(" ")}` : ""}${p.design.endsAt ? " limited drop" : ""}`
     : p.kind === "decal"
       ? `${RANK_LABELS[p.offer.tier]} rank decal sticker ${p.offer.carName}`
       : p.kind === "poster"

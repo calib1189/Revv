@@ -9,6 +9,12 @@ import {
   teeById,
   teeColorForVariant,
   teeColors,
+  teeDefaultColor,
+  teeDefaultFit,
+  teeFitSuffix,
+  teeFromCents,
+  teeSizes,
+  TEE_FROM_CENTS,
   teeFits,
   teeVariant,
   teeOrderLine,
@@ -26,9 +32,9 @@ const AFTER_END = Date.parse("2026-12-07T05:00:00Z");
 
 describe("tee catalog", () => {
   it("has the three core designs in black, grey and white, and the Sunset drop in black, white and sky", () => {
-    expect(TEE_DESIGNS.map((d) => d.id)).toEqual(["sunset", "big-s", "built-rated-ranked", "wordmark"]);
-    expect(TEE_COLORS).toEqual(["black", "grey", "white", "sky", "pink"]);
-    expect(TEE_DESIGNS.map((d) => d.defaultColor)).toEqual(["sky", "black", "white", "black"]);
+    expect(TEE_DESIGNS.map((d) => d.id)).toEqual(["sunset", "big-s", "built-rated-ranked", "wordmark", "cow"]);
+    expect(TEE_COLORS).toEqual(["black", "grey", "white", "sky", "pink", "babyblue"]);
+    expect(TEE_DESIGNS.map((d) => d.defaultColor)).toEqual(["sky", "black", "white", "black", "white"]);
     for (const id of ["big-s", "built-rated-ranked", "wordmark"]) expect(teeById(id)?.colors).toEqual(["black", "grey", "white"]);
     expect(teeById("sunset")?.colors).toEqual(["black", "white", "sky"]);
   });
@@ -49,8 +55,8 @@ describe("tee catalog", () => {
     expect(teeOrderLine("sunset", "L", "black", AFTER_END)).toBeNull();
     expect(teeOrderLine("big-s", "L", "black", AFTER_END)?.variantId).toBe(73204);
     expect(teeOnSale(teeById("big-s")!, AFTER_END)).toBe(true);
-    expect(teesOnSale(AFTER_END).map((d) => d.id)).toEqual(["big-s", "built-rated-ranked", "wordmark"]);
-    expect(teesOnSale(BEFORE_END).map((d) => d.id)).toEqual(["sunset", "big-s", "built-rated-ranked", "wordmark"]);
+    expect(teesOnSale(AFTER_END).map((d) => d.id)).toEqual(["big-s", "built-rated-ranked", "wordmark", "cow"]);
+    expect(teesOnSale(BEFORE_END).map((d) => d.id)).toEqual(["sunset", "big-s", "built-rated-ranked", "wordmark", "cow"]);
   });
 
   it("maps every colour and size to its own Printify variant", () => {
@@ -156,7 +162,7 @@ describe("merchEnabled", () => {
 describe("women's fit", () => {
   it("comes on the three core designs, in black, white and pink, and not on the Sunset drop", () => {
     for (const id of ["big-s", "built-rated-ranked", "wordmark"]) {
-      expect(teeFits(teeById(id)!)).toEqual(["mens", "womens"]);
+      expect(teeFits(teeById(id)!).slice(0, 2)).toEqual(["mens", "womens"]);
       expect(teeColors(teeById(id)!, "womens")).toEqual(["black", "white", "pink"]);
     }
     expect(teeFits(teeById("sunset")!)).toEqual(["mens"]);
@@ -202,5 +208,81 @@ describe("women's fit", () => {
       back: "/merch/3d/wordmark-womens-pink-back.webp",
     });
     expect(teePhotos4k("big-s", "black", "womens").back).toBe("/merch/4k/big-s-womens-black-back.webp");
+  });
+});
+
+describe("crop fit", () => {
+  it("comes on SORZA Classic in black, white, baby blue and pink, opening in baby blue", () => {
+    expect(teeFits(teeById("big-s")!)).toEqual(["mens", "womens", "crop"]);
+    expect(teeColors(teeById("big-s")!, "crop")).toEqual(["black", "white", "babyblue", "pink"]);
+    expect(teeDefaultColor(teeById("big-s")!, "crop")).toBe("babyblue");
+    for (const id of ["built-rated-ranked", "wordmark", "sunset"]) expect(teeFits(teeById(id)!)).not.toContain("crop");
+    expect(teeFits(teeById("cow")!)).toContain("crop");
+    expect(teeOrderLine("wordmark", "M", "black", Date.now(), "crop")).toBeNull();
+  });
+
+  it("orders the Lane Seven LS81000 through Printify Choice, on its DTF print areas, a variant per colour and size", () => {
+    expect(TEE_BLANKS.crop.printer).toEqual({
+      kind: "printify",
+      blueprintId: 11082,
+      printProviderId: 99,
+      positions: { front: "front_dtf", back: "back_dtf" },
+    });
+    expect(teeOrderLine("big-s", "M", "babyblue", Date.now(), "crop")?.variantId).toBe(410632);
+    expect(teeOrderLine("big-s", "L", "black", Date.now(), "crop")?.variantId).toBe(410640);
+    expect(teeOrderLine("big-s", "3XL", "pink", Date.now(), "crop")?.variantId).toBe(410657);
+    expect(teeOrderLine("big-s", "M", "grey", Date.now(), "crop")).toBeNull();
+    const ids = ["black", "white", "babyblue", "pink"].flatMap((c) => teeSizes("crop").map((s) => teeOrderLine("big-s", s, c, Date.now(), "crop")?.variantId));
+    expect(ids.every((id) => Number.isInteger(id) && (id ?? 0) > 0)).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(teeVariant(410632)).toEqual({ fit: "crop", color: "babyblue" });
+    expect(teeVariant(410653)).toEqual({ fit: "crop", color: "pink" });
+  });
+
+  it("costs the same as the other tees", () => {
+    expect(teeOrderLine("big-s", "S", "black", Date.now(), "crop")?.priceCents).toBe(2999);
+    expect(teeOrderLine("big-s", "2XL", "black", Date.now(), "crop")?.priceCents).toBe(3299);
+    expect(teeOrderLine("big-s", "3XL", "black", Date.now(), "crop")?.priceCents).toBe(3499);
+    expect(teeFromCents("crop")).toBe(2999);
+    expect(TEE_FROM_CENTS).toBe(2999);
+  });
+
+  it("prints and shows its own files", () => {
+    expect(teePrintFiles("big-s", "babyblue", "https://sorza.net", "crop")).toEqual([
+      { type: "front", url: "https://sorza.net/merch/print/big-s-crop-front-ink.png" },
+      { type: "back", url: "https://sorza.net/merch/print/big-s-crop-back-ink.png" },
+    ]);
+    expect(teePrintFiles("big-s", "black", "https://sorza.net", "crop")[1].url).toBe("https://sorza.net/merch/print/big-s-crop-back-white.png");
+    expect(teePhotos3d("big-s", "pink", "crop").front).toBe("/merch/3d/big-s-crop-pink-front.webp");
+    expect(teePhotos4k("big-s", "babyblue", "crop").back).toBe("/merch/4k/big-s-crop-babyblue-back.webp");
+    expect(teeFitSuffix("crop")).toBe(" (crop)");
+    expect(teeFitSuffix("womens")).toBe(" (women's)");
+    expect(teeFitSuffix("mens")).toBe("");
+  });
+});
+
+describe("Cow Print", () => {
+  it("comes in the women's tee and the crop, white only, never men's", () => {
+    const cow = teeById("cow")!;
+    expect(teeFits(cow)).toEqual(["womens", "crop"]);
+    expect(teeDefaultFit(cow)).toBe("womens");
+    expect(teeDefaultFit(teeById("big-s")!)).toBe("mens");
+    expect(teeColors(cow, "womens")).toEqual(["white"]);
+    expect(teeOrderLine("cow", "L", "white", Date.now())).toBeNull();
+    expect(teeOrderLine("cow", "M", "white", Date.now(), "crop")?.variantId).toBe(410667);
+    expect(teeOrderLine("cow", "M", "pink", Date.now(), "crop")).toBeNull();
+    expect(teeOrderLine("cow", "M", "black", Date.now(), "womens")).toBeNull();
+    expect(teeOrderLine("cow", "L", "white", Date.now(), "womens")?.variantId).toBe(65135);
+    expect(teeOrderLine("cow", "L", "white", Date.now(), "womens")?.priceCents).toBe(2999);
+  });
+
+  it("prints its own files and has its own photos", () => {
+    expect(teePrintFiles("cow", "white", "https://sorza.net", "womens")[0].url).toBe("https://sorza.net/merch/print/cow-womens-front-ink.png");
+    expect(teePhotos4k("cow", "white", "womens").front).toBe("/merch/4k/cow-womens-white-front.webp");
+    expect(teePrintFiles("cow", "white", "https://sorza.net", "crop").map((f) => f.url)).toEqual([
+      "https://sorza.net/merch/print/cow-crop-front-ink.png",
+      "https://sorza.net/merch/print/cow-crop-back-ink.png",
+    ]);
+    expect(teePhotos3d("cow", "white", "crop").back).toBe("/merch/3d/cow-crop-white-back.webp");
   });
 });

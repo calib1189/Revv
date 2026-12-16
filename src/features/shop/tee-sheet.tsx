@@ -9,10 +9,13 @@ import { startTeeOrderAction } from "@/features/merch/actions";
 import {
   TEE_BLANKS,
   TEE_COLOR_INFO,
-  TEE_SIZES,
+  teeFitSuffix,
+  teeFromCents,
+  teeSizes,
   teeColors,
   teeDefaultColor,
   teeDropEndLabel,
+  teeDefaultFit,
   teeFits,
   teeOnSale,
   teePhotos3d,
@@ -35,18 +38,21 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [zoomSide, setZoomSide] = useState<"front" | "back" | null>(null);
-  const [fit, setFit] = useState<TeeFit>("mens");
-  const [colorId, setColorId] = useState<TeeColor>(design.defaultColor);
+  const [fit, setFit] = useState<TeeFit>(() => teeDefaultFit(design));
+  const [colorId, setColorId] = useState<TeeColor>(() => teeDefaultColor(design, teeDefaultFit(design)));
   const fits = teeFits(design);
   const blank = TEE_BLANKS[fit];
   const colors = teeColors(design, fit);
   const photos = teePhotos3d(design.id, colorId, fit);
   const color = TEE_COLOR_INFO[colorId];
-  const fromCents = Math.min(...TEE_SIZES.map((s) => teePriceCents(s, fit)));
+  const sizes = teeSizes(fit);
+  const fromCents = teeFromCents(fit);
 
   function pickFit(next: TeeFit) {
     if (next === fit) return;
     setFit(next);
+    // drop a size this fit isn't sold in
+    if (size && !teeSizes(next).includes(size)) setSize(null);
     // keep the colour if this fit has it, otherwise the fit's own default
     if (!teeColors(design, next).includes(colorId)) setColorId(teeDefaultColor(design, next));
   }
@@ -75,7 +81,7 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
     <Sheet open={open} onClose={onClose} title={design.name}>
       {zoomSide && (
         <TeeZoomViewer
-          name={`${design.name}, ${fit === "womens" ? "women's, " : ""}${color.label.toLowerCase()}`}
+          name={`${design.name}${teeFitSuffix(fit)}, ${color.label.toLowerCase()}`}
           photos={teePhotos4k(design.id, colorId, fit)}
           previews={photos}
           initialSide={zoomSide}
@@ -96,7 +102,7 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
           <TeeTurntable
             front={photos.front}
             back={photos.back}
-            alt={`${design.name} ${fit === "womens" ? "women's " : ""}tee`}
+            alt={`${design.name}${teeFitSuffix(fit)} tee`}
             snapTo={snap}
             onSideChange={setSide}
             onTap={setZoomSide}
@@ -145,7 +151,7 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
         {fits.length > 1 && (
           <div>
             <p className="mb-2 text-[0.8125rem] font-semibold">Fit</p>
-            <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Fit">
+            <div className={`grid gap-1.5 ${fits.length > 2 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label="Fit">
               {fits.map((f) => {
                 const selected = f === fit;
                 return (
@@ -169,7 +175,7 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
 
         <div>
           <p className="mb-2 text-[0.8125rem] font-semibold">Color</p>
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Color">
+          <div className={`grid gap-1.5 ${colors.length === 4 ? "grid-cols-2" : "grid-cols-3"}`} role="radiogroup" aria-label="Color">
             {colors.map((c) => {
               const info = TEE_COLOR_INFO[c];
               const selected = c === colorId;
@@ -201,8 +207,8 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
             <p className="text-[0.8125rem] font-semibold">Size</p>
             <p className="text-[0.75rem] text-muted">{blank.sizeNote}</p>
           </div>
-          <div className="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label="Size">
-            {TEE_SIZES.map((s) => {
+          <div className={`grid gap-1.5 ${sizes.length > 5 ? "grid-cols-6" : "grid-cols-5"}`} role="radiogroup" aria-label="Size">
+            {sizes.map((s) => {
               const selected = s === size;
               const extra = teePriceCents(s, fit) - fromCents;
               return (

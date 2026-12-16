@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getProfileByUserId } from "@/lib/db/profiles";
 import { createTeeCheckoutSession } from "@/lib/billing/stripe";
-import { merchEnabled, teeById, teeOnSale, teeOrderLine, TEE_BLANKS, TEE_COLOR_INFO } from "@/lib/merch/products";
+import { merchEnabled, teeById, teeFitSuffix, teeOnSale, teeOrderLine, TEE_BLANKS, TEE_COLOR_INFO } from "@/lib/merch/products";
 import { SITE_URL } from "@/lib/site-url";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
@@ -44,7 +44,7 @@ export async function startTeeOrderAction(designId: string, size: string, color:
   try {
     const session = await createTeeCheckoutSession({
       orderId: order.id,
-      name: `SORZA tee: ${line.design.name}${line.fit === "womens" ? " (women's)" : ""}`,
+      name: `SORZA tee: ${line.design.name}${teeFitSuffix(line.fit)}`,
       description: `${TEE_COLOR_INFO[line.color].label}, ${TEE_BLANKS[line.fit].label.toLowerCase()} size ${line.size}. ${TEE_BLANKS[line.fit].name}. Free US shipping.`,
       priceCents: line.priceCents,
       customerEmail: user.email ?? null,
