@@ -78,6 +78,9 @@ export function SwipeFeed({
   // the fresh ones follow it.
   const [shownInitial, setShownInitial] = useState(initialPosts);
   const [scrolled, setScrolled] = useState(false);
+  // The category chips fade out once you start scrolling and come back
+  // at the top of the feed, so a video plays without them over it.
+  const [chipsHidden, setChipsHidden] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   if (initialPosts !== shownInitial) {
     setShownInitial(initialPosts);
@@ -334,7 +337,13 @@ export function SwipeFeed({
           not inside it) so it stays put while swiping between videos —
           same reason the top tab bar isn't part of the scrolling page. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10" style={{ paddingTop: HEADER_HEIGHT }}>
-        <div className="pointer-events-auto">
+        <div
+          className={`transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+            chipsHidden ? "pointer-events-none opacity-0" : "pointer-events-auto opacity-100"
+          }`}
+          aria-hidden={chipsHidden || undefined}
+          inert={chipsHidden || undefined}
+        >
           <CategoryFilterBar
             selected={category}
             onSelect={handleCategoryChange}
@@ -379,7 +388,11 @@ export function SwipeFeed({
         <div
           ref={scrollContainerRef}
           className={`feed-scroller no-scrollbar ${feedHeight} snap-y snap-mandatory overflow-y-auto`}
-          onScroll={scrolled ? undefined : () => setScrolled(true)}
+          onScroll={(event) => {
+            if (!scrolled) setScrolled(true);
+            const hide = event.currentTarget.scrollTop > 24;
+            if (hide !== chipsHidden) setChipsHidden(hide);
+          }}
           // pull-to-refresh opens its gap below the chips (2.75rem)
           data-pull-inset={44}
           // The tab bar and category chips float over the top of every
