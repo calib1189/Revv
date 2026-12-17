@@ -4,7 +4,10 @@ import type { BuildPart } from "@/lib/db/build-parts";
 
 /** Plain-text description of a vehicle and its modifications, for the
  * rating provider to judge — real data only, nothing invented. */
-export function buildRatingSummary(vehicle: Vehicle, buildParts: BuildPart[]): string {
+export function buildRatingSummary(
+  vehicle: Pick<Vehicle, "year" | "make" | "model" | "trim" | "engine" | "drivetrain">,
+  buildParts: BuildPart[],
+): string {
   const specLine = [vehicle.year, vehicle.make, vehicle.model, vehicle.trim]
     .filter(Boolean)
     .join(" ");

@@ -1315,6 +1315,12 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["marketplace_search_attempts"]["Insert"]>;
         Relationships: never[];
       };
+      quick_rate_attempts: {
+        Row: { id: string; ip_hash: string; created_at: string };
+        Insert: { id?: string; ip_hash: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["quick_rate_attempts"]["Insert"]>;
+        Relationships: never[];
+      };
       shops_search_attempts: {
         Row: { id: string; ip: string; created_at: string };
         Insert: { id?: string; ip: string; created_at?: string };

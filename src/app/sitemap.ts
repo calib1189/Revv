@@ -15,6 +15,7 @@ import { VEHICLE_CATEGORIES } from "@/lib/vehicles/category";
 const STATIC_ROUTES = [
   "",
   "/get",
+  "/rate",
   "/leaderboard",
   "/discover",
   "/crews",

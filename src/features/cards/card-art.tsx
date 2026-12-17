@@ -164,7 +164,10 @@ export async function renderTikTokCard(data: PosterData, photo: string): Promise
   const tier = RANK_TEXT_COLORS[data.tier];
   const title = (data.nickname || data.carName).toUpperCase();
   const titleSize = title.length > 18 ? 76 : title.length > 11 ? 96 : 128;
-  const subtitle = data.nickname ? `${data.carName}  ·  @${data.username}` : `@${data.username}`;
+  // No username: a /rate card from someone without an account, which
+  // points at where to rate yours instead.
+  const byline = data.username ? `@${data.username}` : "sorza.net/rate";
+  const subtitle = data.nickname ? `${data.carName}  ·  ${byline}` : byline;
   const mono = { fontFamily: "Geist Mono" } as const;
   const ground = "#09090b";
   const PHOTO_H = 1180;

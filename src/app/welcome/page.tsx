@@ -6,6 +6,9 @@ import { getProfileByUserId, markProfileOnboarded } from "@/lib/db/profiles";
 import { PlusIcon, UsersIcon, HomeIcon } from "@/components/ui/icons";
 import { buttonClassName } from "@/components/ui/button";
 import { InviterSection } from "@/features/invites/inviter-section";
+import { cookies } from "next/headers";
+import { trackEvent } from "@/lib/analytics/track";
+import { SOURCE_COOKIE } from "@/lib/analytics/signup-source";
 
 export const metadata = { title: "Welcome" };
 
@@ -36,6 +39,13 @@ export default async function WelcomePage() {
 
   const supabase = await createClient();
   const profile = await getProfileByUserId(supabase, user.id);
+
+  // First visit after signing up: credit the account to where its owner
+  // first came from (lib/analytics/signup-source).
+  if (profile && !profile.onboarded_at) {
+    const source = (await cookies()).get(SOURCE_COOKIE)?.value ?? "unknown";
+    await trackEvent(supabase, user.id, "signup_source", { source: source.slice(0, 48) });
+  }
 
   try {
     await markProfileOnboarded(supabase, user.id);

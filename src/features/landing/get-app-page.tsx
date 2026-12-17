@@ -6,6 +6,7 @@ import { rankForScore, RANK_LABELS, RANK_TEXT_COLORS } from "@/lib/rating/rank";
 import { RANK_MATERIAL_ICONS } from "@/features/garage/rank-material-icons";
 import { ArrowUpIcon } from "@/components/ui/icons";
 import { StoreBadges } from "@/features/landing/store-badges";
+import { buttonClassName } from "@/components/ui/button";
 import { DownloadTracker } from "@/features/landing/download-tracker";
 
 const EMBLEMS = ["bronze", "gold", "emerald", "diamond", "cosmic"] as const;
@@ -122,6 +123,12 @@ export function GetAppPage({
           {!inApp && platform !== "other" && (
             <p className="px-2 text-[0.8125rem] leading-relaxed text-muted">{escape}</p>
           )}
+
+          {/* Works right here, even inside TikTok's browser where the
+              store badges can stall: one photo, a real score (app/rate). */}
+          <Link href="/rate?src=get" className={buttonClassName("secondary", "h-12 w-full text-[0.9375rem]")}>
+            Rate your car now, no download
+          </Link>
         </div>
 
         {inviteCode && (
