@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Spinner } from "@/components/ui/spinner";
 import { loadMoreFeedPostsAction, loadFeedByCategoryAction } from "@/features/feed/actions";
@@ -8,8 +8,6 @@ import { SwipeSlide } from "@/features/feed/swipe-slide";
 import { SponsoredSlide, type SponsoredSlideData } from "@/features/feed/sponsored-slide";
 import { DailyFeedSlide } from "@/features/daily/daily-teaser-card";
 import { JustRatedSlide } from "@/features/feed/just-rated-slide";
-import { DropSlide } from "@/features/feed/drop-slide";
-import type { FeedDrop } from "@/lib/merch/feed-drop";
 import type { JustRatedSlideData } from "@/lib/feed/just-rated";
 import type { DailyTeaser } from "@/lib/daily/teaser";
 import type { BattleView } from "@/lib/battles/load";
@@ -25,18 +23,14 @@ import { PULL_REFRESH_EVENT, type PullRefreshDetail } from "@/lib/shell/pull-ref
 import type { VehicleCategory } from "@/lib/vehicles/category";
 import type { PostCardData } from "@/features/feed/post-card";
 import { keepFirstPost } from "@/features/feed/keep-first-post";
+import { placeExtras } from "@/lib/feed/feed-extras";
 
-// Fixed position rather than one per N posts loaded — this app has one
-// ad slot's worth of inventory to fill at a time, not a real pacing
-// system, so showing it once per session (not re-injected as more
-// posts load) is the honest amount of "ad load" to claim credit for.
-const AD_INJECTION_INDEX = 3;
-// Where the "Just rated" slides sit: one early, then spread out, clear of
-// the ad. Placed once, like the ad, not re-injected as more posts load.
-const JUST_RATED_INDEXES = [1, 6, 10];
-// A limited tee drop sits deep in the feed, clear of all of the above,
-// never at the top: it's SORZA selling something, so it waits its turn.
-const DROP_INDEX = 8;
+type FeedExtra = { key: string; node: ReactNode };
+
+// The extra cards' places come from placeExtras (lib/feed/feed-extras):
+// the feed opens on a real post, then at most one extra every five
+// posts. The ad, like before, is placed once per session, not
+// re-injected as more posts load.
 
 export function SwipeFeed({
   initialPosts,
@@ -48,7 +42,6 @@ export function SwipeFeed({
   battlesLeft = 0,
   battleResults = [],
   viewerUsername = null,
-  drop = null,
   isAuthenticated,
   storyTray = [],
 }: {
@@ -68,8 +61,6 @@ export function SwipeFeed({
    * order, leading the feed. Empty once this device has seen that day's. */
   battleResults?: BattleView[];
   viewerUsername?: string | null;
-  /** A live limited tee drop, as one slide deep in the feed (drop-slide). */
-  drop?: FeedDrop | null;
   isAuthenticated: boolean;
   /** Stories from you and people you follow, for the pill at the start
    * of the filter row. */
@@ -256,12 +247,6 @@ export function SwipeFeed({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posts, hasMore, category, loadRetry]);
 
-  function justRatedAt(index: number): JustRatedSlideData | null {
-    // Already shown before the refresh, so they'd be repeats.
-    if (refreshedOnce) return null;
-    const k = JUST_RATED_INDEXES.indexOf(index);
-    return k >= 0 ? (justRated[k] ?? null) : null;
-  }
 
   // Every post by the blocked author, not just the one the menu was
   // opened on — blocking has to take effect in the feed immediately (App
@@ -301,6 +286,47 @@ export function SwipeFeed({
   // bottom-nav-aware height) — this component no longer computes that
   // itself, it just fills its slot.
   const feedHeight = "h-full";
+
+  // One queue for every extra card, most important first. Today's battle
+  // and Daily stay until done (after a refresh too); the rest show only
+  // on the first load, so a refresh is all new posts. Only on the
+  // unfiltered view: none of them relate to a category filter.
+  const candidates: (FeedExtra | null)[] =
+    category !== null
+      ? []
+      : [
+          battle && !battleDone
+            ? {
+                key: "battle",
+                node: (
+                  <BattleFeedSlide
+                    view={battle}
+                    more={battlesLeft}
+                    isAuthenticated={isAuthenticated}
+                    viewerUsername={viewerUsername}
+                    slideHeight={feedHeight}
+                  />
+                ),
+              }
+            : null,
+          daily ? { key: "daily", node: <DailyFeedSlide teaser={daily} slideHeight={feedHeight} /> } : null,
+          battleResults.length > 0 && !refreshedOnce
+            ? {
+                key: "results",
+                node: <BattleResultSlide views={battleResults} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />,
+              }
+            : null,
+          // Someone new gets the best build on SORZA instead of the
+          // latest rated one: the bar, not whatever went up this week.
+          topBuilds[0] && !refreshedOnce
+            ? { key: `top-${topBuilds[0].vehicleId}`, node: <JustRatedSlide data={topBuilds[0]} slideHeight={feedHeight} /> }
+            : justRated[0] && !refreshedOnce
+            ? { key: `rated-${justRated[0].vehicleId}`, node: <JustRatedSlide data={justRated[0]} slideHeight={feedHeight} /> }
+            : null,
+          ad ? { key: "ad", node: <SponsoredSlide data={ad} slideHeight={feedHeight} /> } : null,
+        ];
+  const extras = candidates.filter((e): e is FeedExtra => e !== null);
+  const extraAt = placeExtras(extras);
 
   return (
     <div className="relative h-full">
@@ -361,46 +387,18 @@ export function SwipeFeed({
           // count) sit below them instead of under them.
           style={{ "--slide-top-inset": `calc(${HEADER_HEIGHT} + 2.75rem)` } as CSSProperties}
         >
-          {category === null &&
-            !refreshedOnce &&
-            topBuilds.map((b) => <JustRatedSlide key={`top-${b.vehicleId}`} data={b} slideHeight={feedHeight} />)}
-          {battleResults.length > 0 && category === null && !refreshedOnce && (
-            <BattleResultSlide views={battleResults} isAuthenticated={isAuthenticated} slideHeight={feedHeight} />
-          )}
-          {daily && category === null && <DailyFeedSlide teaser={daily} slideHeight={feedHeight} />}
-          {battle && !battleDone && category === null && (
-            <BattleFeedSlide
-              view={battle}
-              more={battlesLeft}
-              isAuthenticated={isAuthenticated}
-              viewerUsername={viewerUsername}
-              slideHeight={feedHeight}
-            />
-          )}
           {posts.map((post, index) => (
             <div key={post.post.id} className="contents">
-              {/* Only on the unfiltered view — the one ad fetched for
-                  this session has no relationship to whichever category
-                  someone filtered to, so showing it there would just be
-                  an irrelevant interruption rather than a placement. */}
-              {ad && category === null && index === AD_INJECTION_INDEX && (
-                <SponsoredSlide data={ad} slideHeight={feedHeight} />
-              )}
-              {drop && category === null && index === DROP_INDEX && <DropSlide drop={drop} slideHeight={feedHeight} />}
-              {category === null && justRatedAt(index) && (
-                <JustRatedSlide data={justRatedAt(index)!} slideHeight={feedHeight} />
-              )}
+              {extraAt.has(index) && <Fragment key={extraAt.get(index)!.key}>{extraAt.get(index)!.node}</Fragment>}
               <SwipeSlide data={post} slideHeight={feedHeight} onBlocked={handleBlocked} onDeleted={handleDeleted} />
             </div>
           ))}
-          {/* A short feed that's run out still shows the rest at the end,
-              rather than never reaching their spot. */}
-          {category === null &&
-            !hasMore &&
-            !refreshedOnce &&
-            justRated
-              .filter((_, k) => (JUST_RATED_INDEXES[k] ?? Infinity) >= posts.length)
-              .map((data) => <JustRatedSlide key={data.vehicleId} data={data} slideHeight={feedHeight} />)}
+          {/* A short feed that's run out still shows what's left at the
+              end, rather than never reaching its spot. */}
+          {!hasMore &&
+            [...extraAt.entries()]
+              .filter(([index]) => index >= posts.length)
+              .map(([, extra]) => <Fragment key={extra.key}>{extra.node}</Fragment>)}
           {hasMore && <div ref={sentinelRef} className="h-1" />}
         </div>
       )}

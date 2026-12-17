@@ -10,7 +10,6 @@ import { loadDailyTeaser } from "@/lib/daily/teaser";
 import { loadStoryTray, type TrayPerson } from "@/lib/stories/load";
 import type { SponsoredSlideData } from "@/features/feed/sponsored-slide";
 import { isNewViewer, loadJustRated, loadTopBuilds, type JustRatedSlideData } from "@/lib/feed/just-rated";
-import { loadFeedDrop } from "@/lib/merch/feed-drop";
 import { getProfileByUserId } from "@/lib/db/profiles";
 import { battleNeedsVote, loadTodayBattles, loadYesterdayBattles, nextBattleFor } from "@/lib/battles/load";
 import { BATTLE_SEEN_COOKIE, shouldLeadWithResults } from "@/lib/battles/seen";
@@ -44,16 +43,12 @@ export async function FeedPageContent() {
   const cardsPromise = rankedPromise.then(({ items }) =>
     composePostCards(supabase, items.map((item) => item.post), user?.id ?? null),
   );
-  const [{ items }, dailyTeaser, storyTray, justRated, drop, topBuilds, todayBattles, yesterdayBattles] = await Promise.all([
+  const [{ items }, dailyTeaser, storyTray, justRated, topBuilds, todayBattles, yesterdayBattles] = await Promise.all([
     rankedPromise,
     loadDailyTeaser(user?.id ?? null),
     user ? loadStoryTray(supabase, user.id).catch(() => [] as TrayPerson[]) : Promise.resolve([] as TrayPerson[]),
     // Like the ad: extra, so failing to load is never the feed failing.
     loadJustRated(supabase, user?.id ?? null).catch(() => [] as JustRatedSlideData[]),
-    // Likewise extra. Admins see a drop before tees are switched on for everyone.
-    user
-      ? profilePromise.then((p) => loadFeedDrop(supabase, user.id, p?.is_admin ?? false)).catch(() => null)
-      : Promise.resolve(null),
     // Someone new opens on the best builds on SORZA, so the first thing
     // they see is the bar, not however few posts went up this week.
     profilePromise
@@ -90,7 +85,6 @@ export async function FeedPageContent() {
       // they've been on screen here they're gone until the next day's.
       battleResults={shouldLeadWithResults(yesterdayBattles, seenBattleDay) ? yesterdayBattles : []}
       viewerUsername={viewerUsername}
-      drop={drop}
       isAuthenticated={Boolean(user)}
       storyTray={storyTray}
     />
