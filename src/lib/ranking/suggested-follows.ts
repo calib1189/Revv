@@ -2,12 +2,36 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { getViewerAffinity } from "@/lib/ranking/viewer-affinity";
 import { listFollowingIds } from "@/lib/db/follows";
+import { listBlockedEitherDirection } from "@/lib/db/blocks";
 import { listLeaderboardVehicleIds } from "@/lib/db/vehicles";
 import { getBestRatingScoresByOwnerIds } from "@/lib/rating/best-build-scores";
 import { getProfilesByIds, type Profile } from "@/lib/db/profiles";
 import { getMediaByIds, publicMediaUrl } from "@/lib/db/media";
 
 const SUGGESTION_LIMIT = 8;
+
+export interface SuggestionSeed {
+  category: string;
+  make: string | null;
+}
+
+/** 2 for the seed car's make, 1 for its category, 0 otherwise. */
+export function seedMatch(v: { category: string; make: string | null }, seed: SuggestionSeed): number {
+  if (seed.make && v.make && v.make.toLowerCase() === seed.make.toLowerCase()) return 2;
+  return v.category === seed.category ? 1 : 0;
+}
+
+/** Closest to the seed first (an owner's best match across their cars),
+ * then best build. With no seed, best build only. */
+export function rankSuggestions(
+  ownerIds: string[],
+  bestScores: Map<string, number>,
+  seedRank: Map<string, number>,
+): string[] {
+  return [...ownerIds].sort(
+    (a, b) => (seedRank.get(b) ?? 0) - (seedRank.get(a) ?? 0) || bestScores.get(b)! - bestScores.get(a)!,
+  );
+}
 
 export interface SuggestedFollow {
   profile: Profile;
@@ -25,15 +49,22 @@ export interface SuggestedFollow {
  * with anything) falls back to the best verified builders on SORZA
  * overall, so the row still has something real to show rather than
  * nothing. Only ever surfaces accounts with an actual rated, verified
- * build — never a fabricated or empty suggestion. */
+ * build — never a fabricated or empty suggestion.
+ *
+ * `seed` is the car the viewer just had rated: for someone with no
+ * affinity yet, owners of the same make or category come first, so a
+ * brand-new Supra owner sees Supra and JDM builders rather than the
+ * overall top ten. Blocked accounts (either way) never show. */
 export async function listSuggestedFollows(
   supabase: SupabaseClient<Database>,
   viewerId: string,
+  { seed, limit = SUGGESTION_LIMIT }: { seed?: SuggestionSeed; limit?: number } = {},
 ): Promise<SuggestedFollow[]> {
-  const [affinity, followingIds, verifiedVehicleIds] = await Promise.all([
+  const [affinity, followingIds, verifiedVehicleIds, blockedIds] = await Promise.all([
     getViewerAffinity(supabase, viewerId),
     listFollowingIds(supabase, viewerId),
     listLeaderboardVehicleIds(supabase),
+    listBlockedEitherDirection(supabase).catch(() => [] as string[]),
   ]);
   if (verifiedVehicleIds.length === 0) return [];
 
@@ -50,17 +81,22 @@ export async function listSuggestedFollows(
       )
     : verifiedVehicles;
 
-  const excludeIds = new Set([viewerId, ...followingIds]);
+  const excludeIds = new Set([viewerId, ...followingIds, ...blockedIds]);
   const candidateOwnerIds = [...new Set(matching.map((v) => v.owner_id))].filter(
     (id) => !excludeIds.has(id),
   );
   if (candidateOwnerIds.length === 0) return [];
 
   const bestScores = await getBestRatingScoresByOwnerIds(supabase, candidateOwnerIds);
-  const ranked = candidateOwnerIds
-    .filter((id) => bestScores.has(id))
-    .sort((a, b) => bestScores.get(b)! - bestScores.get(a)!)
-    .slice(0, SUGGESTION_LIMIT);
+  const seedRank = new Map<string, number>();
+  if (seed && !hasAffinity) {
+    for (const v of matching) seedRank.set(v.owner_id, Math.max(seedRank.get(v.owner_id) ?? 0, seedMatch(v, seed)));
+  }
+  const ranked = rankSuggestions(
+    candidateOwnerIds.filter((id) => bestScores.has(id)),
+    bestScores,
+    seedRank,
+  ).slice(0, limit);
   if (ranked.length === 0) return [];
 
   const profiles = await getProfilesByIds(supabase, ranked);

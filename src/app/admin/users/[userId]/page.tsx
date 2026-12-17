@@ -50,6 +50,8 @@ function describeItem(item: TimelineItem): { label: string; detail: string } {
       return { label: item.body ? `Commented “${item.body}”` : "Commented a GIF", detail: at };
     case "post":
       return { label: "Posted", detail: at };
+    case "app":
+      return { label: "Used the app", detail: at };
   }
 }
 

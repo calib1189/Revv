@@ -1,4 +1,7 @@
-export type ActivityKind = "view" | "like" | "comment" | "post";
+/** "app" is anything else the app logged for them (the events table:
+ * opening it, adding a car, a rating, a tutorial step...), so someone
+ * who only uses the garage or the leaderboard still counts as active. */
+export type ActivityKind = "view" | "like" | "comment" | "post" | "app";
 
 /** One thing a user did, from any of the public activity tables. */
 export interface ActivitySignal {
@@ -15,13 +18,16 @@ export interface UserActivity {
   likes: number;
   comments: number;
   posts: number;
+  /** Other things the app logged for them (see ActivityKind "app"). */
+  appEvents: number;
 }
 
-const FIELD: Record<ActivityKind, "views" | "likes" | "comments" | "posts"> = {
+const FIELD: Record<ActivityKind, "views" | "likes" | "comments" | "posts" | "appEvents"> = {
   view: "views",
   like: "likes",
   comment: "comments",
   post: "posts",
+  app: "appEvents",
 };
 
 /** Folds raw signals into one row per user, most recently seen first. */
@@ -30,7 +36,7 @@ export function summarizeActivity(signals: ActivitySignal[]): UserActivity[] {
   for (const s of signals) {
     let row = byUser.get(s.userId);
     if (!row) {
-      row = { userId: s.userId, lastSeenAt: s.at, views: 0, likes: 0, comments: 0, posts: 0 };
+      row = { userId: s.userId, lastSeenAt: s.at, views: 0, likes: 0, comments: 0, posts: 0, appEvents: 0 };
       byUser.set(s.userId, row);
     }
     row[FIELD[s.kind]] += 1;
@@ -51,6 +57,7 @@ export function describeActivity(a: UserActivity): string {
   if (a.comments > 0) parts.push(plural(a.comments, "comment", "comments"));
   if (a.likes > 0) parts.push(plural(a.likes, "like", "likes"));
   if (a.views > 0) parts.push(`viewed ${plural(a.views, "post", "posts")}`);
+  if (parts.length === 0 && a.appEvents > 0) parts.push("used the app");
   const text = parts.join(" · ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

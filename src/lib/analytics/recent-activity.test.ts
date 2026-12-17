@@ -11,8 +11,8 @@ describe("summarizeActivity", () => {
       { userId: "b", at: "2026-11-22T09:00:00Z", kind: "like" },
     ]);
     expect(rows).toEqual([
-      { userId: "b", lastSeenAt: "2026-11-23T13:00:00Z", views: 0, likes: 1, comments: 0, posts: 1 },
-      { userId: "a", lastSeenAt: "2026-11-23T12:00:00Z", views: 2, likes: 0, comments: 1, posts: 0 },
+      { userId: "b", lastSeenAt: "2026-11-23T13:00:00Z", views: 0, likes: 1, comments: 0, posts: 1, appEvents: 0 },
+      { userId: "a", lastSeenAt: "2026-11-23T12:00:00Z", views: 2, likes: 0, comments: 1, posts: 0, appEvents: 0 },
     ]);
   });
 
@@ -30,12 +30,25 @@ describe("summarizeActivity", () => {
 });
 
 describe("describeActivity", () => {
-  const base = { userId: "a", lastSeenAt: "2026-11-23T12:00:00Z", views: 0, likes: 0, comments: 0, posts: 0 };
+  const base = { userId: "a", lastSeenAt: "2026-11-23T12:00:00Z", views: 0, likes: 0, comments: 0, posts: 0, appEvents: 0 };
 
   it("leads with the most deliberate actions and pluralizes", () => {
     expect(describeActivity({ ...base, posts: 1, comments: 3, likes: 1, views: 40 })).toBe(
       "1 post · 3 comments · 1 like · viewed 40 posts",
     );
+  });
+
+  it("says they used the app when nothing social happened", () => {
+    expect(describeActivity({ ...base, appEvents: 5 })).toBe("Used the app");
+  });
+
+  it("leaves app events out when there's something more specific", () => {
+    expect(describeActivity({ ...base, likes: 2, appEvents: 5 })).toBe("2 likes");
+  });
+
+  it("counts app events as activity", () => {
+    const [row] = summarizeActivity([{ userId: "a", at: "2026-11-23T10:00:00Z", kind: "app" }]);
+    expect(row?.appEvents).toBe(1);
   });
 
   it("capitalizes when only views are there", () => {
@@ -46,7 +59,7 @@ describe("describeActivity", () => {
 describe("splitByDay", () => {
   it("splits at exactly 24 hours before now", () => {
     const now = Date.parse("2026-11-24T12:00:00Z");
-    const row = (userId: string, lastSeenAt: string) => ({ userId, lastSeenAt, views: 1, likes: 0, comments: 0, posts: 0 });
+    const row = (userId: string, lastSeenAt: string) => ({ userId, lastSeenAt, views: 1, likes: 0, comments: 0, posts: 0, appEvents: 0 });
     const { today, earlier } = splitByDay(
       [row("a", "2026-11-24T11:00:00Z"), row("b", "2026-11-23T12:00:00Z"), row("c", "2026-11-23T11:59:59Z")],
       now,

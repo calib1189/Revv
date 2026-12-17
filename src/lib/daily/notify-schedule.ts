@@ -118,6 +118,11 @@ export function decideScheduledPush({
     if (prefs.dailyChallenge && state.chestUnopened) {
       return { kind: "evening", category: "daily_challenge", variant: "chest" };
     }
+    // The plain reminders are one a day at most: not after a morning
+    // push, and not to someone who already opened the app today. About
+    // 2.5 pushes a day per person was too many (2026-12-16 audit); the
+    // streak and garage ones above are about their own stuff, so stay.
+    if (sent.has("morning") || state.showedUpToday) return null;
     if (!state.enteredToday) {
       return prefs.dailyChallenge ? { kind: "evening", category: "daily_challenge", variant: "reminder" } : null;
     }

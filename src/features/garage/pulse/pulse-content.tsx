@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isScoreChangeWorthShowing } from "@/lib/rating/score-slip";
 import Link from "next/link";
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { MediaImg } from "@/components/ui/media-img";
@@ -196,7 +197,11 @@ function Cover({ hero, greeting, date }: { hero: PulseData["hero"]; greeting: st
 }
 
 function Standing({ hero, userId, onNavigate }: { hero: PulseData["hero"]; userId: string; onNavigate: () => void }) {
-  const previous = usePreviousScore(userId, hero.vehicleId, hero.score);
+  const lastSeen = usePreviousScore(userId, hero.vehicleId, hero.score);
+  // The community bonus fades a little every day, so most looks find the
+  // score a few hundredths lower. That isn't news: a drop only shows (and
+  // the ring only counts down) once it's a real one. Rises always show.
+  const previous = isScoreChangeWorthShowing(lastSeen, hero.score) ? lastSeen : null;
   const changing = useScoreChange(previous, previous === null ? null : hero.score);
   // While the score moves, the badge, tier name and distance to the next
   // tier move with it; after, they're the real ones from the page.

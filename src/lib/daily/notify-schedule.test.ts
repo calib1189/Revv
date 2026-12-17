@@ -87,20 +87,30 @@ describe("decideScheduledPush", () => {
   });
 
   it("reminds in the evening only if you haven't entered and there's time left", () => {
-    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning"]), state })).toEqual({ kind: "evening", category: "daily_challenge", variant: "reminder" });
-    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning"]), state: { ...state, minutesLeft: 20 } })).toBeNull();
-    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning", "evening"]), state })).toBeNull();
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(), state })).toEqual({ kind: "evening", category: "daily_challenge", variant: "reminder" });
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(), state: { ...state, minutesLeft: 20 } })).toBeNull();
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["evening"]), state })).toBeNull();
+  });
+
+  it("sends one plain reminder a day at most: none in the evening after a morning push", () => {
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning"]), state })).toBeNull();
+    const entered = { ...state, enteredToday: true };
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning"]), state: entered })).toBeNull();
+  });
+
+  it("doesn't remind someone who already opened the app today", () => {
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(), state: { ...state, showedUpToday: true } })).toBeNull();
   });
 
   it("nudges Rate the Ride in the evening instead when you've already entered", () => {
     const entered = { ...state, enteredToday: true };
-    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning"]), state: entered })).toEqual({ kind: "evening", category: "rate_ride", variant: "rides" });
-    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning"]), state: { ...entered, ratedRidesToday: true } })).toBeNull();
-    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(["morning"]), state: { ...entered, ridesAvailable: false } })).toBeNull();
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(), state: entered })).toEqual({ kind: "evening", category: "rate_ride", variant: "rides" });
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(), state: { ...entered, ratedRidesToday: true } })).toBeNull();
+    expect(decideScheduledPush({ localHour: 19, prefs, sent: new Set(), state: { ...entered, ridesAvailable: false } })).toBeNull();
   });
 
   it("never sends during quiet hours", () => {
-    expect(decideScheduledPush({ localHour: 19, prefs: { ...prefs, quietStart: 18 }, sent: new Set(["morning"]), state })).toBeNull();
+    expect(decideScheduledPush({ localHour: 19, prefs: { ...prefs, quietStart: 18 }, sent: new Set(), state })).toBeNull();
   });
 
   it("warns that a streak is about to end, ahead of the usual reminder", () => {
@@ -110,14 +120,14 @@ describe("decideScheduledPush", () => {
       category: "daily_challenge",
       variant: "streak",
     });
-    // A battle vote counts: nothing at stake once you've shown up, even
-    // without entering the Daily.
+    // A battle vote counts: nothing at stake once you've shown up, and
+    // having shown up, no plain reminder either.
     expect(
       decideScheduledPush({ localHour: 20, prefs, sent: new Set(["morning"]), state: { ...atStake, showedUpToday: true } }),
-    ).toEqual({ kind: "evening", category: "daily_challenge", variant: "reminder" });
+    ).toBeNull();
     // A one-day streak isn't worth a warning.
     expect(
-      decideScheduledPush({ localHour: 20, prefs, sent: new Set(["morning"]), state: { ...atStake, streak: 1 } }),
+      decideScheduledPush({ localHour: 20, prefs, sent: new Set(), state: { ...atStake, streak: 1 } }),
     ).toMatchObject({ variant: "reminder" });
   });
 

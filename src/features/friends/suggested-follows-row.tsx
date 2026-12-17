@@ -11,12 +11,20 @@ import type { SuggestedFollow } from "@/lib/ranking/suggested-follows";
  * picked. A swipeable shelf of cards, each avatar inside its owner's
  * best-build ring. Renders nothing when there's nothing real to
  * suggest, rather than an empty section header. */
-export function SuggestedFollowsRow({ suggestions }: { suggestions: SuggestedFollow[] }) {
+export function SuggestedFollowsRow({
+  suggestions,
+  title = "Suggested for you",
+  className = "mb-10",
+}: {
+  suggestions: SuggestedFollow[];
+  title?: string;
+  className?: string;
+}) {
   if (suggestions.length === 0) return null;
 
   return (
-    <section className="mb-10">
-      <SectionTitle>Suggested for you</SectionTitle>
+    <section className={className}>
+      <SectionTitle>{title}</SectionTitle>
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
         {suggestions.map(({ profile, avatarUrl, bestScore }) => {
           const tier = rankForScore(bestScore);

@@ -4,15 +4,15 @@ import { listVehiclesByOwnerIds } from "@/lib/db/vehicles";
 import { sendPushToUser } from "@/lib/push/send";
 import { listAfternoonPushRecipients, runInBatches } from "@/lib/push/afternoon";
 import { claimLogSlot } from "@/lib/daily/notify";
-import { dailyDateKey } from "@/lib/daily/day";
+import { addDays, dailyDateKey } from "@/lib/daily/day";
 import { biggestSlipPerOwner, slipPushBody, SLIP_WINDOW_DAYS } from "@/lib/rating/score-slip";
 import { vehicleDisplayName } from "@/lib/vehicles/display-name";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The hourly job's "your score dropped" step: for each person with push
- * on, in their afternoon, who hasn't had one today, the car whose
- * battle-and-ratings bonus faded the most since yesterday (rises are
+ * on, in their afternoon, who hasn't had one in the last week, the car
+ * whose battle-and-ratings bonus faded the most over the week (rises are
  * pushed the moment they happen; lib/rating/score-slip.ts). Returns how
  * many were sent. */
 export async function sendDueSlipPushes(now: Date = new Date()): Promise<number> {
@@ -26,11 +26,11 @@ export async function sendDueSlipPushes(now: Date = new Date()): Promise<number>
     .from("daily_push_log")
     .select("user_id")
     .eq("kind", "slipping")
-    .eq("day", day)
+    .gt("day", addDays(day, -SLIP_WINDOW_DAYS))
     .in("user_id", recipients);
   if (log.error) throw log.error;
-  const sentToday = new Set(log.data.map((row) => row.user_id));
-  const due = recipients.filter((id) => !sentToday.has(id));
+  const sentThisWeek = new Set(log.data.map((row) => row.user_id));
+  const due = recipients.filter((id) => !sentThisWeek.has(id));
   if (due.length === 0) return 0;
 
   const vehicles = await listVehiclesByOwnerIds(service, due);

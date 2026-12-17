@@ -34,18 +34,18 @@ export interface ActiveUserCounts {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Activity rolled up per person. "Activity" is a post view, like,
- * comment or post — all publicly readable tables. post_views is recorded
- * broadly across the feed, reel and post page (lib/db/post-views.ts), so
- * it catches people who only scroll; the events table logs too few
- * actions to rely on. Someone who only opens DMs won't show, since
- * messages are private. Narrow with `since` and/or `userIds`.
+ * comment or post, or anything in the events table with their id on it
+ * (opening the app logs perf_sample since 2026-12-02, plus cars added,
+ * tutorial steps and the rest), so someone who only uses the garage or
+ * the leaderboard counts too. Someone who only opens DMs won't show,
+ * since messages are private. Narrow with `since` and/or `userIds`.
  * Fine at today's volume (a few thousand rows all-time); if post_views
  * gets large, move the per-user max into a SQL function. */
 async function fetchActivity(
   supabase: SupabaseClient<Database>,
   { since, userIds }: { since?: string; userIds?: string[] },
 ): Promise<UserActivity[]> {
-  const [views, likes, comments, posts] = await Promise.all([
+  const [views, likes, comments, posts, appEvents] = await Promise.all([
     fetchAll((a, b) => {
       let q = supabase.from("post_views").select("viewer_id, created_at");
       if (since) q = q.gte("created_at", since);
@@ -70,6 +70,12 @@ async function fetchActivity(
       if (userIds) q = q.in("author_id", userIds);
       return q.order("created_at").range(a, b);
     }),
+    fetchAll((a, b) => {
+      let q = supabase.from("events").select("user_id, created_at").not("user_id", "is", null);
+      if (since) q = q.gte("created_at", since);
+      if (userIds) q = q.in("user_id", userIds);
+      return q.order("created_at").order("id").range(a, b);
+    }),
   ]);
 
   const signals: ActivitySignal[] = [
@@ -77,6 +83,7 @@ async function fetchActivity(
     ...likes.map((r) => ({ userId: r.user_id, at: r.created_at, kind: "like" as const })),
     ...comments.map((r) => ({ userId: r.author_id, at: r.created_at, kind: "comment" as const })),
     ...posts.map((r) => ({ userId: r.author_id, at: r.created_at, kind: "post" as const })),
+    ...appEvents.flatMap((r) => (r.user_id ? [{ userId: r.user_id, at: r.created_at, kind: "app" as const }] : [])),
   ];
   return summarizeActivity(signals);
 }
@@ -143,29 +150,39 @@ export async function getActiveUserCounts(
 
 export interface EventCount {
   name: string;
+  /** How many times it was logged. */
   count: number;
+  /** How many different signed-in people logged it. Signed-out events
+   * (the download page, /rate) have no person, so this can be 0. */
+  users: number;
 }
 
-/** Event counts over the last `days` days, grouped by event name. */
+/** Event counts over the last `days` days, grouped by event name: every
+ * row, paged (a plain select stops at 1,000 rows), with occurrences and
+ * distinct people kept apart. */
 export async function getEventCounts(
   supabase: SupabaseClient<Database>,
   days = 30,
 ): Promise<EventCount[]> {
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const since = new Date(Date.now() - days * DAY_MS).toISOString();
+  const rows = await fetchAll((a, b) =>
+    supabase.from("events").select("name, user_id").gte("created_at", since).order("id").range(a, b),
+  );
+  return tallyEvents(rows);
+}
 
-  const { data, error } = await supabase
-    .from("events")
-    .select("name")
-    .gte("created_at", since);
-
-  if (error) throw error;
-
-  const counts = new Map<string, number>();
-  for (const row of data) {
-    counts.set(row.name, (counts.get(row.name) ?? 0) + 1);
+export function tallyEvents(rows: { name: string; user_id: string | null }[]): EventCount[] {
+  const byName = new Map<string, { count: number; users: Set<string> }>();
+  for (const row of rows) {
+    let entry = byName.get(row.name);
+    if (!entry) {
+      entry = { count: 0, users: new Set() };
+      byName.set(row.name, entry);
+    }
+    entry.count += 1;
+    if (row.user_id) entry.users.add(row.user_id);
   }
-
-  return [...counts.entries()]
-    .map(([name, count]) => ({ name, count }))
+  return [...byName.entries()]
+    .map(([name, e]) => ({ name, count: e.count, users: e.users.size }))
     .sort((a, b) => b.count - a.count);
 }

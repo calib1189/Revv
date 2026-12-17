@@ -16,8 +16,8 @@ const STEPS = [
   {
     href: "/garage/new",
     icon: PlusIcon,
-    title: "Add your ride",
-    description: "Start your garage — photos, mods, and specs all live here.",
+    title: "Rate your car",
+    description: "Add a photo and get a score out of 100, your tier, and your spot on the leaderboard. The first rating is free.",
   },
   {
     href: "/search",
@@ -67,7 +67,7 @@ export default async function WelcomePage() {
         Welcome to <span className="text-accent">SORZA</span>
       </h1>
       <p className="mt-3 text-center text-[1rem] text-muted">
-        {profile?.username ? `You're in, @${profile.username}. ` : ""}Here&apos;s where to start.
+        {profile?.username ? `You're in, @${profile.username}. ` : ""}Start by seeing where your car ranks.
       </p>
 
       {profile && (
@@ -96,7 +96,7 @@ export default async function WelcomePage() {
       </div>
 
       <Link href="/garage/new" className={buttonClassName("primary", "mt-12 h-12 w-full text-[1rem] font-semibold")}>
-        Add your ride
+        Rate your car
       </Link>
       <Link href="/feed" className="mt-2 py-3 text-center text-[0.9375rem] font-medium text-muted">
         Skip for now

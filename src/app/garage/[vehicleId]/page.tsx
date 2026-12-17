@@ -59,6 +59,13 @@ import type { Metadata } from "next";
 import { getPointsBalance, hasTikTokShareBonus } from "@/lib/db/points";
 import { nextFreeRateAt, rerateCost } from "@/lib/rating/rerate";
 import { vehicleKind } from "@/lib/vehicles/category";
+import { getFollowingCount } from "@/lib/db/follows";
+import { listSuggestedFollows } from "@/lib/ranking/suggested-follows";
+import { SuggestedFollowsRow } from "@/features/friends/suggested-follows-row";
+
+/** Following this many people, an owner stops being shown suggestions
+ * under their score. */
+const FOLLOWING_ENOUGH = 5;
 
 export async function generateMetadata({
   params,
@@ -319,6 +326,17 @@ export default async function VehiclePage({
       : null;
   const rerateCostNow = isOwner && !owner?.is_admin ? rerateCost({ rated: score != null, freeAt: freeRateAt }) : 0;
   const pointsBalance = rerateCostNow > 0 && user ? await getPointsBalance(supabase, user.id).catch(() => 0) : 0;
+  // Right after their car is rated, an owner who follows almost nobody
+  // gets builders like theirs to follow, under the score: following
+  // someone on day one goes with twice the return rate (2026-12-16
+  // audit). Best-effort; it never blocks the page.
+  const ownerSuggestions =
+    isOwner && user && score != null && (await getFollowingCount(supabase, user.id).catch(() => FOLLOWING_ENOUGH)) < FOLLOWING_ENOUGH
+      ? await listSuggestedFollows(supabase, user.id, {
+          seed: { category: vehicle.category, make: vehicle.make },
+          limit: 6,
+        }).catch(() => [])
+      : [];
   // Errors read as already paid, so a failed check never dangles a bonus.
   const tiktokBonusClaimed =
     isOwner && user && score != null ? await hasTikTokShareBonus(supabase, user.id, vehicle.id).catch(() => true) : true;
@@ -443,6 +461,10 @@ export default async function VehiclePage({
             rated={score != null}
             rejectionReason={vehicle.ownership_rejection_reason ?? null}
           />
+        )}
+
+        {ownerSuggestions.length > 0 && (
+          <SuggestedFollowsRow suggestions={ownerSuggestions} title="Builders to follow" className="" />
         )}
 
         {decalOffer && (

@@ -42,7 +42,7 @@ export default async function AdminAnalyticsPage() {
       </section>
 
       <section>
-        <SectionTitle>Events, 30 days</SectionTitle>
+        <SectionTitle>Events, 30 days (times logged · people)</SectionTitle>
         {eventCounts.length === 0 ? (
           <EmptyState card icon={<SpeedIcon />} title="No events yet" body="Events show up here once people use the app." />
         ) : (
@@ -51,7 +51,12 @@ export default async function AdminAnalyticsPage() {
               <div key={event.name}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[0.875rem]">
                   <span className="min-w-0 truncate">{event.name}</span>
-                  <span className="numeral flex-shrink-0 text-muted">{event.count.toLocaleString("en-US")}</span>
+                  <span className="numeral flex-shrink-0 text-muted">
+                    {event.count.toLocaleString("en-US")}
+                    {event.users > 0 && (
+                      <span className="text-muted/70"> · {event.users.toLocaleString("en-US")} {event.users === 1 ? "person" : "people"}</span>
+                    )}
+                  </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.08]">
                   <div
