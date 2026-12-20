@@ -183,6 +183,7 @@ export default async function NotificationsPage() {
                         unread={unread}
                         thumb={thumb}
                         followBack={followBack}
+                        profileHref={n.actor_id && usernameByActorId.has(n.actor_id) ? `/u/${username}` : null}
                       />
                     );
                   })}

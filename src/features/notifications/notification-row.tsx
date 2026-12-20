@@ -59,6 +59,9 @@ export interface NotificationRowProps {
   unread: boolean;
   thumb: { url: string; kind: "image" | "video" } | null;
   followBack: { id: string; username: string } | null;
+  /** The person's profile, opened from their photo or name; null for
+   * SORZA's own notices. */
+  profileHref: string | null;
 }
 
 /** One Activity row: the person's photo with a small badge saying what
@@ -76,28 +79,47 @@ export function NotificationRow({
   unread,
   thumb,
   followBack,
+  profileHref,
 }: NotificationRowProps) {
   const badge = KIND_BADGE[kind];
-  return (
-    <li className="flex items-center gap-3 pr-4 transition-colors duration-150 active:bg-foreground/[0.06]">
-      <Link href={href} className="flex min-h-[4.25rem] min-w-0 flex-1 items-center gap-3.5 py-2.5 pl-4">
-        <span className="relative flex-shrink-0">
-          <Avatar
-            username={username}
-            avatarUrl={fromSorza ? "/icons/icon-192.png" : avatarUrl}
-            className="h-12 w-12 text-base"
-          />
-          {badge && (
-            <span
-              className="absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full text-white ring-2 ring-background [&>svg]:h-[9px] [&>svg]:w-[9px]"
-              style={{ background: badge.color }}
-            >
-              {badge.icon}
-            </span>
-          )}
+  const avatar = (
+    <span className="relative block flex-shrink-0">
+      <Avatar
+        username={username}
+        avatarUrl={fromSorza ? "/icons/icon-192.png" : avatarUrl}
+        className="h-12 w-12 text-base"
+      />
+      {badge && (
+        <span
+          className="absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full text-white ring-2 ring-background [&>svg]:h-[9px] [&>svg]:w-[9px]"
+          style={{ background: badge.color }}
+        >
+          {badge.icon}
         </span>
+      )}
+    </span>
+  );
+  return (
+    // The whole row opens what happened (a stretched link under it); the
+    // photo and name sit above that and open the person's profile.
+    <li className="relative flex items-center gap-3 pr-4 transition-colors duration-150 active:bg-foreground/[0.06]">
+      <Link href={href} aria-label={`${username} ${verb}`} className="absolute inset-0" />
+      <div className="pointer-events-none relative flex min-h-[4.25rem] min-w-0 flex-1 items-center gap-3.5 py-2.5 pl-4">
+        {profileHref ? (
+          <Link href={profileHref} aria-label={`${username}'s profile`} className="pointer-events-auto flex-shrink-0">
+            {avatar}
+          </Link>
+        ) : (
+          avatar
+        )}
         <span className="min-w-0 flex-1 text-[0.9375rem] leading-[1.35]">
-          <span className="font-semibold">{username}</span>
+          {profileHref ? (
+            <Link href={profileHref} className="pointer-events-auto font-semibold">
+              {username}
+            </Link>
+          ) : (
+            <span className="font-semibold">{username}</span>
+          )}
           {verified && <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-0.15em]" />}{" "}
           <span className="text-foreground/85">{verb}</span>{" "}
           <span className="whitespace-nowrap text-muted" suppressHydrationWarning>
@@ -105,14 +127,14 @@ export function NotificationRow({
           </span>
         </span>
         <UnreadDot unread={unread} />
-      </Link>
+      </div>
       {followBack ? (
         <FollowButton
           followeeId={followBack.id}
           followeeUsername={followBack.username}
           initialIsFollowing={false}
           followLabel="Follow back"
-          className="h-9 flex-shrink-0 px-4 py-0 text-[0.8125rem] font-semibold"
+          className="relative h-9 flex-shrink-0 px-4 py-0 text-[0.8125rem] font-semibold"
         />
       ) : thumb ? (
         <Link
