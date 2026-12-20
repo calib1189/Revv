@@ -17,8 +17,9 @@ const API = "https://api.printify.com/v1";
 
 export function printifyAccount() {
   const token = process.env.PRINTIFY_API_TOKEN;
-  const shopId = process.env.PRINTIFY_SHOP_ID;
-  if (!token || !shopId) return null;
+  // SORZA's one Printify shop; the env var only overrides it.
+  const shopId = process.env.PRINTIFY_SHOP_ID || "30140502";
+  if (!token) return null;
   return { token, shopId, autoSend: process.env.PRINTIFY_AUTO_SEND === "true" };
 }
 

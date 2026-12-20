@@ -15,6 +15,7 @@ import { DecalSheet, type DecalOffer } from "@/features/decals/decal-sheet";
 import { PosterSheet } from "@/features/posters/poster-card";
 import { TeeSheet } from "@/features/shop/tee-sheet";
 import { TeeBagSheet } from "@/features/shop/tee-bag-sheet";
+import { OrdersList } from "@/features/shop/orders-list";
 import { teeBag, useTeeBag } from "@/features/shop/use-tee-bag";
 import { bagCount } from "@/lib/merch/bag";
 import { PRODUCT_STAGE, PosterPrint, StickerArt, TeeStill } from "@/features/shop/product-art";
@@ -25,18 +26,15 @@ import { listStoreItemsByCategory, getStoreItem, STORE_CATEGORY_LABELS, type Sto
 import { RARITY_COLOR, RARITY_LABEL, rarityFor } from "@/lib/store/rarity";
 import { featuredItem } from "@/lib/store/featured";
 import { RANK_LABELS } from "@/lib/rating/rank";
-import { formatUsd } from "@/lib/points/packs";
 import type { ShopOrder } from "@/lib/db/shop-orders";
 import {
   CheckIcon,
   ChevronRightIcon,
   CloseIcon,
-  GemIcon,
   SearchIcon,
   FlameIcon,
   PackageIcon,
   ShoppingBagIcon,
-  StarIcon,
 } from "@/components/ui/icons";
 
 type Equipped = Partial<Record<StoreCategory, string | null>>;
@@ -742,7 +740,7 @@ export function ShopHome({
         )}
       </Sheet>
       <Sheet open={ordersOpen} onClose={() => setOrdersOpen(false)} title="Orders">
-        <OrdersList orders={orders} />
+        <OrdersList orders={orders} open={ordersOpen} />
       </Sheet>
     </div>
   );
@@ -942,51 +940,6 @@ function Price({ usd, from }: { usd: number; from?: boolean }) {
       <span className="text-[1.0625rem] leading-none">{dollars}</span>
       <span className="text-[0.75rem]">.{cents}</span>
     </span>
-  );
-}
-
-const ORDER_STATUS: Record<ShopOrder["status"], { label: string; color: string }> = {
-  processing: { label: "Processing", color: "#ffd60a" },
-  printing: { label: "Sent to printer", color: "#34c759" },
-  problem: { label: "Needs attention", color: "#ff453a" },
-};
-
-function OrdersList({ orders }: { orders: ShopOrder[] }) {
-  if (orders.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-2 py-8 text-center">
-        <PackageIcon className="h-8 w-8 text-muted" />
-        <p className="text-[0.9375rem] font-semibold">No orders yet</p>
-        <p className="max-w-xs text-[0.8125rem] text-muted">Tees, decals and posters you order show up here.</p>
-      </div>
-    );
-  }
-  return (
-    <ul className="flex flex-col pb-2">
-      {orders.map((o) => (
-        <li key={o.id} className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
-          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[12px] bg-foreground/[0.06]">
-            {o.kind === "tee" ? <ShoppingBagIcon className="h-5 w-5" /> : o.kind === "decal" ? <GemIcon className="h-5 w-5" /> : <StarIcon className="h-5 w-5" />}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[0.9375rem] font-semibold">{o.title}</span>
-            <span className="block truncate text-[0.75rem] text-muted">
-              {o.detail ? `${o.detail} · ` : ""}
-              {new Date(o.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {formatUsd(o.amountCents)}
-            </span>
-          </span>
-          <span className="flex flex-shrink-0 items-center gap-1.5 text-[0.75rem] font-semibold" style={{ color: ORDER_STATUS[o.status].color }}>
-            <span className="h-2 w-2 rounded-full" style={{ background: ORDER_STATUS[o.status].color }} />
-            {ORDER_STATUS[o.status].label}
-          </span>
-        </li>
-      ))}
-      {orders.some((o) => o.status === "problem") && (
-        <p className="px-1 pt-1 text-[0.75rem] text-muted">
-          Something went wrong with an order? <Link href="/legal/support" className="font-semibold text-accent">Contact support</Link> and we&apos;ll sort it.
-        </p>
-      )}
-    </ul>
   );
 }
 
