@@ -58,7 +58,11 @@ export async function startTeeBagCheckoutAction(bag: BagItem[]): Promise<Result>
       successUrl: checkoutReturnUrl({ kind: "tee" }, "ordered"),
       cancelUrl: checkoutReturnUrl({ kind: "tee" }, "canceled"),
     });
-    await service.from("tee_orders").update({ stripe_session_id: session.id }).in("id", ids);
+    // stripe_session_id is unique per row (0113), so the checkout is
+    // recorded on the bag's first shirt; the webhook finds every shirt
+    // through the session's order_ids.
+    const { error: linkError } = await service.from("tee_orders").update({ stripe_session_id: session.id }).eq("id", ids[0]);
+    if (linkError) console.error("Tee checkout not linked to its order:", linkError);
     if (!session.url) return { ok: false, error: "Couldn't start checkout. Try again." };
     return { ok: true, url: session.url };
   } catch (err) {

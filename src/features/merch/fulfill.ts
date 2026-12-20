@@ -27,7 +27,9 @@ export async function fulfillTeeOrders(session: Record<string, unknown>, orderId
   const supabase = createServiceRoleClient();
   const { data: orders, error } = await supabase
     .from("tee_orders")
-    .update({ status: "paid", stripe_session_id: String(session.id), updated_at: new Date().toISOString() })
+    // Not stripe_session_id: it's unique per row (0113), and every shirt of
+    // a bag shares one session; the action already saved it on the first.
+    .update({ status: "paid", updated_at: new Date().toISOString() })
     .in("id", orderIds)
     .eq("status", "awaiting_payment")
     .select("*");
