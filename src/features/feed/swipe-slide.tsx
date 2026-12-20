@@ -39,6 +39,7 @@ import { getDevicePreferences } from "@/lib/device-preferences";
 import { isAutoplayBlocked, isFeedMuted, onNextGesture, setFeedMuted, useFeedMuted } from "@/features/feed/feed-sound";
 import type { PostCardData } from "@/features/feed/post-card";
 import { videoFillsScreen } from "@/features/feed/video-fit";
+import { FEED_ANCHOR_ATTR } from "@/features/feed/feed-session";
 
 /** The shadow every white control on the video carries, so it stays
  * legible over a bright frame without a box behind it. */
@@ -324,7 +325,14 @@ const VideoMedia = forwardRef<VideoMediaHandle, {
   const scrubCleanupRef = useRef<(() => void) | null>(null);
   useEffect(() => () => scrubCleanupRef.current?.(), []);
   const lastTapRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isPaused, setIsPaused] = useState(false);
+  const [isPaused, setIsPausedState] = useState(false);
+  // Mirrors isPaused for the listeners below: true only when the viewer
+  // (or the autoplay setting) paused it, not when it was scrolled away.
+  const pausedRef = useRef(false);
+  const setIsPaused = (value: boolean) => {
+    pausedRef.current = value;
+    setIsPausedState(value);
+  };
   const [fillsScreen, setFillsScreen] = useState(false);
   const [scrub, setScrub] = useState<{ time: number; duration: number } | null>(null);
   const [onScreen, setOnScreen] = useState(false);
@@ -464,6 +472,21 @@ const VideoMedia = forwardRef<VideoMediaHandle, {
       observer.disconnect();
       el.removeEventListener("loadedmetadata", startPlayback);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- startPlayback reads only refs and module state
+  }, []);
+
+  // Back from the background (or the lock screen): iOS paused the video
+  // on the way out and doesn't start it again, and nothing else tells
+  // this slide to, so the post on screen sat on a frozen frame with no
+  // play button. Resume it, unless the viewer had paused it themselves.
+  useEffect(() => {
+    function onVisibility() {
+      if (document.visibilityState !== "visible" || pausedRef.current) return;
+      const el = videoRef.current;
+      if (el?.paused) startPlayback();
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- startPlayback reads only refs and module state
   }, []);
 
@@ -1075,6 +1098,7 @@ export function SwipeSlide({
       data-profile-swipe={profileHref}
       data-profile-username={data.authorUsername}
       data-profile-avatar={data.authorAvatarUrl ?? undefined}
+      {...{ [FEED_ANCHOR_ATTR]: data.post.id }}
       className={`relative ${slideHeight} w-full flex-shrink-0 snap-start overflow-hidden bg-black`}
     >
       {data.media.length > 0 &&

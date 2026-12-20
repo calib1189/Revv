@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/ui/icons";
 import { useHideBottomNav } from "@/lib/ui/use-hide-bottom-nav";
+import { lockPageScroll } from "@/components/ui/scroll-lock";
 
 const subscribeNever = () => () => {};
 
@@ -38,8 +39,7 @@ export function Sheet({
       if (e.key === "Escape") onCloseRef.current();
     }
     window.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     // Focus moves into the sheet (unless something in it already took
     // it, like an autofocused field) and goes back where it was after.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -47,7 +47,7 @@ export function Sheet({
     if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
+      unlock();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [open, isClient]);

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { CloseIcon } from "@/components/ui/icons";
 import { useHideBottomNav } from "@/lib/ui/use-hide-bottom-nav";
+import { lockPageScroll } from "@/components/ui/scroll-lock";
 
 export interface ViewerPhoto {
   url: string;
@@ -48,11 +49,10 @@ export function PhotoViewer({
       if (e.key === "ArrowLeft") strip.scrollBy({ left: -strip.clientWidth, behavior: "smooth" });
     }
     window.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
+      unlock();
     };
   }, [onClose]);
 

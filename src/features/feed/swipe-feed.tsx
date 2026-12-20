@@ -24,6 +24,14 @@ import type { VehicleCategory } from "@/lib/vehicles/category";
 import type { PostCardData } from "@/features/feed/post-card";
 import { keepFirstPost } from "@/features/feed/keep-first-post";
 import { placeExtras } from "@/lib/feed/feed-extras";
+import {
+  FEED_ANCHOR_ATTR,
+  newPostsOnly,
+  saveFeedSnapshot,
+  takeFeedSnapshot,
+  viewerKey,
+  type FeedSnapshot,
+} from "@/features/feed/feed-session";
 
 type FeedExtra = { key: string; node: ReactNode };
 
@@ -66,10 +74,17 @@ export function SwipeFeed({
    * of the filter row. */
   storyTray?: TrayPerson[];
 }) {
-  const [category, setCategory] = useState<VehicleCategory | null>(null);
-  const [posts, setPosts] = useState(initialPosts);
+  // Coming back from a post, a profile or a car remounts this from the
+  // route's cached props: the feed picks up where you left it instead
+  // (feed-session.ts), same posts, same spot.
+  const viewer = viewerKey(isAuthenticated, viewerUsername);
+  const [resumed] = useState<FeedSnapshot | null>(() =>
+    typeof window === "undefined" ? null : takeFeedSnapshot(viewer, Date.now()),
+  );
+  const [category, setCategory] = useState<VehicleCategory | null>(resumed?.category ?? null);
+  const [posts, setPosts] = useState(resumed?.posts ?? initialPosts);
   const [isLoading, setIsLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(initialPosts.length > 0);
+  const [hasMore, setHasMore] = useState(resumed ? resumed.hasMore : initialPosts.length > 0);
   // Instant open (components/shell/instant-open.tsx) shows the feed saved
   // last time, then refreshes the page a moment later: the fresh posts
   // take over, as long as you haven't started scrolling yet. The post on
@@ -77,10 +92,12 @@ export function SwipeFeed({
   // the video you're watching doesn't swap for another one a second in;
   // the fresh ones follow it.
   const [shownInitial, setShownInitial] = useState(initialPosts);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(resumed?.scrolled ?? false);
   // The category chips fade out once you start scrolling and come back
   // at the top of the feed, so a video plays without them over it.
-  const [chipsHidden, setChipsHidden] = useState(false);
+  const [chipsHidden, setChipsHidden] = useState(
+    resumed ? resumed.anchorId !== resumed.posts[0]?.post.id || resumed.anchorOffset > 24 : false,
+  );
   const [refreshing, setRefreshing] = useState(false);
   if (initialPosts !== shownInitial) {
     setShownInitial(initialPosts);
@@ -106,7 +123,9 @@ export function SwipeFeed({
   // feed (or on the battle page) doesn't rebuild it, so once you have, the
   // card leaves as soon as it's off screen, never while you're looking
   // at it. Owners keep theirs, to share.
-  const [battleDone, setBattleDone] = useState(false);
+  const [battleDone, setBattleDone] = useState(
+    Boolean(resumed?.battleDone && battle && resumed.battleId === battle.id),
+  );
   const scrollFixRef = useRef(0);
   useEffect(() => {
     if (!battle || battle.isOwner || battleDone) return;
@@ -147,7 +166,7 @@ export function SwipeFeed({
   // Every post already loaded when the feed is refreshed. A refresh sends
   // them along (and every page after it does too) so they go to the back:
   // refreshing brings a different set of posts, signed in or not.
-  const skipRef = useRef<string[]>([]);
+  const skipRef = useRef<string[]>(resumed?.skip ?? []);
   const postsRef = useRef(posts);
   useLayoutEffect(() => {
     postsRef.current = posts;
@@ -155,7 +174,67 @@ export function SwipeFeed({
   // The extra slides (the top builds, yesterday's battle results, the
   // just-rated cards) only show the first time; after a refresh it's
   // all new posts. Today's Daily and battle still lead until done.
-  const [refreshedOnce, setRefreshedOnce] = useState(false);
+  const [refreshedOnce, setRefreshedOnce] = useState(resumed?.refreshedOnce ?? false);
+
+  // Put the feed back where it was, before the first paint. Once: a
+  // layout effect also re-runs if a Suspense boundary hides and re-shows
+  // this, and that must not jump back to the old spot.
+  const restoredRef = useRef(false);
+  useLayoutEffect(() => {
+    const box = scrollContainerRef.current;
+    if (!resumed || !box || restoredRef.current) return;
+    restoredRef.current = true;
+    const anchor = resumed.anchorId
+      ? box.querySelector<HTMLElement>(`[${FEED_ANCHOR_ATTR}="${CSS.escape(resumed.anchorId)}"]`)
+      : null;
+    box.scrollTop = anchor
+      ? anchor.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop + resumed.anchorOffset
+      : resumed.scrollTop;
+    // Mount only: this is the one restore.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Everything above, as it is when the feed goes away. Read through a
+  // ref so the snapshot taken on unmount is the latest render's.
+  const stateRef = useRef({ hasMore, category, refreshedOnce, scrolled, battleDone });
+  useLayoutEffect(() => {
+    stateRef.current = { hasMore, category, refreshedOnce, scrolled, battleDone };
+  });
+  useLayoutEffect(() => {
+    return () => {
+      // Read at unmount on purpose: React runs this before it detaches the
+      // refs of the scroller below, and the scroller may not have existed
+      // when this effect was set up (an empty feed that filled in later).
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      const box = scrollContainerRef.current;
+      const current = postsRef.current;
+      // Nothing to come back to, or hidden (no layout to read a spot from).
+      if (current.length === 0 || (box && box.clientHeight === 0)) return;
+      let anchorId: string | null = null;
+      let anchorOffset = 0;
+      if (box) {
+        // The last post whose top is at or above the top of the screen.
+        const top = box.getBoundingClientRect().top;
+        for (const el of Array.from(box.querySelectorAll<HTMLElement>(`[${FEED_ANCHOR_ATTR}]`))) {
+          const offset = top - el.getBoundingClientRect().top;
+          if (offset < -1) break;
+          anchorId = el.getAttribute(FEED_ANCHOR_ATTR);
+          anchorOffset = Math.max(0, offset);
+        }
+      }
+      saveFeedSnapshot({
+        viewer,
+        posts: current,
+        ...stateRef.current,
+        skip: skipRef.current,
+        battleId: battle?.id ?? null,
+        anchorId,
+        anchorOffset,
+        scrollTop: box?.scrollTop ?? 0,
+        savedAt: Date.now(),
+      });
+    };
+  }, [viewer, battle?.id]);
 
   // Back to the unfiltered view, a fresh set of posts, top of the list.
   // Shared by tapping the already-active "For You" tab (top-tab-bar.tsx),
@@ -228,11 +307,12 @@ export function SwipeFeed({
               if (generation !== generationRef.current) return;
               // The ranking can shift between pages, so a post can come
               // back twice; a duplicate would also be a duplicate React key.
-              setPosts((prev) => {
-                const seen = new Set(prev.map((p) => p.post.id));
-                return [...prev, ...next.filter((p) => !seen.has(p.post.id))];
-              });
-              setHasMore(next.length > 0);
+              // A page of nothing new is the end: the next request would
+              // send the same cursor and get the same page back, and with
+              // the sentinel still in range that would loop.
+              const fresh = newPostsOnly(posts, next);
+              if (fresh.length > 0) setPosts((prev) => [...prev, ...newPostsOnly(prev, fresh)]);
+              setHasMore(fresh.length > 0);
             })
             .catch(() => {
               if (generation !== generationRef.current) return;
@@ -243,7 +323,12 @@ export function SwipeFeed({
             });
         }
       },
-      { threshold: 0.1 },
+      // Rooted at the feed's own scroller, two screens ahead: the next
+      // page loads while you're still a couple of posts from the end. A
+      // viewport-rooted observer only saw the sentinel (4px under the last
+      // slide, clipped by the scroller) when a swipe tried to go past the
+      // last post, so the feed hit a wall, waited, then grew.
+      { root: scrollContainerRef.current, rootMargin: "0px 0px 200% 0px", threshold: 0 },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();

@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { LeaderboardSkeleton } from "@/features/leaderboard/leaderboard-skeleton";
 import { SorzaLoader } from "@/components/ui/sorza-loader";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { TabPagerShell } from "@/components/shell/tab-pager-shell";
@@ -91,5 +92,8 @@ function PanelSkeleton({ href }: { href: string }) {
       </div>
     );
   }
+  // The same placeholder as the route's own loading screen, so a cold open
+  // doesn't show one skeleton, then a different one, then the board.
+  if (href === "/leaderboard") return <LeaderboardSkeleton />;
   return <PageSkeleton width="3xl" variant="cards" control />;
 }

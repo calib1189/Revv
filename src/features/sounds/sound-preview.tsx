@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { SoundCover } from "@/features/sounds/sound-cover";
 import { Avatar } from "@/features/feed/avatar";
 import { BackIcon, PauseIcon, PlayIcon } from "@/components/ui/icons";
+import { canGoBackInApp } from "@/lib/navigation/back";
 
 export interface SoundOwner {
   username: string;
@@ -97,7 +98,8 @@ export function SoundBackButton() {
   return (
     <button
       type="button"
-      onClick={() => (window.history.length > 1 ? router.back() : router.push("/feed"))}
+      // Back only within this visit; opened from a link, to the Feed.
+      onClick={() => (canGoBackInApp() ? router.back() : router.push("/feed"))}
       data-own-nav=""
       aria-label="Back"
       className="pressable -ml-2 flex h-10 w-10 items-center justify-center rounded-full text-foreground"

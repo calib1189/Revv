@@ -1,5 +1,6 @@
 "use client";
 
+import { lockPageScroll } from "@/components/ui/scroll-lock";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -30,11 +31,10 @@ export function CreateMenu({ immersive = false }: { immersive?: boolean } = {}) 
       if (e.key === "Escape") setIsOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
+      unlock();
     };
   }, [isOpen]);
 

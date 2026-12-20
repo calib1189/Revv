@@ -259,6 +259,15 @@ body {
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* No double-tap-to-zoom on controls: a quick second tap on a button
+     (a star, a vote, Follow) is a second tap, not a zoom gesture that
+     swallows it and nudges the page. Pan and pinch still work, so
+     scrolling and zooming the page are untouched. Base layer, so a
+     component's own touch-none/pan-* utility still wins. */
+  :is(a, button, summary, label, select, [role="button"], [role="tab"]) {
+    touch-action: manipulation;
+  }
+
   /* One focus ring for the whole app, for keyboard and switch-control
      users: a quiet foreground outline instead of each browser's own
      (Chrome's blue, Safari's default ring). Only on keyboard focus, never
@@ -327,10 +336,13 @@ html.is-scrolling :is([class*="rank-"], [class*="frame-"])::after {
    it's the tab you're on. Scoped to that panel, so landing on a tab only
    restyles that tab, never the whole app. Infinite loops only: a
    one-shot entrance (section-rise) paused here would leave its content
-   hidden until the tab settles. */
-[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], .arena-drift, .battle-live, .animate-marquee),
-[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], .arena-drift, .battle-live, .animate-marquee)::before,
-[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], .arena-drift, .battle-live, .animate-marquee)::after {
+   hidden until the tab settles. The list has to name every infinite
+   loop that can render inside a tab: the #1 medal, profile rosette,
+   invite badge, streak flame/garage glow and loading skeletons were
+   missing and kept animating in panels nobody was looking at. */
+[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], [class*="medal-one"], .arena-drift, .arena-live, .battle-live, .animate-marquee, .animate-skeleton, .animate-rosette-turn, .animate-rosette-turn-reverse, .animate-invite-badge-shine, .garage-icon-glow, .flame-flicker, .points-halo),
+[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], [class*="medal-one"], .arena-drift, .arena-live, .battle-live, .animate-marquee, .animate-skeleton, .animate-rosette-turn, .animate-rosette-turn-reverse, .animate-invite-badge-shine, .garage-icon-glow, .flame-flicker, .points-halo)::before,
+[data-pager-idle] :is([class*="rank-"], [class*="frame-"], [class*="-anim"], [class*="medal-one"], .arena-drift, .arena-live, .battle-live, .animate-marquee, .animate-skeleton, .animate-rosette-turn, .animate-rosette-turn-reverse, .animate-invite-badge-shine, .garage-icon-glow, .flame-flicker, .points-halo)::after {
   animation-play-state: paused !important;
 }
 

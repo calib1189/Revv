@@ -53,6 +53,11 @@ export function QuickRate({ signedIn }: { signedIn: boolean }) {
   const [card, setCard] = useState<{ file: File; url: string } | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Set the moment "Rate my car" is tapped. The photo is resized before
+  // the reveal opens (and the button disables), so a double tap used to
+  // send two ratings.
+  const rateInFlight = useRef(false);
+  const [preparing, setPreparing] = useState(false);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -73,6 +78,18 @@ export function QuickRate({ signedIn }: { signedIn: boolean }) {
   }
 
   async function rate() {
+    if (rateInFlight.current) return;
+    rateInFlight.current = true;
+    setPreparing(true);
+    try {
+      await runRate();
+    } finally {
+      rateInFlight.current = false;
+      setPreparing(false);
+    }
+  }
+
+  async function runRate() {
     if (!photo) return setError("Add a photo of your car.");
     if (car.trim().length < 2) return setError("Say what the car is, like “2019 Mustang GT”.");
     setError(null);
@@ -237,7 +254,7 @@ export function QuickRate({ signedIn }: { signedIn: boolean }) {
         </div>
       )}
 
-      <Button type="button" onClick={rate} disabled={phase === "revealing"} className="mt-6 h-12 w-full text-[1rem] font-semibold">
+      <Button type="button" onClick={rate} disabled={phase === "revealing" || preparing} className="mt-6 h-12 w-full text-[1rem] font-semibold">
         Rate my car
       </Button>
       <AiDisclosure kind="quick" className="mt-3 text-center" />

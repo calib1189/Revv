@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { lockPageScroll } from "@/components/ui/scroll-lock";
 import {
   VERIFIED_CHECK_PATH,
   VERIFIED_SEAL_PATH,
@@ -91,7 +92,14 @@ function VerifiedSheet({
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    // Locks the page under it like every other sheet. Without it a pull
+    // down on the dimmed backdrop (not inside the dialog) started
+    // pull-to-refresh, which only stands down while the page is locked.
+    const unlock = lockPageScroll();
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      unlock();
+    };
   }, [open, onClose]);
 
   function handleDragStart(e: React.PointerEvent<HTMLDivElement>) {

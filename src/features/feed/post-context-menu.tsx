@@ -10,6 +10,7 @@ import {
   updateCaptionAction,
 } from "@/features/feed/actions";
 import { ReportButton } from "@/features/feed/report-button";
+import { forgetFeedAuthor, forgetFeedPost } from "@/features/feed/feed-session";
 import { SITE_URL } from "@/lib/site-url";
 import {
   CloseIcon,
@@ -186,6 +187,7 @@ export function PostContextMenu({
         setBlockError(result.error);
         return;
       }
+      forgetFeedAuthor(authorId);
       onBlocked?.(authorId);
       close();
     });
@@ -199,6 +201,7 @@ export function PostContextMenu({
         setDeleteError(result.error);
         return;
       }
+      forgetFeedPost(postId);
       close();
       if (onDeleted) onDeleted();
       else router.replace("/feed");

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useHideBottomNav } from "@/lib/ui/use-hide-bottom-nav";
+import { lockPageScroll } from "@/components/ui/scroll-lock";
 
 const subscribeNever = () => () => {};
 const DISMISS_DISTANCE = 110;
@@ -24,11 +25,10 @@ export function PulseSheet({ open, onClose, children }: { open: boolean; onClose
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
+      unlock();
     };
   }, [open, onClose]);
 

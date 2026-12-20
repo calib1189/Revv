@@ -49,14 +49,26 @@ function StarRow({
   }
 
   return (
-    <div className="flex" role="group" aria-label="Rate this build" onMouseLeave={() => onHover?.(null)}>
+    // Mouse only: on a phone a tap fires mouseenter but never mouseleave,
+    // so the tapped star used to stay "hovered" and hide what was saved
+    // (a failed save reverted the rating underneath it, invisibly).
+    <div
+      className="flex"
+      role="group"
+      aria-label="Rate this build"
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") onHover?.(null);
+      }}
+    >
       {STARS.map((n) => (
         <button
           key={n}
           type="button"
           aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
           aria-pressed={n <= value}
-          onMouseEnter={() => onHover?.(n)}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") onHover?.(n);
+          }}
           onClick={() => onClick?.(n)}
           className="cursor-pointer p-1 transition-transform duration-150 ease-[var(--ease-ios)] hover:scale-110 active:scale-90"
         >

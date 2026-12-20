@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toggleSaveAction } from "@/features/feed/actions";
 import { BookmarkIcon } from "@/components/ui/icons";
 import { formatCompactNumber } from "@/lib/format/compact-number";
+import { noteSaved, reconcileToggle, savedThisVisit } from "@/features/feed/feed-session";
 
 export function SaveButton({
   postId,
@@ -29,8 +30,11 @@ export function SaveButton({
    * once saved, count underneath. */
   variant?: "default" | "rail";
 }) {
-  const [saved, setSaved] = useState(initialSaved);
-  const [count, setCount] = useState(initialCount ?? 0);
+  // From what you did this visit, like usePostLike: a remount from an
+  // older render keeps the bookmark you just set.
+  const [start] = useState(() => reconcileToggle(initialSaved, initialCount ?? 0, savedThisVisit(postId)));
+  const [saved, setSaved] = useState(start.on);
+  const [count, setCount] = useState(start.count);
   const [beat, setBeat] = useState(0);
   const [, startTransition] = useTransition();
   const isRail = variant === "rail";
@@ -77,11 +81,13 @@ export function SaveButton({
     setSaved(!wasSaved);
     setCount((c) => c + (wasSaved ? -1 : 1));
     if (!wasSaved) setBeat((n) => n + 1);
+    noteSaved(postId, !wasSaved);
 
     startTransition(async () => {
       try {
         await toggleSaveAction(postId, wasSaved);
       } catch {
+        noteSaved(postId, wasSaved);
         setSaved(wasSaved);
         setCount((c) => c + (wasSaved ? 1 : -1));
       }

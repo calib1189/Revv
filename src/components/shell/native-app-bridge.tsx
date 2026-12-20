@@ -114,8 +114,16 @@ export function NativeAppBridge() {
       // push-token refresh and the resume fix further down silently never
       // ran at all. Nothing here should be able to hold up the rest.
       void listenForNotificationTaps((path) => {
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = `${window.location.origin}${path}`;
+        // In-app pages open with client routing, so the app doesn't reload
+        // and the page's back button returns where the user was (a full
+        // reload left nothing to go back to, so back landed on the feed).
+        // Route handlers (/api, /auth) still need a real request.
+        if (/^\/(api|auth)(\/|$|\?)/.test(path)) {
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.href = `${window.location.origin}${path}`;
+        } else {
+          routerRef.current.push(path);
+        }
       }, isSafeAppPath)
         .then((handle) => {
           if (!handle) return;

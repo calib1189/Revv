@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { toggleFollowAction } from "@/features/profile/actions";
+import { followedThisVisit, noteFollowed, subscribeFollowed } from "@/features/feed/feed-session";
 import { CheckIcon, PlusIcon } from "@/components/ui/icons";
 
 /** The round "+" overlapping the bottom of the author's avatar in the
@@ -21,8 +22,15 @@ export function FollowBadge({
     initialIsFollowing ? "gone" : "idle",
   );
   const [, startTransition] = useTransition();
+  // Followed this visit, from this badge or another post of theirs: the
+  // "+" stays gone, including on a card remounted from an older render.
+  const followedNow = useSyncExternalStore(
+    subscribeFollowed,
+    () => followedThisVisit(authorId),
+    () => false,
+  );
 
-  if (state === "gone") return null;
+  if (state === "gone" || (followedNow && state === "idle")) return null;
 
   function handleClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -30,10 +38,12 @@ export function FollowBadge({
     if (state !== "idle") return;
     setState("confirming");
     setTimeout(() => setState((s) => (s === "confirming" ? "gone" : s)), 900);
+    noteFollowed(authorId, true);
     startTransition(async () => {
       try {
         await toggleFollowAction(authorId, authorUsername, false);
       } catch {
+        noteFollowed(authorId, false);
         setState("idle");
       }
     });

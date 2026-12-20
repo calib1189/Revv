@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toggleLikeAction } from "@/features/feed/actions";
 import { HeartIcon } from "@/components/ui/icons";
 import { formatCompactNumber } from "@/lib/format/compact-number";
+import { likedThisVisit, noteLiked, reconcileToggle } from "@/features/feed/feed-session";
 
 export function LikeButton({
   postId,
@@ -19,8 +20,10 @@ export function LikeButton({
   isAuthenticated: boolean;
   iconClassName?: string;
 }) {
-  const [liked, setLiked] = useState(initialLiked);
-  const [count, setCount] = useState(initialCount);
+  // Same visit memory as the feed's heart (usePostLike), both ways.
+  const [start] = useState(() => reconcileToggle(initialLiked, initialCount, likedThisVisit(postId)));
+  const [liked, setLiked] = useState(start.on);
+  const [count, setCount] = useState(start.count);
   const [beat, setBeat] = useState(0);
   const [, startTransition] = useTransition();
 
@@ -42,11 +45,13 @@ export function LikeButton({
     setLiked(!wasLiked);
     setCount((c) => c + (wasLiked ? -1 : 1));
     if (!wasLiked) setBeat((n) => n + 1);
+    noteLiked(postId, !wasLiked);
 
     startTransition(async () => {
       try {
         await toggleLikeAction(postId, wasLiked);
       } catch {
+        noteLiked(postId, wasLiked);
         setLiked(wasLiked);
         setCount((c) => c + (wasLiked ? 1 : -1));
       }

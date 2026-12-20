@@ -15,3 +15,15 @@
 // (features/feed/swipe-to-profile.ts). Swiping right from the Feed still
 // pages back through the tabs.
 export const TAB_HREFS = ["/garage", "/discover", "/leaderboard", "/feed"] as const;
+
+/** Which panel a freshly mounted pager starts on: the tab the address bar
+ * names, else the route's own tab. They differ after a swipe: the swipe
+ * rewrites the URL (history.replaceState) but Next.js keeps the route it
+ * was opened on, so going back to that history entry, or a bfcache
+ * restore, renders the original route's page (say /feed) under a /garage
+ * URL. Starting from the route alone put you on the Feed. */
+export function pagerStartIndex(hrefs: readonly string[], pathname: string, routeHref: string): number {
+  const fromUrl = hrefs.indexOf(pathname);
+  if (fromUrl >= 0) return fromUrl;
+  return Math.max(0, hrefs.indexOf(routeHref));
+}

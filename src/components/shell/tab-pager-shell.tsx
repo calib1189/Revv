@@ -5,6 +5,7 @@ import { startNetworkWatch } from "@/lib/navigation/network";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useTabPagerContext } from "@/components/shell/tab-pager-context";
+import { pagerStartIndex } from "@/components/shell/tab-order";
 import { Footer } from "@/components/shell/footer";
 
 export interface TabPagerTab {
@@ -53,6 +54,8 @@ export function TabPagerShell({
   // their animations still ([data-pager-idle], globals.css) so they cost
   // the tab you're on nothing.
   const [settledIndex, setSettledIndex] = useState(initialIndex);
+  // The panel actually opened on (see the layout effect below).
+  const startIndexRef = useRef(initialIndex);
 
   // Until this runs, every panel is shifted left by CSS (see the
   // transform below) so the server-rendered HTML already shows the right
@@ -68,7 +71,16 @@ export function TabPagerShell({
     for (const panel of Array.from(container.children)) {
       (panel as HTMLElement).style.transform = "";
     }
-    container.scrollLeft = initialIndex * container.clientWidth;
+    // The address bar, not the route, says which tab you're on: back to a
+    // history entry you'd swiped on renders the route it was opened as
+    // under the URL the swipe left (tab-order.ts, pagerStartIndex).
+    const start = pagerStartIndex(hrefs, window.location.pathname, initialHref);
+    startIndexRef.current = start;
+    container.scrollLeft = start * container.clientWidth;
+    // Read here, not during render: on a router push the URL only changes
+    // as the new page commits, after render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (start !== initialIndex) setSettledIndex(start);
     setReady(true);
     // Deliberately only on mount — this is initial positioning, not a
     // response to initialIndex changing later (it never does; each
@@ -86,10 +98,11 @@ export function TabPagerShell({
 
   useEffect(() => {
     if (!ready) return;
+    const start = startIndexRef.current;
     const others = hrefs
       .map((_, i) => i)
-      .filter((i) => i !== initialIndex)
-      .sort((a, b) => Math.abs(a - initialIndex) - Math.abs(b - initialIndex));
+      .filter((i) => i !== start)
+      .sort((a, b) => Math.abs(a - start) - Math.abs(b - start));
     const timers = WARM_PASSES_MS.map((delay) =>
       window.setTimeout(() => {
         // On a slow connection the tab on screen needs every byte: the
@@ -147,25 +160,43 @@ export function TabPagerShell({
       // panel, both for the tab bar's active-state highlight and for
       // the cosmetic URL update below.
       if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
-      settleTimerRef.current = setTimeout(() => {
-        const index = currentIndex();
-        registerPager(index, scrollToIndex);
-        setSettledIndex(index);
-        const href = hrefs[index];
-        if (href && href !== window.location.pathname) {
-          // history.replaceState, not router.push/replace — this must
-          // never trigger a real Next.js navigation. All five panels
-          // are already mounted; re-navigating would remount this whole
-          // shell and refetch every panel's data just to reflect a
-          // scroll that already happened.
-          window.history.replaceState(null, "", href);
-        }
-      }, 120);
+      settleTimerRef.current = setTimeout(settle, 120);
+    }
+
+    function settle() {
+      settleTimerRef.current = null;
+      const index = currentIndex();
+      registerPager(index, scrollToIndex);
+      setSettledIndex(index);
+      const href = hrefs[index];
+      if (href && href !== window.location.pathname) {
+        // history.replaceState, not router.push/replace — this must
+        // never trigger a real Next.js navigation. All five panels
+        // are already mounted; re-navigating would remount this whole
+        // shell and refetch every panel's data just to reflect a
+        // scroll that already happened.
+        window.history.replaceState(null, "", href);
+      }
+    }
+
+    // A touch while the URL is still due to catch up with a swipe brings
+    // it up to date now, before that touch's tap can start a navigation.
+    // Next.js turns the replaceState above into a router "restore", and a
+    // restore discards whatever navigation is in flight
+    // (next/dist/client/components/app-router-instance.js, dispatchAction):
+    // swipe to Garage, tap a car within the settle delay, and the timer
+    // firing mid-load cancelled the car and left you on the tab.
+    function onPointerDown() {
+      if (!settleTimerRef.current) return;
+      clearTimeout(settleTimerRef.current);
+      settle();
     }
 
     container.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
     return () => {
       container.removeEventListener("scroll", onScroll);
+      document.removeEventListener("pointerdown", onPointerDown, { capture: true });
       if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
       registerPager(null, scrollToIndex);
     };

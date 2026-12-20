@@ -14,6 +14,7 @@ import { STORY_MAX_VIDEO_SECONDS } from "@/lib/stories/tray";
 import type { StoryDesign } from "@/lib/stories/design";
 import { StoryEditor } from "@/features/stories/editor/story-editor";
 import { GalleryIcon } from "@/components/ui/icons";
+import { currentPath, navigateIfStillOn } from "@/lib/navigation/still-on";
 
 interface Picked {
   file: File;
@@ -84,6 +85,9 @@ export function StoryComposer({ userId, me }: { userId: string; me: { username: 
   async function share(design: StoryDesign) {
     if (!picked) return;
     setError(null);
+    // A video upload can take a while. If they leave meanwhile, the story
+    // still posts, but they stay where they went.
+    const from = currentPath();
     try {
       setStage("checking");
       const still = picked.kind === "image" ? picked.file : await captureVideoFrame(picked.file);
@@ -119,7 +123,7 @@ export function StoryComposer({ userId, me }: { userId: string; me: { username: 
         setStage("idle");
         return setError(result.error);
       }
-      router.replace("/friends");
+      navigateIfStillOn(from, () => router.replace("/friends"));
       router.refresh();
     } catch (err) {
       console.error("Story not shared:", err);

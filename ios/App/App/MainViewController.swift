@@ -351,15 +351,32 @@ class MainViewController: CAPBridgeViewController {
         }
     }
 
-    /// isLoading stays true for the whole span of a request that's still
-    /// in flight, success or failure alike, and goes false the moment one
-    /// finishes either way — so "still true after the deadline" is a safe
-    /// stand-in for "stuck," without needing to know why. If a load
-    /// already finished (successfully or not) by the time this fires,
-    /// isLoading is false and this does nothing — a fast, successful
-    /// launch is never touched.
+    /// Set once a SORZA page has been seen on screen; the remaining stall
+    /// checks then do nothing.
+    private var pageIsUp = false
+
+    /// "Stuck" means the launch load is still in flight AND no SORZA page
+    /// has appeared yet: the web view is still on its blank start document.
+    /// isLoading alone isn't enough. It stays true until the page's load
+    /// event, which on a slow connection comes many seconds after the page
+    /// is up and in use (images, the feed's media). Retrying on isLoading
+    /// alone reloaded the root, throwing people back onto the Feed from
+    /// wherever they had tapped to, and the new load was usually still
+    /// loading at the next check, so it could happen two or three times in
+    /// a row (the perf probe shows two or three page boots seconds apart
+    /// right after a cold open). A load that already finished, or a page
+    /// that's up, is never touched.
     private func retryIfStillStuck() {
-        guard let webView = webView, webView.isLoading, let url = Self.retryURL else { return }
-        webView.load(URLRequest(url: url))
+        guard !pageIsUp, let webView = webView, webView.isLoading else { return }
+        let probe = "location.protocol === 'https:' && !!document.body && document.body.childElementCount > 0"
+        webView.evaluateJavaScript(probe) { [weak self] result, _ in
+            guard let self = self else { return }
+            if (result as? Bool) == true {
+                self.pageIsUp = true
+                return
+            }
+            guard let webView = self.webView, webView.isLoading, let url = Self.retryURL else { return }
+            webView.load(URLRequest(url: url))
+        }
     }
 }
