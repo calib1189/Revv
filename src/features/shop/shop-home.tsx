@@ -14,6 +14,9 @@ import { equipCrewItemAction } from "@/features/crews/actions";
 import { DecalSheet, type DecalOffer } from "@/features/decals/decal-sheet";
 import { PosterSheet } from "@/features/posters/poster-card";
 import { TeeSheet } from "@/features/shop/tee-sheet";
+import { TeeBagSheet } from "@/features/shop/tee-bag-sheet";
+import { teeBag, useTeeBag } from "@/features/shop/use-tee-bag";
+import { bagCount } from "@/lib/merch/bag";
 import { PRODUCT_STAGE, PosterPrint, StickerArt, TeeStill } from "@/features/shop/product-art";
 import type { PosterOffer } from "@/lib/posters/offer";
 import { TEE_COLOR_INFO, TEE_FROM_CENTS, teeById, teeDropEndLabel, teeOnSale, teesOnSale, type TeeDesign } from "@/lib/merch/products";
@@ -170,6 +173,14 @@ export function ShopHome({
 }) {
   const params = useSearchParams();
   const teeOrdered = params.get("tee") === "ordered";
+  // Back from a canceled checkout (/store?tee=bag): the bag opens again.
+  const [bagOpen, setBagOpen] = useState(showTees && params.get("tee") === "bag");
+  const bag = useTeeBag();
+  const bagSize = showTees ? bagCount(bag) : 0;
+  // The order went through, so the bag it came from is done.
+  useEffect(() => {
+    if (teeOrdered) teeBag.clear();
+  }, [teeOrdered]);
   // A notification's link (/store?tee=sunset) opens that tee's sheet.
   const linkedTee = showTees ? (teeById(params.get("tee") ?? "") ?? null) : null;
   const openTee = linkedTee && teeOnSale(linkedTee) ? linkedTee : null;
@@ -384,6 +395,18 @@ export function ShopHome({
         <PointsWallet
           title={<h1 className="text-[2.125rem] font-bold leading-none tracking-[-0.03em] sm:text-[2.75rem]">Shop</h1>}
           trailing={
+            <div className="flex items-center gap-2">
+            {bagSize > 0 && (
+              <button
+                type="button"
+                onClick={() => setBagOpen(true)}
+                aria-label={`Bag, ${bagSize} ${bagSize === 1 ? "shirt" : "shirts"}`}
+                className="pressable flex h-11 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground pl-4 pr-1.5 text-[0.875rem] font-semibold text-background"
+              >
+                Bag
+                <span className="numeral flex h-8 min-w-8 items-center justify-center rounded-full bg-background/15 px-2 text-[0.8125rem] font-bold">{bagSize}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setOrdersOpen(true)}
@@ -393,6 +416,7 @@ export function ShopHome({
               <ShoppingBagIcon className="h-5 w-5" />
               {activeOrders > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background" />}
             </button>
+            </div>
           }
           earnHref="/daily"
           balance={balance}
@@ -431,7 +455,7 @@ export function ShopHome({
 
       {teeOrdered && (
         <p className="mt-4 rounded-[16px] bg-[#34c759]/12 px-4 py-3 text-[0.875rem] font-medium text-[#34c759]" role="status">
-          Order placed. Your shirt is printed to order and you&apos;ll get an email when it ships.
+          Order placed. Your shirts are printed to order and ship together. You&apos;ll get an email when they&apos;re on the way.
         </p>
       )}
 
@@ -661,7 +685,28 @@ export function ShopHome({
       )}
 
       {/* Sheets. */}
-      {tee && <TeeSheet key={tee.id} design={tee} open={teeOpen} onClose={() => setTeeOpen(false)} />}
+      {tee && (
+        <TeeSheet
+          key={tee.id}
+          design={tee}
+          open={teeOpen}
+          onClose={() => setTeeOpen(false)}
+          onViewBag={() => {
+            setTeeOpen(false);
+            setBagOpen(true);
+          }}
+        />
+      )}
+      {showTees && (
+        <TeeBagSheet
+          open={bagOpen}
+          onClose={() => setBagOpen(false)}
+          onBrowse={() => {
+            setBagOpen(false);
+            setSection("tees");
+          }}
+        />
+      )}
       {/* Keyed per car: a size or view picked for one car's print
           mustn't carry over to another's (a poster size can be too big
           for the next car's photo). */}

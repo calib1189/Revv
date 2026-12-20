@@ -4,12 +4,12 @@ import { packById } from "@/lib/points/packs";
 import { creditPointsPurchase, refundPointsPurchase } from "@/lib/points/credit";
 import { fulfillDecalOrder } from "@/lib/decals/fulfill";
 import { markPosterPaid, printPosterOrder } from "@/features/posters/fulfill";
-import { fulfillTeeOrder } from "@/features/merch/fulfill";
+import { fulfillTeeOrders } from "@/features/merch/fulfill";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { SHOP_PROMOTION_DURATION_DAYS } from "@/lib/db/shop-promotions";
 import { applyPromotionPicture } from "@/lib/db/shop-pictures";
 import { notifyAdminsOfSale } from "@/lib/admin/notify-sale";
-import { adSale, decalSale, meetSale, pointsSale, posterSale, shopPromotionSale, teeSale } from "@/lib/sales/sale";
+import { adSale, decalSale, meetSale, pointsSale, posterSale, shopPromotionSale, teeBagSale } from "@/lib/sales/sale";
 
 // A paid poster is rendered and sent to the printer after the webhook
 // has answered (posters/fulfill.ts); this is the time that work gets.
@@ -220,10 +220,16 @@ export async function POST(request: NextRequest) {
     }
 
     if (metadata?.type === "sorza_tee") {
-      if (metadata.order_id) {
+      // A bag checkout lists every shirt's order (order_ids); sessions
+      // started before the bag carry one order_id.
+      const orderIds = (metadata.order_ids ?? metadata.order_id ?? "").split(",").filter(Boolean);
+      if (orderIds.length > 0) {
         try {
-          const order = await fulfillTeeOrder(session, metadata.order_id);
-          if (order) after(() => notifyAdminsOfSale({ buyerId: order.user_id, amountCents: order.amount_cents, item: teeSale(order) }));
+          const orders = await fulfillTeeOrders(session, orderIds);
+          if (orders && orders.length > 0) {
+            const amountCents = orders.reduce((sum, o) => sum + o.amount_cents, 0);
+            after(() => notifyAdminsOfSale({ buyerId: orders[0].user_id, amountCents, item: teeBagSale(orders) }));
+          }
         } catch (teeError) {
           console.error("Tee order not processed:", teeError);
           return NextResponse.json({ error: "Not processed" }, { status: 500 });

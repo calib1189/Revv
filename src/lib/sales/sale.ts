@@ -54,6 +54,12 @@ export function teeSale(row: { design: string; size: string; variant_id?: number
   return { kind: "tee", title: `${teeById(row.design)?.name ?? "SORZA"} tee`, detail };
 }
 
+/** Several shirts bought in one checkout, for the sale push. */
+export function teeBagSale(rows: { design: string; size: string; variant_id?: number }[]): SaleItem {
+  if (rows.length === 1) return teeSale(rows[0]);
+  return { kind: "tee", title: `${rows.length} SORZA tees`, detail: rows.map((r) => `${teeById(r.design)?.name ?? "SORZA"} ${r.size}`).join(", ") };
+}
+
 export function posterSale(row: { product: string }): SaleItem {
   const product = posterProductById(row.product);
   return { kind: "poster", title: "Build poster", detail: product?.label ?? "" };

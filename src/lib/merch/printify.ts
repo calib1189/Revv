@@ -1,4 +1,4 @@
-// Server-only. Sends a paid men's tee order to Printify, whose print
+// Server-only. Sends a paid tee order (one or more shirts) to Printify, whose print
 // provider (Monster Digital) prints and ships it. Plain REST calls (no SDK).
 // Configured with:
 //   PRINTIFY_API_TOKEN     a personal access token (Printify: My account →
@@ -22,14 +22,20 @@ export function printifyAccount() {
   return { token, shopId, autoSend: process.env.PRINTIFY_AUTO_SEND === "true" };
 }
 
-export interface PrintifyOrderInput {
-  orderId: string;
-  recipient: PrintRecipient;
+export interface PrintifyLineItem {
   blueprintId: number;
   printProviderId: number;
   variantId: number;
   /** One file per placement: front, back. */
   files: { type: string; url: string }[];
+}
+
+export interface PrintifyOrderInput {
+  /** Our id for the order (the first shirt's tee_orders id). */
+  orderId: string;
+  recipient: PrintRecipient;
+  /** Each shirt, one per line; several ship together in one package. */
+  items: PrintifyLineItem[];
   label: string;
 }
 
@@ -46,15 +52,13 @@ export function printifyOrderBody(input: PrintifyOrderInput) {
   return {
     external_id: input.orderId,
     label: input.label,
-    line_items: [
-      {
-        blueprint_id: input.blueprintId,
-        print_provider_id: input.printProviderId,
-        variant_id: input.variantId,
-        quantity: 1,
-        print_areas: Object.fromEntries(input.files.map((f) => [f.type, f.url])),
-      },
-    ],
+    line_items: input.items.map((item) => ({
+      blueprint_id: item.blueprintId,
+      print_provider_id: item.printProviderId,
+      variant_id: item.variantId,
+      quantity: 1,
+      print_areas: Object.fromEntries(item.files.map((f) => [f.type, f.url])),
+    })),
     // 1 is Printify's standard shipping, the rate the prices assume.
     shipping_method: 1,
     send_shipping_notification: true,
@@ -88,7 +92,7 @@ async function call(path: string, token: string, body: unknown): Promise<Record<
 /** Creates the Printify order, sends it to production when
  * PRINTIFY_AUTO_SEND is on, and returns its id. */
 export async function createPrintifyOrder(input: PrintifyOrderInput): Promise<string> {
-  if (input.files.length === 0) throw new Error("No print file for the order.");
+  if (input.items.length === 0 || input.items.some((item) => item.files.length === 0)) throw new Error("No print file for the order.");
   const account = printifyAccount();
   if (!account) throw new Error("Printify is not configured.");
   const created = await call(`/shops/${account.shopId}/orders.json`, account.token, printifyOrderBody(input));

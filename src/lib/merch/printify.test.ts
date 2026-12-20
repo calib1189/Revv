@@ -6,12 +6,16 @@ describe("printify order", () => {
     const body = printifyOrderBody({
       orderId: "o-1",
       label: "SORZA tee: Ranked (L)",
-      blueprintId: 706,
-      printProviderId: 29,
-      variantId: 73204,
-      files: [
-        { type: "front", url: "https://sorza.net/merch/print/big-s-front-white.png" },
-        { type: "back", url: "https://sorza.net/merch/print/big-s-back-white.png" },
+      items: [
+        {
+          blueprintId: 706,
+          printProviderId: 29,
+          variantId: 73204,
+          files: [
+            { type: "front", url: "https://sorza.net/merch/print/big-s-front-white.png" },
+            { type: "back", url: "https://sorza.net/merch/print/big-s-back-white.png" },
+          ],
+        },
       ],
       recipient: { name: "Sam Lee Park", address1: "1 Main St", address2: null, city: "Austin", stateCode: "TX", zip: "78701", countryCode: "US", email: "sam@example.com" },
     });
@@ -39,6 +43,20 @@ describe("printify order", () => {
       city: "Austin",
       zip: "78701",
     });
+  });
+
+  it("puts every shirt of a bag in one order, one line each", () => {
+    const shirt = (variantId: number) => ({ blueprintId: 706, printProviderId: 29, variantId, files: [{ type: "front", url: "f" }, { type: "back", url: "b" }] });
+    const body = printifyOrderBody({
+      orderId: "o-1",
+      label: "SORZA tees (2)",
+      items: [shirt(73204), shirt(73204)],
+      recipient: { name: "Sam", address1: "1 Main St", address2: null, city: "Austin", stateCode: "TX", zip: "78701", countryCode: "US", email: null },
+    });
+    expect(body.line_items.map((l) => [l.variant_id, l.quantity])).toEqual([
+      [73204, 1],
+      [73204, 1],
+    ]);
   });
 
   it("splits a one-word name into a first name", () => {

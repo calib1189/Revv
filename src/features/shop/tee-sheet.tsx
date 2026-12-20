@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/sheet";
 import { TeeTurntable } from "@/features/shop/tee-turntable";
 import { TeeZoomViewer } from "@/features/shop/tee-zoom-viewer";
-import { ExpandIcon } from "@/components/ui/icons";
-import { startTeeOrderAction } from "@/features/merch/actions";
+import { CheckIcon, ExpandIcon } from "@/components/ui/icons";
+import { teeBag, useTeeBag } from "@/features/shop/use-tee-bag";
+import { bagCount, TEE_BAG_MAX } from "@/lib/merch/bag";
 import {
   TEE_BLANKS,
   TEE_COLOR_INFO,
@@ -29,14 +30,32 @@ import {
 import { formatUsd } from "@/lib/points/packs";
 import { DropCountdown, useDropCountdown } from "@/features/shop/drop-countdown";
 
-/** One tee: spin it in 3D, pick a fit, a colour and a size, order. */
-export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: boolean; onClose: () => void }) {
+/** One tee: spin it in 3D, pick a fit, a colour and a size, add it to the
+ * bag (several shirts check out together). */
+export function TeeSheet({
+  design,
+  open,
+  onClose,
+  onViewBag,
+}: {
+  design: TeeDesign;
+  open: boolean;
+  onClose: () => void;
+  onViewBag: () => void;
+}) {
   // Opens on the back: that's where each design's main artwork is.
   const [side, setSide] = useState<"front" | "back">("back");
   const [snap, setSnap] = useState<{ side: "front" | "back"; n: number } | null>(null);
   const [size, setSize] = useState<TeeSize | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // "Added" shows on the button for a moment after each add.
+  const [added, setAdded] = useState(0);
+  const bagSize = bagCount(useTeeBag());
+  const bagFull = bagSize >= TEE_BAG_MAX;
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(0), 1600);
+    return () => clearTimeout(t);
+  }, [added]);
   const [zoomSide, setZoomSide] = useState<"front" | "back" | null>(null);
   const [fit, setFit] = useState<TeeFit>(() => teeDefaultFit(design));
   const [colorId, setColorId] = useState<TeeColor>(() => teeDefaultColor(design, teeDefaultFit(design)));
@@ -62,19 +81,10 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
   const { ended } = useDropCountdown(design.endsAt);
   const onSale = teeOnSale(design) && !ended;
 
-  async function order() {
-    if (!size) return;
-    setBusy(true);
-    setError(null);
-    const result = await startTeeOrderAction(design.id, size, colorId, fit).catch(() => null);
-    if (!result?.ok) {
-      setError(result?.error ?? "Couldn't start checkout. Check your connection and try again.");
-      setBusy(false);
-      return;
-    }
-    // Stays busy on purpose: the page is leaving for Stripe, and a second
-    // tap would start a second order.
-    window.location.assign(result.url);
+  function add() {
+    if (!size || !onSale || bagFull) return;
+    teeBag.add({ designId: design.id, fit, color: colorId, size, quantity: 1 });
+    setAdded((n) => n + 1);
   }
 
   return (
@@ -232,18 +242,45 @@ export function TeeSheet({ design, open, onClose }: { design: TeeDesign; open: b
         </div>
 
         <div>
-          <button
-            type="button"
-            onClick={() => void order()}
-            disabled={busy || !size || !onSale}
-            className="pressable h-[52px] w-full rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground disabled:opacity-55"
-          >
-            {!onSale ? "This drop has ended" : busy ? "Opening checkout…" : size ? `Buy now · ${formatUsd(teePriceCents(size, fit))}` : "Pick a size"}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={add}
+              disabled={!size || !onSale || bagFull}
+              className="pressable flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-accent text-[1rem] font-semibold text-accent-foreground disabled:opacity-55"
+            >
+              {!onSale ? (
+                "This drop has ended"
+              ) : added ? (
+                <>
+                  <CheckIcon className="h-[18px] w-[18px]" />
+                  Added to bag
+                </>
+              ) : bagFull ? (
+                `Bag is full (${TEE_BAG_MAX})`
+              ) : size ? (
+                `Add to bag · ${formatUsd(teePriceCents(size, fit))}`
+              ) : (
+                "Pick a size"
+              )}
+            </button>
+            {bagSize > 0 && (
+              <button
+                type="button"
+                onClick={onViewBag}
+                aria-label={`View bag, ${bagSize} ${bagSize === 1 ? "shirt" : "shirts"}`}
+                className="pressable flex h-[52px] flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.08] px-5 text-[0.9375rem] font-semibold ring-1 ring-border"
+              >
+                Bag
+                <span className="numeral flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-foreground px-1.5 text-[0.75rem] font-bold text-background">
+                  {bagSize}
+                </span>
+              </button>
+            )}
+          </div>
           <p className="mt-2 text-center text-[0.75rem] text-muted">
             Printed to order · Free US shipping{dropEnd && onSale ? ` · Gone after ${dropEnd}` : ""}
           </p>
-          {error && <p className="mt-2 text-center text-[0.8125rem] text-danger">{error}</p>}
         </div>
       </div>
     </Sheet>

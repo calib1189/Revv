@@ -5,58 +5,65 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getProfileByUserId } from "@/lib/db/profiles";
 import { createTeeCheckoutSession } from "@/lib/billing/stripe";
-import { merchEnabled, teeById, teeFitSuffix, teeOnSale, teeOrderLine, TEE_BLANKS, TEE_COLOR_INFO } from "@/lib/merch/products";
+import { merchEnabled, teeFitSuffix, TEE_BLANKS, TEE_COLOR_INFO } from "@/lib/merch/products";
+import { checkoutLines, type BagItem } from "@/lib/merch/bag";
 import { SITE_URL } from "@/lib/site-url";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
 
-/** Starts a tee order: the design, size, colour, fit, variant and price are looked up
- * here (never trusted from the page), then Stripe's checkout collects
- * payment and the shipping address. */
-export async function startTeeOrderAction(designId: string, size: string, color: string, fit: string = "mens"): Promise<Result> {
+/** Checks out the shirt bag: every design, size, colour, fit, variant and
+ * price is looked up here (never trusted from the page), each shirt gets
+ * its own tee_orders row, and one Stripe checkout takes payment and the
+ * shipping address for all of them. */
+export async function startTeeBagCheckoutAction(bag: BagItem[]): Promise<Result> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Log in to order a shirt." };
+  if (!user) return { ok: false, error: "Log in to order shirts." };
   const supabase = await createClient();
   const profile = await getProfileByUserId(supabase, user.id).catch(() => null);
   if (!merchEnabled(profile?.is_admin ?? false)) return { ok: false, error: "Shirts aren't available yet." };
-  const design = teeById(designId);
-  if (design && !teeOnSale(design)) return { ok: false, error: "This drop has ended." };
-  const line = teeOrderLine(designId, size, color, Date.now(), fit);
-  if (!line) return { ok: false, error: "Pick a size and colour." };
+  const lines = checkoutLines(Array.isArray(bag) ? bag : []);
+  if (!lines) return { ok: false, error: "Something in your bag isn't available anymore. Remove it and try again." };
 
   const service = createServiceRoleClient();
-  const { data: order, error } = await service
+  const { data: orders, error } = await service
     .from("tee_orders")
-    .insert({
-      user_id: user.id,
-      design: line.design.id,
-      size: line.size,
-      variant_id: line.variantId,
-      amount_cents: line.priceCents,
-    })
-    .select("id")
-    .single();
-  if (error || !order) {
-    console.error("Tee order not created:", error);
+    .insert(
+      lines.flatMap((line) =>
+        Array.from({ length: line.quantity }, () => ({
+          user_id: user.id,
+          design: line.design.id,
+          size: line.size,
+          variant_id: line.variantId,
+          amount_cents: line.priceCents,
+        })),
+      ),
+    )
+    .select("id");
+  if (error || !orders || orders.length === 0) {
+    console.error("Tee orders not created:", error);
     return { ok: false, error: "Couldn't start your order. Try again." };
   }
+  const ids = orders.map((o) => o.id);
 
   try {
     const session = await createTeeCheckoutSession({
-      orderId: order.id,
-      name: `SORZA tee: ${line.design.name}${teeFitSuffix(line.fit)}`,
-      description: `${TEE_COLOR_INFO[line.color].label}, ${TEE_BLANKS[line.fit].label.toLowerCase()} size ${line.size}. ${TEE_BLANKS[line.fit].name}. Free US shipping.`,
-      priceCents: line.priceCents,
+      orderIds: ids,
+      lines: lines.map((line) => ({
+        name: `SORZA tee: ${line.design.name}${teeFitSuffix(line.fit)}`,
+        description: `${TEE_COLOR_INFO[line.color].label}, ${TEE_BLANKS[line.fit].label.toLowerCase()} size ${line.size}. ${TEE_BLANKS[line.fit].name}. Free US shipping.`,
+        priceCents: line.priceCents,
+        quantity: line.quantity,
+      })),
       customerEmail: user.email ?? null,
       successUrl: `${SITE_URL}/store?tee=ordered`,
-      cancelUrl: `${SITE_URL}/store`,
+      cancelUrl: `${SITE_URL}/store?tee=bag`,
     });
-    await service.from("tee_orders").update({ stripe_session_id: session.id }).eq("id", order.id);
+    await service.from("tee_orders").update({ stripe_session_id: session.id }).in("id", ids);
     if (!session.url) return { ok: false, error: "Couldn't start checkout. Try again." };
     return { ok: true, url: session.url };
   } catch (err) {
     console.error("Tee checkout failed:", err);
-    await service.from("tee_orders").update({ status: "canceled" }).eq("id", order.id);
+    await service.from("tee_orders").update({ status: "canceled" }).in("id", ids);
     return { ok: false, error: "Couldn't start checkout. Try again." };
   }
 }
