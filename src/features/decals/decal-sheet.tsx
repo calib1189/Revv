@@ -1,5 +1,6 @@
 "use client";
 
+import { openCheckout } from "@/lib/native/open-checkout";
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
 import { Sheet } from "@/components/ui/sheet";
@@ -34,7 +35,8 @@ export function useDecalOrder(vehicleId: string) {
       setBusy(false);
       return;
     }
-    window.location.assign(result.url);
+    // In the app it opens over the page, which stays: ready again.
+    if ((await openCheckout(result.url).catch(() => "sheet")) === "sheet") setBusy(false);
   }
 
   return { busy, error, order };

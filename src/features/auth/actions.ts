@@ -1,5 +1,6 @@
 "use server";
 
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +40,9 @@ function friendlyError(message: string): string {
     return "That username is already taken.";
   }
   if (message.toLowerCase().includes("invalid login credentials")) {
-    return "Incorrect email or password.";
+    // Accounts made with Google or Apple have no password at all, and
+    // that's the most common way to get here with the right email.
+    return "Incorrect email or password. Signed up with Google or Apple? Use that button instead.";
   }
   return message;
 }
@@ -182,7 +185,15 @@ export async function requestPasswordReset(
   if (!email) return { error: "Email is required." };
 
   const origin = (await headers()).get("origin");
-  const supabase = await createClient();
+  // Not the cookie-backed client: that one uses the PKCE flow, whose link
+  // only works in the browser that asked for it (it needs a code verifier
+  // cookie left there). People ask in the app or one browser and open the
+  // email in Mail, Gmail or Safari, so the link failed and dropped them
+  // on the login page. The implicit flow's link carries the session itself
+  // (in the URL's #fragment, read by /auth/recover), so it works anywhere.
+  const supabase = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
 
   // Always redirect to the check-your-email screen, even on failure — this
   // avoids leaking which emails have accounts.

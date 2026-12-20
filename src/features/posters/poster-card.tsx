@@ -1,5 +1,6 @@
 "use client";
 
+import { openCheckout } from "@/lib/native/open-checkout";
 import { useState } from "react";
 import Image from "next/image";
 import { Sheet } from "@/components/ui/sheet";
@@ -99,7 +100,8 @@ export function PosterSheet({ offer, open, onClose }: { offer: PosterOffer; open
       setBusy(false);
       return;
     }
-    window.location.assign(result.url);
+    // In the app it opens over the page, which stays: ready again.
+    if ((await openCheckout(result.url).catch(() => "sheet")) === "sheet") setBusy(false);
   }
 
   return (

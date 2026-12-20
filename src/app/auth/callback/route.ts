@@ -16,7 +16,18 @@ export async function GET(request: NextRequest) {
   // The iOS app's hand-off to the website (createWebHandoffAction): a
   // one-time token for the person already signed in there, redeemed here
   // so this browser is signed in too.
-  if (tokenHash && searchParams.get("type") === "magiclink") {
+  // A hashed token in the link itself (the web hand-off, or an email
+  // template that links here with {{ .TokenHash }}): it works in any
+  // browser, unlike a PKCE code, which needs the verifier cookie left in
+  // the browser that asked.
+  const otpType = searchParams.get("type");
+  if (tokenHash && (otpType === "recovery" || otpType === "email" || otpType === "signup")) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType });
+    if (!error) return NextResponse.redirect(`${origin}${otpType === "recovery" ? "/reset-password" : next}`);
+    return NextResponse.redirect(`${origin}${otpType === "recovery" ? "/reset-password" : "/login"}`);
+  }
+  if (tokenHash && otpType === "magiclink") {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
@@ -43,7 +54,16 @@ export async function GET(request: NextRequest) {
       }
       return NextResponse.redirect(`${origin}${next}`);
     }
+    // A reset link opened somewhere other than where it was asked for
+    // (no verifier cookie), or already used: the reset page says the link
+    // expired and offers a new one, instead of an unexplained login page.
+    if (next === "/reset-password") return NextResponse.redirect(`${origin}/reset-password`);
+    return NextResponse.redirect(`${origin}/login`);
   }
 
-  return NextResponse.redirect(`${origin}/login`);
+  // No code or token in the query: an implicit-flow link (password reset,
+  // see requestPasswordReset) carries the session in the #fragment, which
+  // never reaches the server. Browsers keep the fragment across this
+  // redirect, so /auth/recover can read it; with none it goes to login.
+  return NextResponse.redirect(`${origin}/auth/recover?next=${encodeURIComponent(next)}`);
 }

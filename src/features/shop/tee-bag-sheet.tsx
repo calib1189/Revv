@@ -1,5 +1,6 @@
 "use client";
 
+import { openCheckout } from "@/lib/native/open-checkout";
 import { useState } from "react";
 import { Sheet } from "@/components/ui/sheet";
 import { CloseIcon, PlusIcon } from "@/components/ui/icons";
@@ -30,10 +31,11 @@ export function TeeBagSheet({ open, onClose, onBrowse }: { open: boolean; onClos
       setBusy(false);
       return;
     }
-    // Stays busy on purpose: the page is leaving for Stripe, and a second
-    // tap would start a second order. The bag empties once the order
-    // comes back placed.
-    window.location.assign(result.url);
+    // On the website it stays busy on purpose: the page is leaving for
+    // Stripe, and a second tap would start a second order. In the app the
+    // checkout opens over the page, which stays. The bag empties once the
+    // order comes back placed.
+    if ((await openCheckout(result.url).catch(() => "sheet")) === "sheet") setBusy(false);
   }
 
   return (

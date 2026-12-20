@@ -1,5 +1,6 @@
 "use server";
 
+import { checkoutReturnUrl } from "@/lib/billing/checkout-return";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -54,8 +55,8 @@ export async function startDecalOrderAction(vehicleId: string): Promise<Result> 
       priceCents: DECAL_PRICE_CENTS,
       imageUrl: `${SITE_URL}/decals/sticker/${tier}.png`,
       customerEmail: user.email ?? null,
-      successUrl: `${SITE_URL}/garage/${vehicle.id}?decal=ordered`,
-      cancelUrl: `${SITE_URL}/garage/${vehicle.id}`,
+      successUrl: checkoutReturnUrl({ kind: "decal", vehicleId: vehicle.id }, "ordered"),
+      cancelUrl: checkoutReturnUrl({ kind: "decal", vehicleId: vehicle.id }, "canceled"),
     });
     await service.from("decal_orders").update({ stripe_session_id: session.id }).eq("id", order.id);
     if (!session.url) return { ok: false, error: "Couldn't start checkout. Try again." };

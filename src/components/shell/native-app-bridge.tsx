@@ -85,6 +85,14 @@ export function NativeAppBridge() {
         // A tap on the home screen widget (ios/App/SorzaWidget):
         // sorza://garage?id=<car> opens that car, sorza://leaderboard
         // (the score ring and rank) opens the leaderboard.
+        // Back from a checkout in the in-app browser sheet
+        // (/checkout/done): sorza://open?to=/store?tee=ordered. The sheet
+        // is closed above; this opens the page the order came from.
+        if (parsed.hostname === "open") {
+          const to = parsed.searchParams.get("to");
+          if (to && isSafeAppPath(to)) routerRef.current.push(to);
+          return;
+        }
         if (parsed.hostname === "leaderboard") {
           routerRef.current.push("/leaderboard");
           return;

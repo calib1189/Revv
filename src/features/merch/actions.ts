@@ -7,7 +7,7 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 import { createTeeCheckoutSession } from "@/lib/billing/stripe";
 import { merchEnabled, teeFitSuffix, TEE_BLANKS, TEE_COLOR_INFO } from "@/lib/merch/products";
 import { checkoutLines, type BagItem } from "@/lib/merch/bag";
-import { SITE_URL } from "@/lib/site-url";
+import { checkoutReturnUrl } from "@/lib/billing/checkout-return";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
 
@@ -55,8 +55,8 @@ export async function startTeeBagCheckoutAction(bag: BagItem[]): Promise<Result>
         quantity: line.quantity,
       })),
       customerEmail: user.email ?? null,
-      successUrl: `${SITE_URL}/store?tee=ordered`,
-      cancelUrl: `${SITE_URL}/store?tee=bag`,
+      successUrl: checkoutReturnUrl({ kind: "tee" }, "ordered"),
+      cancelUrl: checkoutReturnUrl({ kind: "tee" }, "canceled"),
     });
     await service.from("tee_orders").update({ stripe_session_id: session.id }).in("id", ids);
     if (!session.url) return { ok: false, error: "Couldn't start checkout. Try again." };
