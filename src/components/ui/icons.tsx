@@ -732,8 +732,20 @@ export function ShoppingBagIcon(props: SVGProps<SVGSVGElement>) {
       strokeWidth={1.75}
       {...props}
     >
-      <path d="M6 8h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" strokeLinejoin="round" />
-      <path d="M9 8V6a3 3 0 0 1 6 0v2" strokeLinecap="round" />
+      <path d="M4.75 8.75A1.75 1.75 0 0 1 6.5 7h11a1.75 1.75 0 0 1 1.75 1.75V19a2.25 2.25 0 0 1-2.25 2.25H7A2.25 2.25 0 0 1 4.75 19Z" strokeLinejoin="round" />
+      <path d="M8.75 10.5V7a3.25 3.25 0 0 1 6.5 0v3.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A shipping box: the Shop's Orders button, so it doesn't read as the bag. */
+export function PackageIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 2.8 20 7v10l-8 4.2L4 17V7Z" />
+      <path d="M4 7l8 4.2L20 7" />
+      <path d="M12 11.2v10" />
+      <path d="m8 4.9 8 4.2" />
     </svg>
   );
 }

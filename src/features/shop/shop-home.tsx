@@ -34,6 +34,7 @@ import {
   GemIcon,
   SearchIcon,
   FlameIcon,
+  PackageIcon,
   ShoppingBagIcon,
   StarIcon,
 } from "@/components/ui/icons";
@@ -396,15 +397,19 @@ export function ShopHome({
           title={<h1 className="text-[2.125rem] font-bold leading-none tracking-[-0.03em] sm:text-[2.75rem]">Shop</h1>}
           trailing={
             <div className="flex items-center gap-2">
-            {bagSize > 0 && (
+            {showTees && (
               <button
                 type="button"
                 onClick={() => setBagOpen(true)}
-                aria-label={`Bag, ${bagSize} ${bagSize === 1 ? "shirt" : "shirts"}`}
-                className="pressable flex h-11 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground pl-4 pr-1.5 text-[0.875rem] font-semibold text-background"
+                aria-label={bagSize > 0 ? `Bag, ${bagSize} ${bagSize === 1 ? "shirt" : "shirts"}` : "Bag"}
+                className="pressable relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]"
               >
-                Bag
-                <span className="numeral flex h-8 min-w-8 items-center justify-center rounded-full bg-background/15 px-2 text-[0.8125rem] font-bold">{bagSize}</span>
+                <ShoppingBagIcon className="h-5 w-5" />
+                {bagSize > 0 && (
+                  <span className="numeral absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold leading-none text-accent-foreground ring-2 ring-background">
+                    {bagSize}
+                  </span>
+                )}
               </button>
             )}
             <button
@@ -413,7 +418,7 @@ export function ShopHome({
               aria-label={activeOrders > 0 ? `Orders, ${activeOrders} in progress` : "Orders"}
               className="pressable relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]"
             >
-              <ShoppingBagIcon className="h-5 w-5" />
+              <PackageIcon className="h-5 w-5" />
               {activeOrders > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background" />}
             </button>
             </div>
@@ -950,7 +955,7 @@ function OrdersList({ orders }: { orders: ShopOrder[] }) {
   if (orders.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-8 text-center">
-        <ShoppingBagIcon className="h-8 w-8 text-muted" />
+        <PackageIcon className="h-8 w-8 text-muted" />
         <p className="text-[0.9375rem] font-semibold">No orders yet</p>
         <p className="max-w-xs text-[0.8125rem] text-muted">Tees, decals and posters you order show up here.</p>
       </div>
